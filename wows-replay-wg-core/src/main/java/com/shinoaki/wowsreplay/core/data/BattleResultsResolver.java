@@ -1,5 +1,6 @@
 package com.shinoaki.wowsreplay.core.data;
 
+import lombok.extern.slf4j.Slf4j;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.node.ArrayNode;
 import tools.jackson.databind.node.JsonNodeFactory;
@@ -14,6 +15,7 @@ import tools.jackson.databind.node.ObjectNode;
  * {@code PLAYER_PRIVATE_RESULTS_INDICES}（玩家私有结果）、
  * {@code BR_NESTED/PLAYER_PRIVATE_RESULTS}（私有结果嵌套子数组展开规则）。</p>
  */
+@Slf4j
 public final class BattleResultsResolver {
 
     private BattleResultsResolver() {}
@@ -21,6 +23,15 @@ public final class BattleResultsResolver {
     /** 解析整个战报：commonList + playersPublicInfo（含 interactions）+ playersPrivateInfo/privateDataList。 */
     public static JsonNode resolve(JsonNode raw, JsonNode constants) {
         if (raw == null || !raw.isObject() || constants == null) return raw;
+        // constants.json 缺失（或生成不完整）时，这里会把位置数组原样返回：
+        // 前端读 battle_results.playersPublicInfo[accId].damage/max_health 全是 undefined → 显示 0。
+        // 15.7 起外部生成器就踩过这个坑，故显式提示，避免又归咎于解析器。
+        if (constants.path("COMMON_RESULTS").isEmpty()
+                && constants.path("CLIENT_PUBLIC_RESULTS_INDICES").isEmpty()) {
+            log.error("constants.json 缺少战报字段名（COMMON_RESULTS / CLIENT_PUBLIC_RESULTS_INDICES）："
+                    + "battle_results 将保持位置数组，玩家伤害/经验/点亮/血量在消费端会全部为 0；"
+                    + "请用该版本 scripts.zip 重新生成 constants.json。");
+        }
         ObjectNode out = (ObjectNode) raw.deepCopy();
 
         // commonList：数组 → 对象（COMMON_RESULTS 字段名序）

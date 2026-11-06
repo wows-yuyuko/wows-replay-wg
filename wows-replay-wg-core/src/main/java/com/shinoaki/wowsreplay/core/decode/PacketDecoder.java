@@ -14,6 +14,8 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Layer-2 packet decoder — converts {@link Parser} output into
@@ -230,6 +232,7 @@ public class PacketDecoder {
 
     private List<PlayerStateData> parseStateList(Object obj, boolean isBot) {
         if (!(obj instanceof List<?> list)) return List.of();
+        if (!list.isEmpty() && list.getFirst() instanceof List<?> first) checkRosterLayout(first, isBot);
         List<PlayerStateData> result = new ArrayList<>();
         for (var item : list) {
             if (item instanceof List<?> tuples) {
@@ -243,6 +246,45 @@ public class PacketDecoder {
     /** 名册成员字段索引（玩家/机器人；来自 constants.json NUM_MEMBER_MAP，无 constants 时为空表）。 */
     private Map<String, Integer> memberIndices(boolean isBot) {
         return isBot ? constants.botMemberIndices() : constants.playerMemberIndices();
+    }
+
+    /** 已告警过的名册布局（版本|isBot|常量字段数|名册字段数），避免每个名册/每个 Bot 刷屏。 */
+    private static final Set<String> ROSTER_LAYOUT_WARNED = ConcurrentHashMap.newKeySet();
+
+    /**
+     * 校验 constants.json 的名册成员索引与回放实际字段数是否一致。
+     *
+     * <p>arena 名册是"按字段名排序的 FixedDict"，WG 每次增删字段都会让索引整体漂移
+     * （15.9 在 shipConfigDump 后插入 shipFrags，15.10 又在 friendlyFireEnabled 后插入一个字段）。
+     * 若 constants.json 落后于回放版本，字段会错位：teamId 读到 skinId、shipId 读到 0，
+     * 结果是玩家全部无队伍/无血量、Bot 全部丢失，前端只看到"0 伤害 0 血池"。
+     * 这里在第一次解析名册时把差异打出来，避免静默错解。</p>
+     */
+    private void checkRosterLayout(List<?> tuples, boolean isBot) {
+        if (tuples == null || tuples.isEmpty()) return;
+        int observed = 0;
+        for (var t : tuples) {
+            if (t instanceof List<?> kv && !kv.isEmpty() && kv.get(0) instanceof Long k) {
+                observed = Math.max(observed, k.intValue() + 1);
+            }
+        }
+        var map = memberIndices(isBot);
+        int expected = 0;
+        for (var idx : map.values()) expected = Math.max(expected, idx + 1);
+        if (observed == 0 || observed == expected) return;
+
+        String section = isBot ? "BOT_NUM_MEMBER_MAP" : "PLAYER_NUM_MEMBER_MAP";
+        String key = version + "|" + isBot + "|" + expected + "|" + observed;
+        if (!ROSTER_LAYOUT_WARNED.add(key)) return;
+        if (expected == 0) {
+            log.error("名册解析被跳过：constants.json 缺少 {}，回放名册实际有 {} 个字段（版本 {}）。"
+                    + "玩家队伍/血量/账号ID 与 Bot 阵营都会缺失，前端战报统计会显示为 0；"
+                    + "请用该版本 scripts.zip 生成 constants.json。", section, observed, version);
+        } else {
+            log.warn("constants.json 已过期：{} 只有 {} 个字段，回放名册有 {} 个字段（版本 {}）。"
+                    + "名册字段会整体错位（队伍/血量/账号ID/战舰ID 取错位置），"
+                    + "请用该版本 scripts.zip 重新生成 constants.json。", section, expected, observed, version);
+        }
     }
 
     private Map<Long, List<Map<String, String>>> parsePreBattlesInfo(NamedArgs args, int argIndex) {
@@ -344,6 +386,7 @@ public class PacketDecoder {
             if (blob == null || blob.length == 0) return List.of();
             Object obj = PickleReader.decode(blob);
             if (!(obj instanceof List<?> players)) return List.of();
+            if (!players.isEmpty() && players.getFirst() instanceof List<?> first) checkRosterLayout(first, isBot);
             List<PlayerStateData> result = new ArrayList<>();
             for (var player : players) {
                 if (player instanceof List<?> tuples) {

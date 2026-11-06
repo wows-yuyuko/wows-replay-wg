@@ -156,7 +156,14 @@ public final class GameDataCache {
     private JsonConstantsProvider loadConstants(Path gameDataDir) {
         var path = gameDataDir.resolve("constants.json");
         if (!Files.exists(path)) {
-            log.warn("{} 缺少 constants.json，返回空常量实现", gameDataDir);
+            // 空常量不是"少几个名字"，而是整条语义链失效：名册成员索引（NUM_MEMBER_MAP）为空 →
+            // onArenaStateReceived 的玩家/机器人全部被丢弃 → 队伍、血量、账号 ID、Bot 阵营缺失；
+            // 战报字段名（COMMON_RESULTS / *_INDICES）为空 → battle_results 退化为位置数组，
+            // 前端按字段名取伤害/经验/点亮只会拿到 0。必须显式报错，不能只留一行 WARN。
+            log.error("{} 缺少 constants.json：名册成员索引与战报字段名都为空，"
+                    + "玩家队伍/血量/账号ID/Bot 以及战报统计将全部退化为 0。"
+                    + "请用该版本 scripts.zip 重新生成 constants.json 后放入 {}",
+                    gameDataDir, path);
             return GameDataEntry.EMPTY.constants();
         }
         return JsonConstantsProvider.fromFile(path);
