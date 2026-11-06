@@ -33,10 +33,12 @@ import java.util.Map;
  *   version(u32) ship_params_id(u32) element_count(u32)
  *   unit_count(u32) units[unit_count]
  *   applied_external(u32)（外部配置 id，EMPTY_EXTERNAL_CONFIG_ID=0；v13.2+ 才有）
- *   modernization: count + ids
+ *   modernization（≤15.9）: count + ids
+ *   modernization（≥15.10）: slot_count + { selected_id, option_count, option_ids[option_count] } × slot_count
  *   exteriors: count + ids
  *   supply_state(u32)（实测 0/2）
  *   color_schemes: count + (外观物品 id, 配色方案 id) 对
+ *   [≥15.10] 1 个 u32（实测恒 0，用途未知）
  *   abilities: count + ids
  *   ensigns: count + ids
  *   ecoboosts: count + ids
@@ -124,15 +126,17 @@ public record ShipConfig(
             appliedExternal = readU32Opt(buf); // 外部配置 id（EMPTY_EXTERNAL_CONFIG_ID=0），v13.2+ 才有
         }
 
-        var modernization = readSection(buf);
+        // 15.10 起 ModernizationSlots 从「扁平 id 列表」改成「按槽位分组」：
+        //   slotCount, { [selectedId, optionCount, optionIds...] } × slotCount
+        // 15.10 的 UNIT_TYPE_NAMES 也同时从 14 个变成 15 个，故 unknown version 时用 unitCount 兜底判定。
+        boolean grouped = usesGroupedSections(version, unitCount);
+        var modernization = grouped ? readGroupedModernization(buf) : readSection(buf);
         var exteriors = readSection(buf);
         Long supplyState = readU32Opt(buf);
 
-        long colorSchemeCount = readU32(buf, 0L);
-        var colorSchemes = new ArrayList<ColorScheme>();
-        for (long i = 0; i < colorSchemeCount; i++) {
-            colorSchemes.add(new ColorScheme(readU32(buf, 0L), readU32(buf, 0L)));
-        }
+        var colorSchemes = readColorSchemes(buf);
+        // 15.10 在 color_schemes 之后、abilities 之前新增 1 个 u32（100 个实测样本恒为 0，用途未知）。
+        if (grouped) readU32Opt(buf);
 
         var abilities = readSection(buf);
         var ensigns = readSection(buf);
@@ -159,6 +163,53 @@ public record ShipConfig(
         return new ShipConfig(shipParamsId, modernization, abilities, units, exteriors,
             ensigns, ecoboosts, navalFlag, lastBoardedCrew, null, null,
             tail, appliedExternal, supplyState, colorSchemes, exp);
+    }
+
+    /**
+     * 15.10 起是否使用「按槽位分组」的 modernization 段（同时 color_schemes 后多 1 个 u32）。
+     *
+     * <p>版本未知时用 unit_count 兜底：15.10 的 UNIT_TYPE_NAMES 从 14 增至 15，
+     * 两者是同一批格式改动。实测 15.6/15.7 为 14 + 旧布局，15.10（WG/PT 两个 build）为 15 + 新布局。</p>
+     */
+    private static boolean usesGroupedSections(Version version, long unitCount) {
+        if (version != null) return version.isAtLeast(new Version(15, 10, 0, 0));
+        return unitCount >= 15;
+    }
+
+    /**
+     * 15.10 的 ModernizationSlots 段：{@code slotCount} + 每槽 {@code [selectedId][optionCount][optionIds...]}。
+     *
+     * <p>只输出「已装备」的 selectedId（0 = 该槽空着，如人机整船无升级品），后面的 optionIds
+     * 是玩家拥有的可选升级品，战报不需要，跳过。槽位数按剩余字节夹紧，脏 blob 不会无限读。</p>
+     */
+    private static List<Long> readGroupedModernization(ByteBuffer buf) {
+        var selected = new ArrayList<Long>();
+        long slotCount = readU32(buf, 0L);
+        // 每槽至少 8 字节（selectedId + optionCount）；超出剩余字节的部分直接忽略。
+        long maxSlots = Math.min(slotCount, buf.remaining() / 8);
+        for (long i = 0; i < maxSlots && buf.remaining() >= 8; i++) {
+            long selectedId = readU32(buf, 0L);
+            long optionCount = readU32(buf, 0L);
+            readIds(buf, optionCount); // 拥有列表，跳过
+            if (selectedId != 0) selected.add(selectedId);
+        }
+        return selected;
+    }
+
+    /**
+     * 配色方案段：{@code count} + {@code count} 个 (物品 id, 配色方案 id) 对。
+     *
+     * <p>必须按剩余字节夹紧：旧实现直接用 count 循环，遇到错位 blob（count 被读成 40 亿）时
+     * {@code readU32} 在 EOF 返回 0 且不前进，循环永远不结束 → ArrayList 无限增长 → OOM。</p>
+     */
+    private static List<ColorScheme> readColorSchemes(ByteBuffer buf) {
+        long count = readU32(buf, 0L);
+        long max = Math.min(count, buf.remaining() / 8);
+        var out = new ArrayList<ColorScheme>((int) Math.min(max, 1024));
+        for (long i = 0; i < max && buf.remaining() >= 8; i++) {
+            out.add(new ColorScheme(readU32(buf, 0L), readU32(buf, 0L)));
+        }
+        return out;
     }
 
     /** 尾部前向兼容段：仅当剩余字节正好 8 个 u32 时解析为 7 槽 + count，否则返回 null（交由上层 WARN）。 */
@@ -211,17 +262,40 @@ public record ShipConfig(
             m.put("applied_external", readU32(buf, 0L));
         }
 
-        m.put("modernization", readSection(buf));
+        boolean grouped = usesGroupedSections(version, unitCount);
+        if (grouped) {
+            long slotCount = readU32(buf, 0L);
+            m.put("modernization_slot_count", slotCount);
+            long maxSlots = Math.min(slotCount, buf.remaining() / 8);
+            var slots = new ArrayList<Map<String, Object>>();
+            for (long i = 0; i < maxSlots && buf.remaining() >= 8; i++) {
+                long selected = readU32(buf, 0L);
+                long optionCount = readU32(buf, 0L);
+                var e = new LinkedHashMap<String, Object>();
+                e.put("selected", selected);
+                e.put("options", readIds(buf, optionCount));
+                slots.add(e);
+            }
+            m.put("modernization_slots", slots);
+            m.put("modernization", slots.stream().map(x -> x.get("selected"))
+                .filter(v -> !Long.valueOf(0L).equals(v)).toList());
+        } else {
+            m.put("modernization", readSection(buf));
+        }
         m.put("exteriors", readSection(buf));
         m.put("supply_state", readU32(buf, 0L));
 
         long colorSchemeCount = readU32(buf, 0L);
         m.put("color_scheme_count", colorSchemeCount);
         var colorSchemes = new ArrayList<List<Long>>();
-        for (long i = 0; i < colorSchemeCount; i++) {
+        long maxColorSchemes = Math.min(colorSchemeCount, buf.remaining() / 8);
+        for (long i = 0; i < maxColorSchemes && buf.remaining() >= 8; i++) {
             colorSchemes.add(List.of(readU32(buf, 0L), readU32(buf, 0L)));
         }
         m.put("color_schemes", colorSchemes);
+
+        // 15.10 新增的 1 个 u32（样本恒 0）
+        if (grouped) m.put("post_color_scheme_field", readU32(buf, 0L));
 
         m.put("abilities", readSection(buf));
         m.put("ensigns", readSection(buf));
