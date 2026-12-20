@@ -1,0 +1,327 @@
+{
+  "derived": [
+    {
+      "qualifier": null,
+      "stat": "MainBatteryBarrels",
+      "unit": "count",
+      "value": 8.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 52000.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 100800.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 107586.203125
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 208551.71875
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryDispersionAtStockRange",
+      "unit": "m",
+      "value": 231.31198120117188
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 185.04959106445312
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatterySigma",
+      "unit": "ratio",
+      "value": 2.0
+    },
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryDispersionAtStockRange",
+      "unit": "m",
+      "value": 349.2003173828125
+    },
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 349.2003173828125
+    },
+    {
+      "qualifier": "140 mm",
+      "stat": "SecondaryDispersionAtStockRange",
+      "unit": "m",
+      "value": 214.80020141601562
+    },
+    {
+      "qualifier": "140 mm",
+      "stat": "SecondaryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 214.80020141601562
+    }
+  ],
+  "ship": "PJSB010_Nagato_1944",
+  "stats": {
+    "armor": {
+      "max": 457.0,
+      "min": 16.0
+    },
+    "artillery": {
+      "ammo_switch_time": 29.0,
+      "dispersion": 231.31198120117188,
+      "dispersion_vertical": 185.04959106445312,
+      "gun": {
+        "caliber": 410.0,
+        "num_barrels": 2,
+        "num_guns": 4,
+        "rotation_speed": 3.799999952316284,
+        "rotation_time": 47.36842346191406
+      },
+      "range": 20.459999084472656,
+      "reload_time": 29.0,
+      "shells": [
+        {
+          "ammo_kind": "HE",
+          "burn_chance": 30.000001907348633,
+          "caliber": 410.0,
+          "damage": 6500.0,
+          "disabled_underwater": null,
+          "flood_chance": 0.0,
+          "max_ammo": "Infinite",
+          "name": "PJPA006_Shell_410mm_HE_C_Type_0",
+          "penetration": 68.0,
+          "speed": 805.0
+        },
+        {
+          "ammo_kind": "AP",
+          "burn_chance": 0.0,
+          "caliber": 410.0,
+          "damage": 12600.0,
+          "disabled_underwater": null,
+          "flood_chance": null,
+          "max_ammo": "Infinite",
+          "name": "PJPA005_Shell_410mm_AP_APC_Type_91",
+          "penetration": null,
+          "speed": 806.0
+        }
+      ]
+    },
+    "battery": null,
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 80.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 10.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "RepairParty"
+        },
+        "label": "regenCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 4
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": 0.004999999888241291,
+          "reload_time": 80.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 28.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "SpottingAircraft"
+        },
+        "label": "scout",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 4
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 240.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 100.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "CatapultFighter"
+        },
+        "label": "fighter",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": 3.0,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 90.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 60.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 49000.0,
+      "torpedo_protection": 24.9249267578125
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 15.17241382598877,
+      "speed": 22.25,
+      "turning_radius": 770.0
+    },
+    "secondaries": {
+      "mounts": [
+        {
+          "caliber": 127.00000762939453,
+          "dispersion": 349.2003173828125,
+          "dispersion_vertical": 349.2003173828125,
+          "hardpoints": [
+            "HP_JGS_1",
+            "HP_JGS_23",
+            "HP_JGS_24",
+            "HP_JGS_25"
+          ],
+          "label": "127 mm",
+          "num_barrels": 2,
+          "num_mounts": 4,
+          "reload_time": 5.0,
+          "rotation_speed": 60.0,
+          "rotation_time": 3.0,
+          "shell": {
+            "ammo_kind": "HE",
+            "burn_chance": 8.0,
+            "caliber": 127.00000762939453,
+            "damage": 2100.0,
+            "disabled_underwater": null,
+            "flood_chance": 0.0,
+            "max_ammo": "Infinite",
+            "name": "PJPA004_Shell_127mm_HE_C_Type_0",
+            "penetration": 21.0,
+            "speed": 725.0
+          }
+        },
+        {
+          "caliber": 140.0,
+          "dispersion": 214.80020141601562,
+          "dispersion_vertical": 214.80020141601562,
+          "hardpoints": [
+            "HP_JGS_26",
+            "HP_JGS_27",
+            "HP_JGS_28",
+            "HP_JGS_29",
+            "HP_JGS_30",
+            "HP_JGS_31",
+            "HP_JGS_32",
+            "HP_JGS_33",
+            "HP_JGS_34",
+            "HP_JGS_35",
+            "HP_JGS_36",
+            "HP_JGS_37",
+            "HP_JGS_38",
+            "HP_JGS_39",
+            "HP_JGS_40",
+            "HP_JGS_41",
+            "HP_JGS_42",
+            "HP_JGS_43"
+          ],
+          "label": "140 mm",
+          "num_barrels": 1,
+          "num_mounts": 18,
+          "reload_time": 8.0,
+          "rotation_speed": 60.0,
+          "rotation_time": 3.0,
+          "shell": {
+            "ammo_kind": "HE",
+            "burn_chance": 10.0,
+            "caliber": 140.0,
+            "damage": 2400.0,
+            "disabled_underwater": null,
+            "flood_chance": 0.0,
+            "max_ammo": "Infinite",
+            "name": "PJPA014_Shell_140mm_HE_O_Type_0",
+            "penetration": 23.0,
+            "speed": 850.0
+          }
+        }
+      ],
+      "range": 5.599999904632568
+    },
+    "torpedoes": null,
+    "underwater_mobility": null,
+    "visibility": {
+      "air_detection": 10.0,
+      "air_detection_on_fire": 12.0,
+      "detection_in_smoke": 16.700000762939453,
+      "main_gun_range_detection": 20.459999084472656,
+      "periscope_depth_detection": 10.0,
+      "sea_detection": 16.59000015258789,
+      "sea_detection_on_fire": 18.59000015258789,
+      "secondary_range_detection": 16.59000015258789
+    }
+  }
+}

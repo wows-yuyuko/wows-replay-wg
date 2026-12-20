@@ -1,0 +1,370 @@
+{
+  "derived": [
+    {
+      "qualifier": null,
+      "stat": "MainBatteryBarrels",
+      "unit": "count",
+      "value": 12.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 30000.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 70800.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 183673.46875
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 433469.375
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryDispersionAtStockRange",
+      "unit": "m",
+      "value": 156.02700805664062
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 93.61620330810547
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatterySigma",
+      "unit": "ratio",
+      "value": 2.049999952316284
+    },
+    {
+      "qualifier": "105 mm",
+      "stat": "SecondaryDispersionAtStockRange",
+      "unit": "m",
+      "value": 503.1004638671875
+    },
+    {
+      "qualifier": "105 mm",
+      "stat": "SecondaryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 503.1004638671875
+    },
+    {
+      "qualifier": null,
+      "stat": "TorpedoTubes",
+      "unit": "count",
+      "value": 16.0
+    }
+  ],
+  "ship": "PGSC110_Hindenburg",
+  "stats": {
+    "armor": {
+      "max": 150.0,
+      "min": 13.0
+    },
+    "artillery": {
+      "ammo_switch_time": 9.800000190734863,
+      "dispersion": 156.02700805664062,
+      "dispersion_vertical": 93.61620330810547,
+      "gun": {
+        "caliber": 203.0,
+        "num_barrels": 3,
+        "num_guns": 4,
+        "rotation_speed": 8.0,
+        "rotation_time": 22.5
+      },
+      "range": 17.829999923706055,
+      "reload_time": 9.800000190734863,
+      "shells": [
+        {
+          "ammo_kind": "HE",
+          "burn_chance": 13.0,
+          "caliber": 203.0,
+          "damage": 2500.0,
+          "disabled_underwater": null,
+          "flood_chance": 0.0,
+          "max_ammo": "Infinite",
+          "name": "PGPA042_203MM_HE_SPR_GR_L4_7_KZ",
+          "penetration": 51.0,
+          "speed": 925.0
+        },
+        {
+          "ammo_kind": "AP",
+          "burn_chance": 0.0,
+          "caliber": 203.0,
+          "damage": 5900.0,
+          "disabled_underwater": null,
+          "flood_chance": null,
+          "max_ammo": "Infinite",
+          "name": "PGPA023_203MM_AP_PZ_SPR_GGR_L4_4",
+          "penetration": null,
+          "speed": 925.0
+        }
+      ]
+    },
+    "battery": null,
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 60.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 5.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "HydroacousticSearch"
+        },
+        "label": "sonar",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": 6000.0,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 120.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "AuxTorpBooster"
+        },
+        "label": "auxTorpBooster",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 30.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "SpottingAircraft"
+        },
+        "label": "scout",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 4
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 240.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 100.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "CatapultFighter"
+        },
+        "label": "fighter",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": 4.0,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 90.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 60.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "RepairParty"
+        },
+        "label": "regenCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 4
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": 0.004999999888241291,
+          "reload_time": 80.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 28.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 51900.0,
+      "torpedo_protection": 12.912917137145996
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 12.137931823730469,
+      "speed": 31.5,
+      "turning_radius": 800.0
+    },
+    "secondaries": {
+      "mounts": [
+        {
+          "caliber": 105.0,
+          "dispersion": 503.1004638671875,
+          "dispersion_vertical": 503.1004638671875,
+          "hardpoints": [
+            "HP_GGS_1",
+            "HP_GGS_2",
+            "HP_GGS_3",
+            "HP_GGS_4",
+            "HP_GGS_5",
+            "HP_GGS_6",
+            "HP_GGS_7",
+            "HP_GGS_8"
+          ],
+          "label": "105 mm",
+          "num_barrels": 2,
+          "num_mounts": 8,
+          "reload_time": 3.3499999046325684,
+          "rotation_speed": 60.0,
+          "rotation_time": 3.0,
+          "shell": {
+            "ammo_kind": "HE",
+            "burn_chance": 5.0,
+            "caliber": 105.0,
+            "damage": 1200.0,
+            "disabled_underwater": null,
+            "flood_chance": 0.0,
+            "max_ammo": "Infinite",
+            "name": "PGPA085_105mm_HE_HE_33lbs",
+            "penetration": 26.0,
+            "speed": 900.0
+          }
+        }
+      ],
+      "range": 8.300000190734863
+    },
+    "torpedoes": {
+      "launchers": [
+        {
+          "num_barrels": 4,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        },
+        {
+          "num_barrels": 4,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        },
+        {
+          "num_barrels": 4,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        },
+        {
+          "num_barrels": 4,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        }
+      ],
+      "reload_time": 90.0,
+      "torpedoes": [
+        {
+          "damage": 13700.0,
+          "disabled_underwater": null,
+          "distance_of_max_damage": null,
+          "is_damage_increasing": null,
+          "name": "PGPT001_G7A_T1",
+          "range": 6.0,
+          "speed": 64.0,
+          "visibility": 1.2999999523162842
+        }
+      ]
+    },
+    "underwater_mobility": null,
+    "visibility": {
+      "air_detection": 8.470000267028809,
+      "air_detection_on_fire": 10.470000267028809,
+      "detection_in_smoke": 10.170000076293945,
+      "main_gun_range_detection": 17.829999923706055,
+      "periscope_depth_detection": 8.470000267028809,
+      "sea_detection": 15.539999961853027,
+      "sea_detection_on_fire": 17.540000915527344,
+      "secondary_range_detection": 15.539999961853027
+    }
+  }
+}

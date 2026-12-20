@@ -1,0 +1,228 @@
+{
+  "derived": [
+    {
+      "qualifier": null,
+      "stat": "TorpedoTubes",
+      "unit": "count",
+      "value": 10.0
+    }
+  ],
+  "ship": "PASS210_Balao",
+  "stats": {
+    "armor": {
+      "max": 25.0,
+      "min": 6.0
+    },
+    "artillery": null,
+    "battery": {
+      "capacity": 240.0,
+      "regeneration": 1.2000000476837158
+    },
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 60.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 15.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "Hydrophone"
+        },
+        "label": "hydrophone",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": 9000.0,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 60.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 1.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "SubmarineSurveillance"
+        },
+        "label": "submarineLocator",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": 6000.0,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 330.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 60.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "EnhancedRudders"
+        },
+        "label": "fastRudders",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 2
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 30.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 20200.0,
+      "torpedo_protection": 0.0
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 7.1724138259887695,
+      "speed": 30.0,
+      "turning_radius": 510.0
+    },
+    "secondaries": null,
+    "torpedoes": {
+      "launchers": [
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        },
+        {
+          "num_barrels": 1,
+          "rotation_speed": 12.0,
+          "rotation_time": 15.0
+        }
+      ],
+      "reload_time": 46.0,
+      "torpedoes": [
+        {
+          "damage": 7833.33349609375,
+          "disabled_underwater": null,
+          "distance_of_max_damage": 2.875800132751465,
+          "is_damage_increasing": true,
+          "name": "PAPT056_MK29_MOD0_SUB",
+          "range": 12.0,
+          "speed": 86.0,
+          "visibility": 2.299999952316284
+        },
+        {
+          "damage": 15866.6669921875,
+          "disabled_underwater": null,
+          "distance_of_max_damage": 2.875800132751465,
+          "is_damage_increasing": true,
+          "name": "PAPT061_Mk28_Sub_Magnetic_Balao",
+          "range": 9.0,
+          "speed": 65.0,
+          "visibility": 1.600000023841858
+        }
+      ]
+    },
+    "underwater_mobility": {
+      "buoyancy_speed": 3.299999952316284,
+      "periscope_speed": 30.0,
+      "rudder_time": 19.977012634277344,
+      "speed": 26.010000228881836
+    },
+    "visibility": {
+      "air_detection": 2.1700000762939453,
+      "air_detection_on_fire": 2.1700000762939453,
+      "detection_in_smoke": null,
+      "main_gun_range_detection": null,
+      "periscope_depth_detection": 2.1700000762939453,
+      "sea_detection": 5.860000133514404,
+      "sea_detection_on_fire": 5.860000133514404,
+      "secondary_range_detection": null
+    }
+  }
+}

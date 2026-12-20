@@ -20,6 +20,7 @@ Layer 3: BattleWorld   → DecodedPayload → ECS world (entities, resources, ev
 | **wows-replay-wg-core** | 0-2 | Replay file I/O, Blowfish-CBC decrypt, zlib decompress, packet framing, type system (ArgType/ArgValue), entity specs, SPI interfaces, semantic decode (PacketDecoder/PropertyDecoder/PickleReader) |
 | **wows-replay-wg-ingest** | 3 | ECS ingest: BattleWorld, EntityState, ReplayAnalyzer, BattleReport |
 | **wows-replay-wg-dumper** | 4 | Replay dumper: minimap timeline extraction & JSON output (replay-dumper-minimap.md) |
+| **wows-replay-wg-shipdata** | — | GameParams.data compiler → ship data artifacts (`out/`): decode → model → TTX card → derived → view ([docs/ship-data-pipeline/README.md](docs/ship-data-pipeline/README.md)) |
 
 ## Dependencies
 
@@ -29,6 +30,10 @@ wows-replay-wg-core        (zero internal deps)
 wows-replay-wg-ingest      (depends on core)
     ↑
 wows-replay-wg-dumper      (depends on ingest)
+
+wows-replay-wg-shipdata    (depends on core)   ← GameParams.data 编译管线（独立于回放链路）
+    ↑
+wows-replay-wg-main        (ShipDataMain CLI，与 DumperMain 同一个 fat jar)
 ```
 
 Layer 3+ is optional — if you only need JSON output of decoded packets, depend on `core` only.

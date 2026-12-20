@@ -1,0 +1,252 @@
+{
+  "derived": [
+    {
+      "qualifier": null,
+      "stat": "MainBatteryBarrels",
+      "unit": "count",
+      "value": 10.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 57000.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 135000.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 114000.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 270000.0
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryDispersionAtStockRange",
+      "unit": "m",
+      "value": 288.239990234375
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 172.94400024414062
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatterySigma",
+      "unit": "ratio",
+      "value": 1.899999976158142
+    },
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryDispersionAtStockRange",
+      "unit": "m",
+      "value": 446.1004638671875
+    },
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 446.1004638671875
+    }
+  ],
+  "ship": "PASB210_Louisiana",
+  "stats": {
+    "armor": {
+      "max": 541.0,
+      "min": 6.0
+    },
+    "artillery": {
+      "ammo_switch_time": 30.0,
+      "dispersion": 288.239990234375,
+      "dispersion_vertical": 172.94400024414062,
+      "gun": {
+        "caliber": 406.0,
+        "num_barrels": 3,
+        "num_guns": 3,
+        "rotation_speed": 4.0,
+        "rotation_time": 45.0
+      },
+      "range": 22.823999404907227,
+      "reload_time": 30.0,
+      "shells": [
+        {
+          "ammo_kind": "HE",
+          "burn_chance": 36.0,
+          "caliber": 406.0,
+          "damage": 5700.0,
+          "disabled_underwater": null,
+          "flood_chance": 0.0,
+          "max_ammo": "Infinite",
+          "name": "PAPA015_Shell_406mm_HE_HC_Mk_13",
+          "penetration": 68.0,
+          "speed": 820.0
+        },
+        {
+          "ammo_kind": "AP",
+          "burn_chance": 0.0,
+          "caliber": 406.0,
+          "damage": 13500.0,
+          "disabled_underwater": null,
+          "flood_chance": null,
+          "max_ammo": "Infinite",
+          "name": "PAPA014_Shell_406mm_AP_AP_Mk_8",
+          "penetration": null,
+          "speed": 762.0
+        }
+      ]
+    },
+    "battery": null,
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 80.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 20.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "RepairParty"
+        },
+        "label": "regenCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 4
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": 0.004999999888241291,
+          "reload_time": 80.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 28.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "CatapultFighter"
+        },
+        "label": "fighter",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": 4.0,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 70.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 90.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 96300.0,
+      "torpedo_protection": 35.135135650634766
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 18.590038299560547,
+      "speed": 31.0,
+      "turning_radius": 950.0
+    },
+    "secondaries": {
+      "mounts": [
+        {
+          "caliber": 127.00000762939453,
+          "dispersion": 446.1004638671875,
+          "dispersion_vertical": 446.1004638671875,
+          "hardpoints": [
+            "HP_AGS_1",
+            "HP_AGS_10",
+            "HP_AGS_2",
+            "HP_AGS_3",
+            "HP_AGS_4",
+            "HP_AGS_5",
+            "HP_AGS_6",
+            "HP_AGS_7",
+            "HP_AGS_8",
+            "HP_AGS_9"
+          ],
+          "label": "127 mm",
+          "num_barrels": 2,
+          "num_mounts": 10,
+          "reload_time": 4.0,
+          "rotation_speed": 60.0,
+          "rotation_time": 3.0,
+          "shell": {
+            "ammo_kind": "HE",
+            "burn_chance": 9.0,
+            "caliber": 127.00000762939453,
+            "damage": 1800.0,
+            "disabled_underwater": null,
+            "flood_chance": 0.0,
+            "max_ammo": "Infinite",
+            "name": "PAPA058_127mm_HE_HC_Mk41",
+            "penetration": 21.0,
+            "speed": 808.0
+          }
+        }
+      ],
+      "range": 7.300000190734863
+    },
+    "torpedoes": null,
+    "underwater_mobility": null,
+    "visibility": {
+      "air_detection": 10.0,
+      "air_detection_on_fire": 12.0,
+      "detection_in_smoke": 16.81999969482422,
+      "main_gun_range_detection": 22.823999404907227,
+      "periscope_depth_detection": 10.0,
+      "sea_detection": 16.799999237060547,
+      "sea_detection_on_fire": 18.799999237060547,
+      "secondary_range_detection": 16.799999237060547
+    }
+  }
+}

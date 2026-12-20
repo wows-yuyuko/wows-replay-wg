@@ -17,7 +17,7 @@
         <module>wows-replay-wg-ingest</module>
         <module>wows-replay-wg-dumper</module>
         <module>wows-replay-wg-merge</module>
-        <module>wows-replay-wg-ship</module>
+        <module>wows-replay-wg-shipdata</module>
         <module>wows-replay-wg-main</module>
     </modules>
 
@@ -64,6 +64,11 @@
             <dependency>
                 <groupId>com.shinoaki.wowsreplay</groupId>
                 <artifactId>wows-replay-wg-merge</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.shinoaki.wowsreplay</groupId>
+                <artifactId>wows-replay-wg-shipdata</artifactId>
                 <version>${project.version}</version>
             </dependency>
         </dependencies>
@@ -143,6 +148,11 @@
     <build>
         <pluginManagement>
             <plugins>
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-surefire-plugin</artifactId>
+                    <version>${maven-surefire-plugin.version}</version>
+                </plugin>
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-compiler-plugin</artifactId>

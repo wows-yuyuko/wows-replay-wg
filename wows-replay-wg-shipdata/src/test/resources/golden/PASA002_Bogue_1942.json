@@ -1,0 +1,105 @@
+{
+  "derived": [
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryDispersionAtStockRange",
+      "unit": "m",
+      "value": 258.000244140625
+    },
+    {
+      "qualifier": "127 mm",
+      "stat": "SecondaryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 258.000244140625
+    }
+  ],
+  "ship": "PASA002_Bogue_1942",
+  "stats": {
+    "armor": {
+      "max": 16.0,
+      "min": 6.0
+    },
+    "artillery": null,
+    "battery": null,
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 1800.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 200.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 34900.0,
+      "torpedo_protection": 0.0
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 13.471264839172363,
+      "speed": 16.5,
+      "turning_radius": 640.0
+    },
+    "secondaries": {
+      "mounts": [
+        {
+          "caliber": 127.00000762939453,
+          "dispersion": 258.000244140625,
+          "dispersion_vertical": 258.000244140625,
+          "hardpoints": [
+            "HP_AGS_1",
+            "HP_AGS_2"
+          ],
+          "label": "127 mm",
+          "num_barrels": 1,
+          "num_mounts": 2,
+          "reload_time": 7.0,
+          "rotation_speed": 60.0,
+          "rotation_time": 3.0,
+          "shell": {
+            "ammo_kind": "HE",
+            "burn_chance": 6.0,
+            "caliber": 127.00000762939453,
+            "damage": 1800.0,
+            "disabled_underwater": null,
+            "flood_chance": 0.0,
+            "max_ammo": "Infinite",
+            "name": "PAPA008_Shell_127mm_HE_HC_Mk_39",
+            "penetration": 21.0,
+            "speed": 960.0
+          }
+        }
+      ],
+      "range": 4.0
+    },
+    "torpedoes": null,
+    "underwater_mobility": null,
+    "visibility": {
+      "air_detection": 6.440000057220459,
+      "air_detection_on_fire": 8.440000534057617,
+      "detection_in_smoke": null,
+      "main_gun_range_detection": null,
+      "periscope_depth_detection": 6.440000057220459,
+      "sea_detection": 11.520000457763672,
+      "sea_detection_on_fire": 13.520000457763672,
+      "secondary_range_detection": 11.520000457763672
+    }
+  }
+}

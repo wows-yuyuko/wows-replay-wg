@@ -1,0 +1,191 @@
+package com.shinoaki.wowsreplay.shipdata.emit;
+
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * 单船 VO：{@code out/ships/<shipId>.json}（05 文档 §3.1）。
+ *
+ * <p>{@code blueprint} 是 stock 选择下的 {@code ttx.ShipStats}（已归一单位）；
+ * {@code stats.stock} 是扁平值（对拍/机器读）；{@code view} 是展示模板；{@code extras} 只放 GameParams 可得的旁路字段。</p>
+ */
+@JsonInclude(JsonInclude.Include.NON_NULL)
+public record ShipVo(
+        int schema,
+        long id,
+        String index,
+        String name,
+        int tier,
+        String group,
+        String type,
+        String species,
+        String nation,
+        @JsonProperty("isPaperShip") Boolean isPaperShip,
+        Cost cost,
+        List<NextShip> nextShips,
+        Blueprint blueprint,
+        Modules modules,
+        Stats stats,
+        View view,
+        Extras extras) {
+
+    public static final int SCHEMA = 1;
+
+    /** {@code nextShips[].requires} 只用 xp/cr（gold 为 null → 省略）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record NextShip(String name, String index, Cost requires) {
+    }
+
+    // ── blueprint（ttx.ShipStats）────────────────────────────────────────
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Blueprint(
+            Durability durability,
+            Mobility mobility,
+            UnderwaterMobility underwaterMobility,
+            Armor armor,
+            Battery battery,
+            Artillery artillery,
+            Secondaries secondaries,
+            Torpedoes torpedoes,
+            FireControl fireControl,
+            Visibility visibility,
+            List<Consumable> consumables) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Durability(Double health, Double torpedoProtection) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Mobility(Double speed, Double turningRadius, Double rudderTime) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record UnderwaterMobility(Double periscopeSpeed, Double speed, Double rudderTime, Double buoyancySpeed) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Armor(Double min, Double max) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Battery(Double capacity, Double regeneration) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Artillery(Double reloadTime, Double range, Double dispersion, Double dispersionVertical,
+                            Double ammoSwitchTime, MainGun gun, List<Shell> shells) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record MainGun(Double caliber, Integer numBarrels, Integer numGuns,
+                          Double rotationSpeed, Double rotationTime) {
+    }
+
+    /** {@code ammo}=HE/AP/CS；{@code maxAmmo}=-1 表示无限；{@code name} 是 Projectile 内部名（非文本）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Shell(String name, String ammo, Double damage, Double caliber, Double speed,
+                        Double penetration, Double burnChance, Double floodChance,
+                        Integer maxAmmo, Boolean disabledUnderwater) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Secondaries(Double range, List<SecondaryMount> mounts) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SecondaryMount(Double caliber, String label, Double reloadTime, Double rotationSpeed,
+                                 Double rotationTime, Integer numBarrels, Integer numMounts,
+                                 Double dispersion, Double dispersionVertical, Shell shell,
+                                 List<String> hardpoints) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Torpedoes(Double reloadTime, List<Launcher> launchers, List<Torpedo> torpedoes) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Launcher(Double rotationSpeed, Double rotationTime, Integer numBarrels) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Torpedo(String name, Double damage, Double speed, Double range, Double visibility,
+                          Double distanceOfMaxDamage,
+                          @JsonProperty("isDamageIncreasing") Boolean isDamageIncreasing,
+                          Boolean disabledUnderwater) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record FireControl(Double maxDist) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Visibility(Double seaDetection, Double seaDetectionOnFire, Double airDetection,
+                             Double airDetectionOnFire, Double detectionInSmoke,
+                             Double mainGunRangeDetection, Double secondaryRangeDetection,
+                             Double periscopeDepthDetection) {
+    }
+
+    /** 消耗品卡（05 文档 §3.1）：{@code charges}=-1 表示无限；{@code name} 带 {@code @} 前缀。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Consumable(String key, String name, String type, Double reloadTime, Double workTime,
+                             Double preparationTime, Integer charges, Double maxCapacity,
+                             Double minWorkTime, Double capacityRegen, Double detectionRadius,
+                             Double regenerationHpSpeed, Double smokeRadius, Double smokeLifetime,
+                             Double fightersCount, Double callFightersRadius,
+                             Double callFightersTimeDelay, Double callFightersTimeFromHeaven,
+                             Double planeRegenerationRate) {
+    }
+
+    // ── modules ─────────────────────────────────────────────────────────
+
+    /** 槽位名：hull / engine / artillery / torpedoes / fireControl；选项只下发 key/name/cost。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Modules(List<Slot> slots) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Slot(String slot, String baseline, List<Option> options) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Option(String key, String name, Cost cost) {
+    }
+
+    // ── stats（机器可读：stock 卡 + 派生）────────────────────────────────
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Stats(Stock stock) {
+    }
+
+    /** {@code rows} 按 {@code TtxStat.ALL} 顺序；{@code derived} 按 {@code DerivedStat.ALL} 顺序。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Stock(List<StatRow> rows, List<DerivedRow> derived) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record StatRow(String stat, String qualifier, Number value) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DerivedRow(String stat, String qualifier, Number value, String unit, String consumable) {
+    }
+
+    // ── extras ──────────────────────────────────────────────────────────
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Extras(Hull hull, List<ModuleHp> moduleHp) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Hull(Integer tonnage, Double length, Double width, Double height) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ModuleHp(String group, Double caliber, Double hp) {
+    }
+}

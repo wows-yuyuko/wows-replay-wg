@@ -1,0 +1,259 @@
+{
+  "derived": [
+    {
+      "qualifier": null,
+      "stat": "MainBatteryBarrels",
+      "unit": "count",
+      "value": 6.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 10800.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatterySalvoDamage",
+      "unit": "hp",
+      "value": 12600.0
+    },
+    {
+      "qualifier": "HE",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 216000.0
+    },
+    {
+      "qualifier": "AP",
+      "stat": "MainBatteryDamagePerMinute",
+      "unit": "hp/min",
+      "value": 252000.0
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryDispersionAtStockRange",
+      "unit": "m",
+      "value": 98.40000915527344
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatteryVerticalDispersionAtStockRange",
+      "unit": "m",
+      "value": 59.04000473022461
+    },
+    {
+      "qualifier": null,
+      "stat": "MainBatterySigma",
+      "unit": "ratio",
+      "value": 2.0
+    },
+    {
+      "qualifier": null,
+      "stat": "TorpedoTubes",
+      "unit": "count",
+      "value": 10.0
+    }
+  ],
+  "ship": "PASD013_Gearing_1945",
+  "stats": {
+    "armor": {
+      "max": 21.0,
+      "min": 13.0
+    },
+    "artillery": {
+      "ammo_switch_time": 3.0,
+      "dispersion": 98.40000915527344,
+      "dispersion_vertical": 59.04000473022461,
+      "gun": {
+        "caliber": 127.00000762939453,
+        "num_barrels": 2,
+        "num_guns": 3,
+        "rotation_speed": 25.0,
+        "rotation_time": 7.199999809265137
+      },
+      "range": 11.119999885559082,
+      "reload_time": 3.0,
+      "shells": [
+        {
+          "ammo_kind": "HE",
+          "burn_chance": 5.0,
+          "caliber": 127.00000762939453,
+          "damage": 1800.0,
+          "disabled_underwater": null,
+          "flood_chance": 0.0,
+          "max_ammo": "Infinite",
+          "name": "PAPA044_Main_127mm_HE_C_Mk_32",
+          "penetration": 21.0,
+          "speed": 792.0
+        },
+        {
+          "ammo_kind": "AP",
+          "burn_chance": 0.0,
+          "caliber": 127.00000762939453,
+          "damage": 2100.0,
+          "disabled_underwater": null,
+          "flood_chance": null,
+          "max_ammo": "Infinite",
+          "name": "PAPA004_Shell_127mm_AP_SC_Mk_38",
+          "penetration": null,
+          "speed": 792.0
+        }
+      ]
+    },
+    "battery": null,
+    "consumables": [
+      {
+        "consumable": {
+          "Known": "DamageControl"
+        },
+        "label": "crashCrew",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": "Infinite",
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 40.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 5.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "Smoke"
+        },
+        "label": "smokeGenerator",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 160.0,
+          "smoke_lifetime": 130.0,
+          "smoke_radius": 0.44999998807907104,
+          "work_time": 30.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "SpeedBoost"
+        },
+        "label": "speedBoosters",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 120.0
+        }
+      },
+      {
+        "consumable": {
+          "Known": "AuxTorpBooster"
+        },
+        "label": "auxTorpBooster",
+        "stats": {
+          "call_fighters_radius": null,
+          "call_fighters_time_delay": null,
+          "call_fighters_time_from_heaven": null,
+          "capacity_regen": null,
+          "charges": {
+            "Finite": 3
+          },
+          "detection_radius": null,
+          "fighters_count": null,
+          "max_capacity": null,
+          "min_work_time": null,
+          "plane_regeneration_rate": null,
+          "preparation_time": 0.0,
+          "regeneration_hp_speed": null,
+          "reload_time": 120.0,
+          "smoke_lifetime": null,
+          "smoke_radius": null,
+          "work_time": 30.0
+        }
+      }
+    ],
+    "durability": {
+      "health": 19400.0,
+      "torpedo_protection": 0.0
+    },
+    "fire_control": null,
+    "mobility": {
+      "rudder_time": 3.2567050457000732,
+      "speed": 36.0,
+      "turning_radius": 640.0
+    },
+    "secondaries": null,
+    "torpedoes": {
+      "launchers": [
+        {
+          "num_barrels": 5,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        },
+        {
+          "num_barrels": 5,
+          "rotation_speed": 25.0,
+          "rotation_time": 7.199999809265137
+        }
+      ],
+      "reload_time": 103.0,
+      "torpedoes": [
+        {
+          "damage": 19033.333984375,
+          "disabled_underwater": null,
+          "distance_of_max_damage": null,
+          "is_damage_increasing": null,
+          "name": "PAPT027_Mk_16_mod_1",
+          "range": 10.5,
+          "speed": 66.0,
+          "visibility": 1.399999976158142
+        }
+      ]
+    },
+    "underwater_mobility": null,
+    "visibility": {
+      "air_detection": 3.4100000858306885,
+      "air_detection_on_fire": 5.409999847412109,
+      "detection_in_smoke": 2.8299999237060547,
+      "main_gun_range_detection": 11.119999885559082,
+      "periscope_depth_detection": 3.4100000858306885,
+      "sea_detection": 7.329999923706055,
+      "sea_detection_on_fire": 9.329999923706055,
+      "secondary_range_detection": null
+    }
+  }
+}
