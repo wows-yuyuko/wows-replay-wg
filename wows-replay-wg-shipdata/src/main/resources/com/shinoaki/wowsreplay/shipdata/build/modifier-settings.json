@@ -1,0 +1,3891 @@
+{
+ "build": 11791718,
+ "source": "wows-toolkit modifier_settings_data.rs",
+ "entries": {
+  "visibilityFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "shipByShipVisibilityFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "visibilityFactorByPlane": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "visibilityDistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeVisibilityFactorByPlane": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "visibilityFactorInSmoke": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeVisibilityFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "visibilityForSubmarineCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "visibilityFactorAll": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "hlCritTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "hlCritTimeCoeff_Crit": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "hlCritTimeCoeff_Fire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "hlCritTimeCoeff_Flood": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoDetectionCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoDetectionCoefficientByPlane": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAAuraReceiveDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeConsumablesWorkTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "ConsumablesWorkTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryBurnChanceBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryBurnChanceBonusMain": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryBurnChanceBonusSec": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rocketBurnChanceBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bombBurnChanceBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "additionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "consumableCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipConsumableCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "squadronConsumableCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "consumableCapacityRegenCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "consumableMinimumWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "critProbCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryAlertMinDistance": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "SGCritRudderTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "ignorePTZBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "allAlphaMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "switchAmmoReloadCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient_Main": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient_Pinger": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient_Torp": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient_AirSupport": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficient_Sec": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "lastChanceReloadCoefficientAA": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "lastChanceSquadronSpeedCoefficient": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "healthPerLevel": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeHealthPerLevel": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeDodgeChance": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeDamageDodgeCoeff": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeTorpedoSpeedBonus": {
+   "measure": "KnotsShort",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeTorpedoRangeCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeTorpedoArmingTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "prioritySectorStartPhaseStrengthCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "prioritySectorStartPhaseStrengthBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "prioritySectorStrengthCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "prioritySectorStrengthBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "prioritySectorPhaseDurationCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "smokeScreenRadiusCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "extraFighterCount": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersAppearDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "callFightersWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeTacticalFightersWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersRadiusCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersTimeDelayAttack": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "callFightersAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeTacticalFightersAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersAdditionalConsumables_skill": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersAirOnly": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "callFightersImmuneToEnemyFighters": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersCantAttackFighters": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "callFightersCantSeeShips": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "fighterReloadCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "chanceToSetOnFireBonusAll": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "chanceToSetOnFireBonusMain": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "chanceToSetOnFireBonusSecondary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed": {
+   "measure": "None",
+   "base": 1,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeedUnits": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeedUnits_sec": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed_trigger_percent": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed_workTime_yamamoto": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed_percent": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed_percent_sec": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regeneratedHPPartCoef": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerationHPSpeed_percent_sec_no_multiplier": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeRegenerationRate": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnDPS": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "floodDPS": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "acidDPS": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "wildFireDPS": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "patrolPlaneCount": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "numPlanesInAttack": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "patrolBombNum": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "patrolBombDamage": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "patrolRadius": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fieldBombDamage": {
+   "measure": "None",
+   "base": 0,
+   "digits": 0,
+   "hidden": false,
+   "positive": true
+  },
+  "fieldRadius": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "jatoDurationCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "hydrophoneWaveRadius": {
+   "measure": "Kilometer",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "acousticWaveMaxDist_submarine_detection": {
+   "measure": "Kilometer",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "hydrophoneReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "zoneLifetime": {
+   "measure": "Second",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "subsEnergyFreezeWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "subsEnergyFreezeCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fastRuddersWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "submarineLocatorWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "submarineLocatorReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "regenerationRate": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fightersNum": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fightersHealth": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "radius": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fightersTimeToAttack": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "auraCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "boostCoeff": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "distShip": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "targetBuoyancyDistances": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "distTorpedo": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoReloadTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "secondaryArmamentReloadTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "workTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "workTime_talent": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "workTime_RageMode": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fieldActivationDelay": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fieldLifeTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "lifeTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "mgVisibilityTime": {
+   "measure": "Second",
+   "base": 20,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "smokeVisibilityTime": {
+   "measure": "Second",
+   "base": 20,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "uwCoeffBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "alphaDamageFactor_Primary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "alphaDamageFactor_Additional": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "alphaDamageFactor_Auxiliary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMCritProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryDistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMMaxDist": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMMaxHP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMAPDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMHEDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "HEDamageCoeffIfOnFire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMCSDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMHECSDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMHEDamageCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMCSDamageCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMHEDamageCoeff_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMCSDamageCoeff_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMHeavyCruiserCaliberDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMBigGunVisibilityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMRepairTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMRotationSpeedBonus": {
+   "measure": "DegreeSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "weaponShotDelay_Primary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "weaponShotDelay_Additional": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "weaponShotDelay_Auxiliary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMIdealRadius": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMMinRadius": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GMAlphaFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMPenetrationCoeffHE": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GMPenetrationCoeffHEIfOnFire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "controllableWeaponDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "allWeaponsReloadFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryDamageCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "receiveArtilleryDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "receiveTorpedoDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "recievePulsePhaserDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "firstSectorTimeResistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "secondSectorTimeResistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sectorWidthResistMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asReloadTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoRangeCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeTorpedoSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoSpeedBonus": {
+   "measure": "KnotsShort",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoDistanceOfDamageDisabled": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoDamageCoeffIfOnFire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GTRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GTRotationSpeedBonus": {
+   "measure": "DegreeSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GTCritProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GTMaxHP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GTSwitchTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GTRepairTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "pingerCritProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "pingerMaxHP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "pingerRepairTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GTShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "ATBAReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "ManualSecondariesReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "PulsePhaserDamage": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMaxDist": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSRotationSpeedBonus": {
+   "measure": "DegreeSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSIdealRadius": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSPriorityTargetIdealRadius": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSMaxHP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSAlphaFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSPenetrationCoeffHE": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSPenetrationCoeffHEIfOnFire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSCSDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSAPDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "GSLastChanceReloadCoefficient": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSHEDamageCoeff_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSCSDamageCoeff_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMMaxDist": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSMRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMIdealRadius": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSMAlphaFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMPenetrationCoeffHE": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSMPitchRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "scoutWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "scoutReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "scoutReloadCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "scoutAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "scoutCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "scoutCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeReturnSpeedAfterEscape": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterHealth": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoBomberHealth": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "diveBomberHealth": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipBomberHealth": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoBomberAimingTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipBomberAimingTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeForsageTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterAimingTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sonarWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sonarWorkTimeCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sonarWorkTimeCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sonarReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "sonarCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "sonarReloadCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "shootShift": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrewWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrewWorkTimeCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrewReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "crashCrewAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrewCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrewCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crashCrew": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "crashCrew_talent": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "floodProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "PTZfloodProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "rlsWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rlsWorkTimeCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rlsWorkTimeCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rlsReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "rlsCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rlsReloadCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "regenCrewWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenCrewReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "regenCrewAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenCrewCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenCrewCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionDistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionTorpedoCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionDistance": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxShipVisionDistance": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxPlaneVisionDistance": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxVisibilityDistance": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoVisibilityFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryKruppMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryKruppMultiplier_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rocketKruppMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bombKruppMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoFullPingDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "normalTorpedoSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rocketAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rocketApAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bombAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bombApAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bombHEAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterAccuracyIncRateCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoBomberAccuracyIncRateCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "diveBomberAccuracyIncRateCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipBomberAccuracyIncRateCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterSpreadMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "diveBomberSpreadMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "fighterSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoBomberSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "diveBomberSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipBomberSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeMinSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeMaxSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "fighterMinSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "fighterMaxSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "torpedoBomberMinSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoBomberMaxSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "diveBomberMinSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "diveBomberMaxSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "skipBomberMinSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "skipBomberMaxSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asAlphaDamage": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionXRayTorpedoDist": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionXRayShipCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "airDefenseDispWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "airDefenseDispWorkTimeCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "airDefenseDispReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "airDefenseDispReloadCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "airDefenseBarrageAreaDamageCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "airDefenseBarrageBubbleDamageCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "prioritySectorCooldownMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "engineCritProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "damagedEngineCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "engineRepairTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "burnTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "floodTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "SGRudderTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "buoyancyRudderTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "buoyancyRudderResetTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": false
+  },
+  "AAMaxHP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorLifeTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorWorkTimeCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorWorkTimeCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "smokeGeneratorReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "smokeGeneratorReloadCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "smokeGeneratorCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSmokeGeneratorCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSmokeGeneratorCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSmokeGeneratorLifeTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSmokeGeneratorWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSmokeGeneratorReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "engineBackwardForsageMaxSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "engineBackwardUpTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": false
+  },
+  "engineForwardForsageMaxSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "engineForwardUpTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "speedBoostersWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedBoostersCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedBoostersWorkTimeCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedBoostersReloadCoeff_modernization": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "speedBoostersReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "speedBoostersCapacityCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "boostCoeffForsage": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "SGCritProb": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "SGRepairTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "dcAlphaDamageMultiplier_Air_Support": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "dcAlphaDamageMultiplier_Depth_Charge": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAAuraDamage": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AABubbleDamage": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAExtraBubbles": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAInnerExtraBubbles": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAExtraBubbles_skill": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AAExtraBubbles_battleCard": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "areaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bubbleDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryBoostersCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "artilleryBoostersReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "artilleryBoostersReloadCoeff_skill": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoReloaderReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "torpedoReloaderAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "healForsageReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "regenerateHealthWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerateHealthReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "regenerateHealthAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "regenerateHealthCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "activeManeuveringReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "activeManeuveringAdditionalConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "activeManeuveringWorkTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipDamageByBombs": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "damageForShip_stealthDebuff": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "tauntActionRadius": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "instantDamage_stealthDebuff": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "action_radius_stealthDebuff": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "maxDamageToShips": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "afterBattleRepair": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "creditsFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "expFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "crewExpFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "freeExpFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedCoefUW": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxBuoyancySpeedCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "speedCoefBattery": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "collisionDamageApply": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "collisionDamageNerf": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "allConsumableReloadTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "ConsumableReloadTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "burnChanceBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnChanceFactorSmall": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnChanceFactorBig": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "burnDurationBonusFlat": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "floodChanceFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "floodChanceBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "floodChanceFactorPlane": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "floodDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "floodDurationBonusFlat": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "preparationTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "minLogicPreparationTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "logicPreparationTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxCapacity": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "minWorkTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "capacityRegenCoeff": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "reloadTime": {
+   "measure": "Second",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "reloadTimeFull_BurstFire": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "reloadTimeShot_BurstFire": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shotsCount_BurstFire": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeSpawnTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeExtraHangarSize": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "numConsumables_additional": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "aimRange": {
+   "measure": "Kilometer",
+   "base": 100,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "workRange": {
+   "measure": "Kilometer",
+   "base": 1000,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "numConsumables": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GSIdealRadiusLowLevel": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GSIdealRadiusHighLevel": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "pingerReloadCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "pingerWaveSpeedCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "firstSectorTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "secondSectorTimeCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asMaxHealthCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asAdditionalNonDepthCharges": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asAdditionalDepthCharges": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asAdditionalChargesCombined": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "asMaxDistCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "dcAlphaDamageMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "ammoSplashRadiusMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "dcSplashRadiusMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "dcNumPacksBonus": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "affectedClasses": {
+   "measure": "ShipIcons",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "engineForsageCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "mainGaugeBurnProbabilityForCapture": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipSpeedCoefForPotentialDamage": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "newWaterline": {
+   "measure": "Meter",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipSpeedCoeffForRibbons": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "squadronSpeedCoeffForRibbons": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "consumableWorkTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeHealthRegenPercent": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeHealthCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeConsumableReloadTime": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeForsageRegeneration": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeBubbleArmorCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "planeEscapeHeightCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "burnChanceFactorLowLevel": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "restoreForsage": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "healthRegen": {
+   "measure": "UnitsSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "damageHealCoef": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "buffsShiftSpeed": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "extraDamageChance": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "extraDamageFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "damageAbsorbChance": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "buffsShiftMaxLevel": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "SGRudderPower": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "waveSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "healthHullCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GLMaxDist": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GLShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GLAlphaFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GLRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GWMaxDist": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GWShotDelay": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "GWAlphaFactor": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GWRotationSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "GWRotationSpeedBonus": {
+   "measure": "DegreeSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "AmountOfFires": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "percentTalent": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "diffBetweenShipVisibility": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "diffBetweenSubmarineVisibility": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "diffBetweenPlaneVisibility": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "shipVisibilityInSmoke": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipVisibilityPeriscopeDepthStateInSmoke": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipVisibilityByGMInSmoke": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeVisibilityInSmoke": {
+   "measure": "Kilometer",
+   "base": -1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "shipVisibilityByGMInSmokePercent": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "steeringGearJammedWithoutSoftCrit": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "forwardSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "cannotBeDetectedByRLS": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "cannotBeDetectedByGAP": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "maxSpeedDiff": {
+   "measure": "KnotsShort",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "visionRangeDiff": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "canBeDetectedBySonar": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "invulnerable": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "bonusDamageToEnemyShips": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "vulnerabilityAll": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityRam": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityHE": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityGMGSHE": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityAP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityGMGSAP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityCS": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityGMGSCS": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityTorpedo": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityTorpedoShips": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityBurn": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityFlood": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityAcid": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityLaser": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityWave": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilitySeaMine": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityFel": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityDc": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityMain": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityMainGMHE_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityMainGMCS_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityMainGMAP_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityAtba": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityBombAvia": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityBombAviaHE_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityBombAviaAP_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityRocketAvia": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityRocketAviaHE_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityRocketAviaAP_battleCard": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "vulnerabilityTorpedoAvia": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "ricochetCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "alwaysRicochetCoef": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "citadelDamageMultiplierCSAP": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "apDamageLimitCoeffOnEnemyBonus": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": true,
+   "positive": true
+  },
+  "batteryCapacityCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "batteryBurnRateCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "batteryRegenCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "batterySpendRate": {
+   "measure": "UnitsSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "batteryBurnRate": {
+   "measure": "UnitsSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "batteryRegenRate": {
+   "measure": "UnitsSecond",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "atbaHeatTime": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "heatStateCoeff": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "requiredCount_RageMode": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "radius_RageMode": {
+   "measure": "Kilometer",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "progress_default": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "progress_main_gun_hit": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "duration_RageModeTimer": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "progress_stay_invisible": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "decrementDelay_RageMode": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "decrementCount_RageMode": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "decrementDelay_RageMode_Visibility": {
+   "measure": "Second",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "decrementCount_RageMode_Visibility": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "rageModeFloorLevel": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "weaponMaxDist_Auxiliary": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "ballisticsArcChangeUIText": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "leadTrackingFireChangeUIText": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "ammoStartSpeed": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "availableBuoyancyStates": {
+   "measure": "None",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "allWeaponDamageReduceHealth_taunt": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "alliedDamageToSelectedShips": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "healPerSecond": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "healAllyPerSecond": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "planeRegeneration": {
+   "measure": "Percent",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missileDamageCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missilesSearchRadiusCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missileDamageCoeffIfOnFire": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missileTimeBetweenShotsCoeff": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  },
+  "additionalAntimissilesCharges": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "additionalMissilesRageModeOnly": {
+   "measure": "None",
+   "base": 0,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missileRangeCoefficient": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "missileSpeedMultiplier": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": true
+  },
+  "vulnerabilityMissile": {
+   "measure": "Percent",
+   "base": 1,
+   "digits": 1,
+   "hidden": false,
+   "positive": false
+  }
+ }
+}
