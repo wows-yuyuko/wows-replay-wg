@@ -167,6 +167,7 @@ class GameParamsRealDataTest {
             ships++;
         }
         assertEquals(1246, ships);
+        assertEquals(0, fields.warningsCount(), "ship map warnings: " + fields.firstWarnings(3));
         System.out.println("ship map warnings: " + fields.warningsCount() + " first: "
                 + fields.firstWarnings(3));
     }

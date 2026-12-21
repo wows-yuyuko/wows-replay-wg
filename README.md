@@ -32,9 +32,11 @@ wows-replay-wg-ingest      (depends on core)
 wows-replay-wg-dumper      (depends on ingest)
 
 wows-replay-wg-shipdata    (depends on core)   ← GameParams.data 编译管线（独立于回放链路）
-    ↑
-wows-replay-wg-main        (ShipDataMain CLI，与 DumperMain 同一个 fat jar)
+                                            作为依赖库（jar）被其他项目引入；无 CLI、不挂 main
 ```
+
+`wows-replay-wg-shipdata` 是 **library**：调用方添加 Maven 依赖后直接使用它的 Java API
+（`ttx.Orchestrator` / `derived.Derived` / `api.ShipDataCompiler`）；不提供命令行入口。
 
 Layer 3+ is optional — if you only need JSON output of decoded packets, depend on `core` only.
 

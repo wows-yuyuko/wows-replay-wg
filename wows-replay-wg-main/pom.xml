@@ -22,10 +22,6 @@
             <groupId>com.shinoaki.wowsreplay</groupId>
             <artifactId>wows-replay-wg-dumper</artifactId>
         </dependency>
-        <dependency>
-            <groupId>com.shinoaki.wowsreplay</groupId>
-            <artifactId>wows-replay-wg-shipdata</artifactId>
-        </dependency>
         <!-- Jackson3 -->
         <dependency>
             <groupId>tools.jackson.core</groupId>
