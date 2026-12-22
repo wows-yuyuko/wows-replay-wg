@@ -38,6 +38,8 @@ wows-replay-wg-shipdata    (depends on core)   ← GameParams.data 编译管线�
 `wows-replay-wg-shipdata` 是 **library**：调用方添加 Maven 依赖后直接使用它的 Java API
 （`ttx.Orchestrator` / `derived.Derived` / `api.ShipDataCompiler`）；不提供命令行入口。
 
+> **版本兼容政策（shipdata）**：**只向前兼容，不考虑向后兼容** —— 产物/契约只跟当前 `GameParams.data` 快照自洽；不为旧 `out/`、旧字段、旧 `schema` 留兼容分支（详见 `docs/ship-data-pipeline/05-output-contract.md` §9）。
+
 Layer 3+ is optional — if you only need JSON output of decoded packets, depend on `core` only.
 
 ## Quick start
