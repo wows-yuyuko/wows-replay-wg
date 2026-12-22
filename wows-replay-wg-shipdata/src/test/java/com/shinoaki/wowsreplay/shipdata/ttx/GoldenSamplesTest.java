@@ -402,4 +402,23 @@ class GoldenSamplesTest {
         assertTrue(diff <= REL * scale, () -> path + ": expected " + expected + " but was " + actual
                 + " (diff " + diff + ", tol " + REL * scale + ")");
     }
+
+    /**
+     * 15.10 的 GameParams 中没有任何船的 ShipAbilities 挂 Defensive AA Fire
+     * （consumableType=airDefenseDisp）→ wows-query 的 with-barrage 分支在 15.10 也是空。
+     * Java 的 AntiAirDefense.defense(..., barrage) 路径保留（仅 barrage≠null 时生效），stock 产物无此数据。
+     * 未来版本若挂上，本测试会失败提醒。
+     */
+    @Test
+    void noShipCarriesDefensiveAaFireIn1510() {
+        int refs = 0;
+        for (var p : index.all()) {
+            if (p.type() != com.shinoaki.wowsreplay.shipdata.gameparams.ParamType.SHIP) continue;
+            Ship s = ShipMapper.toShip(p, index, new Fields(new ArrayList<>()));
+            for (var c : ConsumablesBuilder.facts(s, index)) {
+                if ("airDefenseDisp".equals(c.type())) refs++;
+            }
+        }
+        assertEquals(0, refs, "15.10 应有 0 艘船挂 Defensive AA Fire（airDefenseDisp）");
+    }
 }
