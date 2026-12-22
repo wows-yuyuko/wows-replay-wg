@@ -69,7 +69,7 @@ public final class ShipVoAssembler {
                 view,
                 extras(ship),
                 AircraftDetails.build(ship, index),
-                SpecialAbilitiesBuilder.build(ship),
+                SpecialAbilitiesBuilder.build(ship, index),
                 prioritySector(ship));
     }
 

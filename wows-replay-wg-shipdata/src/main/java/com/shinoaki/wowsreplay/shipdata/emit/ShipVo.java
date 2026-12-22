@@ -282,8 +282,12 @@ public record ShipVo(
                                       List<AlternativeAmmo> secondaryAmmo) {
     }
 
+    /**
+     * 替代射击模式下装填的弹药；{@code limit} = 每场备弹（-1 无限，null 未知）。
+     * {@code shell} 是这发替代弹的完整卡面参数（与 {@link Shell} 同形：伤害 / 口径 / 初速 / 穿深 / 起火率…）。
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
-    public record AlternativeAmmo(String name, Long limit) {
+    public record AlternativeAmmo(String name, Long limit, Shell shell) {
     }
 
     // ── priority sector（P5 收尾）────────────────────────────────────────

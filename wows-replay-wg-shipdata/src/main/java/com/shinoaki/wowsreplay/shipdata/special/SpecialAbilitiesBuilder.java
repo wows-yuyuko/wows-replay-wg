@@ -1,12 +1,18 @@
 package com.shinoaki.wowsreplay.shipdata.special;
 
 import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
+import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.ComponentUnit;
 import com.shinoaki.wowsreplay.shipdata.model.Fields;
+import com.shinoaki.wowsreplay.shipdata.model.Param;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
+import com.shinoaki.wowsreplay.shipdata.ttx.ModifierBundle;
+import com.shinoaki.wowsreplay.shipdata.ttx.Projectile;
 import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
+import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
+import com.shinoaki.wowsreplay.shipdata.ttx.factories.ShellStatsFactory;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -27,9 +33,9 @@ public final class SpecialAbilitiesBuilder {
     private SpecialAbilitiesBuilder() {
     }
 
-    public static ShipVo.SpecialAbilities build(Ship ship) {
+    public static ShipVo.SpecialAbilities build(Ship ship, GameParamsIndex index) {
         ShipVo.CombatInstructions ci = combatInstructions(ship);
-        ShipVo.AlternativeFireMode alt = alternativeFire(ship);
+        ShipVo.AlternativeFireMode alt = alternativeFire(ship, index);
         if (ci == null && alt == null) return null;
         return new ShipVo.SpecialAbilities(ci, alt);
     }
@@ -150,7 +156,7 @@ public final class SpecialAbilitiesBuilder {
 
     // ── alternative fire mode ─────────────────────────────────────────────
 
-    public static ShipVo.AlternativeFireMode alternativeFire(Ship ship) {
+    public static ShipVo.AlternativeFireMode alternativeFire(Ship ship, GameParamsIndex index) {
         UpgradeSlot slot = ship.upgradeInfo().slot("artillery");
         if (slot == null || slot.baselineOption() == null) return null;
         // 与 derived 侧同样的 component_on_hull 解析（hull 实际挂的 artillery 组件）。
@@ -176,10 +182,23 @@ public final class SpecialAbilitiesBuilder {
                 double d = n.doubleValue();
                 limit = d == -1.0 ? -1L : (long) Math.round(d); // -1 = 无限
             }
-            ammo.add(new ShipVo.AlternativeAmmo(an, limit));
+            ammo.add(new ShipVo.AlternativeAmmo(an, limit, altShell(an, index, ship.tier())));
         }
         return new ShipVo.AlternativeFireMode(cn, shots, burst, full, modifiers(sec.get("modifiers")),
                 List.copyOf(ammo));
+    }
+
+    /**
+     * 替代弹的卡面参数：与 blueprint.artillery.shells 同一套 shellStats（stock → identity modifiers）。
+     * 例：Victoria 的 AP 12000 → 9000 / HE 5100 → 3825。
+     */
+    private static ShipVo.Shell altShell(String name, GameParamsIndex index, int level) {
+        if (index == null) return null;
+        Param p = index.byName(name);
+        if (p == null) return null;
+        Projectile proj = Projectile.of(p);
+        if (proj == null) return null;
+        return ShipStats.toVoShell(ShellStatsFactory.shellStats(name, proj, level, false, ModifierBundle.identity()));
     }
 
     // ── helpers ───────────────────────────────────────────────────────────

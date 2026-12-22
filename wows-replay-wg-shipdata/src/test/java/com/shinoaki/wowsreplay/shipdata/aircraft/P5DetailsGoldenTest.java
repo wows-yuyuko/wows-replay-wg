@@ -272,7 +272,7 @@ class P5DetailsGoldenTest {
         for (var p : index.all()) {
             if (p.type() != ParamType.SHIP) continue;
             Ship ship = ShipMapper.toShip(p, index, new Fields(new ArrayList<>()));
-            ShipVo.SpecialAbilities a = SpecialAbilitiesBuilder.build(ship);
+            ShipVo.SpecialAbilities a = SpecialAbilitiesBuilder.build(ship, index);
             JsonNode e = gs.get(p.name());
             if (e == null) {
                 failures.add(p.name() + ": golden specialAbilities 缺该船");

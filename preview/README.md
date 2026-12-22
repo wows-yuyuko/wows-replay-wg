@@ -18,7 +18,7 @@
 
 - 左栏：1246 艘船的列表，搜索（index / name / nation / id…）+ 舰种 / 国家 / 等级筛选；Enter 选第一艘。
 - 右侧按船：头部（index、name 中文名、tier、species、nation、group、isPaperShip、id、cost、nextShips、原始 JSON 链接）
-  下方 **按 9 个分组** 显示（2026-12-23 调整，顺序固定）：
+  下方 **按 10 个分组** 显示（2026-12-23 调整，顺序固定）：
   1. **船体** — extras.hull（吨位/长宽高）+ view 的 durability / mobility / underwaterMobility / armor / battery / visibility
      + 船体派生（Fire*/Flood*/BatteryRechargeTime 等）
   2. **主炮** — view.artillery（main/gun/shells/derived）+ 主炮派生（含 FiresPerMinuteTotalAllMounts）
@@ -29,10 +29,11 @@
   7. **防空** — view.antiAir + Aa* 12 项派生 + prioritySector（防空优先扇区）
   8. **声纳** — 探测类消耗品（sonar 对海搜索 / hydrophone 水听 / rls 雷达 / submarineLocator 反潜探测）的
      detectionRadius 等 + view 行 ConsumableDetectionRadius + 该类 ConsumableAllChargesTime
-  9. **消耗品** — view.consumables + blueprint.consumables 卡（全字段）+ 替代设计 / 备选射击模式（alternativeFireMode）
-     + 战斗指令（combatInstructions）+ 消耗品派生
+  9. **消耗品** — view.consumables + blueprint.consumables 卡（全字段）+ 消耗品派生
+  10. **特殊指令** — 替代射击（alternativeFireMode：burst 参数 + 替代弹药 shell 全字段：伤害/口径/初速/穿深/起火率…，并与标准弹对比）
+      + 作战指令（combatInstructions：duration/decay/modifiers/triggers）
   - **数据源 / 原始 JSON**：旧的数据源视图入口（view 行 / 派生 / 统计行 / 机组·空袭·深弹 / 特殊能力 / 防空扇区 / 蓝图 / 模块·扩展 / 原始 JSON）。
-- URL hash 仍支持 `#ship=<id>&tab=<key>`；分组 key：hull / mainGun / torpedoes / aircraft / secondaries / airstrike / antiAir / sonar / consumables；旧 key（view 等）仍可用。
+- URL hash 仍支持 `#ship=<id>&tab=<key>`；分组 key：hull / mainGun / torpedoes / aircraft / secondaries / airstrike / antiAir / sonar / consumables / special；旧 key（view 等）仍可用。
 
 ## 重新生成 out/
 

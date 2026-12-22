@@ -6,8 +6,8 @@ const TIERS = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI'];
 const state = { manifest: null, ships: [], filtered: [], ship: null, shipId: null, tab: 'hull', idNames: {} };
 
 // 界面分组（2026-12-23 调整）：船体 → 主炮 → 鱼雷 → 飞机 → 副炮 → 空袭 → 防空 → 声纳 → 消耗品
-const GROUPS = ['hull', 'mainGun', 'torpedoes', 'aircraft', 'secondaries', 'airstrike', 'antiAir', 'sonar', 'consumables'];
-const GROUP_NAMES = { hull: '船体', mainGun: '主炮', torpedoes: '鱼雷', aircraft: '飞机', secondaries: '副炮', airstrike: '空袭', antiAir: '防空', sonar: '声纳', consumables: '消耗品' };
+const GROUPS = ['hull', 'mainGun', 'torpedoes', 'aircraft', 'secondaries', 'airstrike', 'antiAir', 'sonar', 'consumables', 'special'];
+const GROUP_NAMES = { hull: '船体', mainGun: '主炮', torpedoes: '鱼雷', aircraft: '飞机', secondaries: '副炮', airstrike: '空袭', antiAir: '防空', sonar: '声纳', consumables: '消耗品', special: '特殊指令' };
 const LEGACY_TABS = ['view', 'derived', 'stats', 'aircraftAll', 'abilities', 'antiAirSector', 'blueprint', 'modules', 'raw'];
 const LEGACY_NAMES = { view: 'view 行', derived: '派生', stats: '统计行', aircraftAll: '机组 / 空袭 / 深弹（旧合并视图）', abilities: '特殊能力（旧视图）', antiAirSector: '防空扇区（旧视图）', blueprint: '蓝图 blueprint', modules: '模块 / 扩展', raw: '原始 JSON' };
 const SONAR_TYPES = ['sonar', 'hydrophone', 'rls', 'submarineLocator'];
@@ -245,7 +245,7 @@ function renderAircraftTab(s) {
 
 function combatInstructionsHtml(s) {
   const ci = s.specialAbilities && s.specialAbilities.combatInstructions;
-  if (!ci) return '<p class="muted small">（无战斗指令）</p>';
+  if (!ci) return '<p class="muted small">（无作战指令）</p>';
   let html = '';
   const title = ci.titleKey ? (state.idNames[ci.titleKey] || ci.titleKey) : (ci.name || '');
   html += kvGrid([
@@ -265,14 +265,59 @@ function combatInstructionsHtml(s) {
   return html;
 }
 
+function fmtShellNum(v) {
+  if (v === null || v === undefined) return '—';
+  if (typeof v === 'number') return Number.isInteger(v) ? String(v) : String(Number(v.toFixed(2)));
+  return String(v);
+}
+
+/** 替代射击的替代弹药（会改主炮 AP / HE 等参数）：弹种全字段 + 与标准弹对比。 */
+function altAmmoHtml(s, alt) {
+  const ammo = alt.secondaryAmmo || [];
+  if (!ammo.length) return '<p class="muted small">（该模式不使用替代弹药，仍用标准弹）</p>';
+  const std = (s.blueprint && s.blueprint.artillery && s.blueprint.artillery.shells) || [];
+  const labels = { damage: '伤害', caliber: '口径', speed: '初速', penetration: '穿深', burnChance: '起火率', floodChance: '进水率', maxAmmo: '备弹' };
+  let h = '<div class="muted small">替代弹药（会改变主炮参数）</div>';
+  h += '<table class="dt"><thead><tr><th>替代弹药 name</th><th>类型</th><th>伤害</th><th>口径 mm</th><th>初速 m/s</th><th>穿深 mm</th><th>起火率 %</th><th>进水率</th><th>备弹</th><th>对比标准弹</th></tr></thead><tbody>';
+  for (const a of ammo) {
+    const sh = a.shell || {};
+    const base = std.find(x => x.ammo === sh.ammo);
+    const diffs = [];
+    if (base) for (const k in labels) if (base[k] !== sh[k]) diffs.push(labels[k] + ' ' + fmtShellNum(base[k]) + ' → ' + fmtShellNum(sh[k]));
+    const lim = a.limit == null ? '—' : (a.limit === -1 ? '∞' : a.limit);
+    h += '<tr>' +
+      '<td class="mono">' + esc(a.name) + '</td>' +
+      '<td><span class="pill">' + esc(sh.ammo || '') + '</span></td>' +
+      '<td class="num">' + fmtShellNum(sh.damage) + '</td>' +
+      '<td class="num">' + fmtShellNum(sh.caliber) + '</td>' +
+      '<td class="num">' + fmtShellNum(sh.speed) + '</td>' +
+      '<td class="num">' + fmtShellNum(sh.penetration) + '</td>' +
+      '<td class="num">' + fmtShellNum(sh.burnChance) + '</td>' +
+      '<td class="num">' + fmtShellNum(sh.floodChance) + '</td>' +
+      '<td class="num">' + esc(lim) + '</td>' +
+      '<td>' + (diffs.length ? esc(diffs.join('；')) : '<span class="muted">（与标准弹同值）</span>') + '</td></tr>';
+  }
+  h += '</tbody></table>';
+  if (std.length) {
+    h += '<details><summary>标准主炮弹（blueprint.artillery.shells）</summary><table class="dt"><thead><tr><th>name</th><th>ammo</th><th>damage</th><th>caliber</th><th>speed</th><th>penetration</th><th>burnChance</th><th>floodChance</th><th>maxAmmo</th></tr></thead><tbody>';
+    for (const b of std) {
+      h += '<tr><td class="mono">' + esc(b.name) + '</td><td>' + esc(b.ammo || '') + '</td><td class="num">' + fmtShellNum(b.damage) + '</td><td class="num">' + fmtShellNum(b.caliber) + '</td><td class="num">' + fmtShellNum(b.speed) + '</td><td class="num">' + fmtShellNum(b.penetration) + '</td><td class="num">' + fmtShellNum(b.burnChance) + '</td><td class="num">' + fmtShellNum(b.floodChance) + '</td><td class="num">' + fmtShellNum(b.maxAmmo) + '</td></tr>';
+    }
+    h += '</tbody></table></details>';
+  }
+  return h;
+}
+
 function alternativeFireHtml(s) {
   const alt = s.specialAbilities && s.specialAbilities.alternativeFireMode;
-  if (!alt) return '<p class="muted small">（无替代设计 / 备选射击模式）</p>';
+  if (!alt) return '<p class="muted small">（无替代射击）</p>';
   let html = kvGrid([
-    ['component', alt.component], ['shotsCount', alt.shotsCount], ['burstReloadTime s', alt.burstReloadTime],
-    ['fullReloadTime s', alt.fullReloadTime], ['secondaryAmmo', (alt.secondaryAmmo || []).map(x => x.name + (x.limit != null ? ' ×' + x.limit : '')).join(', ') || null]
+    ['component', alt.component], ['shotsCount（每轮齐射次数）', alt.shotsCount],
+    ['burstReloadTime s（连射间隔）', alt.burstReloadTime], ['fullReloadTime s（整轮装填）', alt.fullReloadTime],
+    ['secondaryAmmo', (alt.secondaryAmmo || []).map(x => x.name + (x.limit == null ? '' : (x.limit === -1 ? ' ×∞' : ' ×' + x.limit))).join(', ') || null]
   ]);
-  html += '<div class="muted small">modifiers</div><pre class="json">' + esc(JSON.stringify(alt.modifiers, null, 2)) + '</pre>';
+  html += altAmmoHtml(s, alt);
+  html += '<div class="muted small">modifiers（该模式下生效）</div><pre class="json">' + esc(JSON.stringify(alt.modifiers, null, 2)) + '</pre>';
   return html;
 }
 
@@ -480,6 +525,9 @@ function renderGroupTab(s, g) {
   }
   if (g === 'mainGun') {
     h += renderViewSec(viewSec(s, 'artillery'));
+    if (s.specialAbilities && s.specialAbilities.alternativeFireMode) {
+      h += '<p class="muted small">该舰有「替代射击」——会改变主炮 AP/HE 等参数 → 见「特殊指令」tab。</p>';
+    }
     h += '<h4 class="blk">主炮派生</h4>' + renderDerivedTable(dg);
     return h;
   }
@@ -567,9 +615,15 @@ function renderGroupTab(s, g) {
   if (g === 'consumables') {
     h += renderViewSec(viewSec(s, 'consumables'));
     h += '<h4 class="blk">消耗品卡 blueprint.consumables</h4>' + consumableCardsHtml(s);
-    h += '<h4 class="blk">替代设计 / 备选射击模式 alternativeFireMode</h4>' + alternativeFireHtml(s);
-    h += '<h4 class="blk">战斗指令 combatInstructions</h4>' + combatInstructionsHtml(s);
+    if (s.specialAbilities) h += '<p class="muted small">该舰有替代射击 / 作战指令 → 见「特殊指令」tab。</p>';
     h += '<h4 class="blk">消耗品派生</h4>' + renderDerivedTable(dg);
+    return h;
+  }
+  if (g === 'special') {
+    const sa = s.specialAbilities;
+    if (!sa) return h + '<p class="muted">（该船无特殊指令）</p>';
+    h += '<h4 class="blk">替代射击 · Alternative Fire Mode</h4>' + alternativeFireHtml(s);
+    h += '<h4 class="blk">作战指令 · Combat Instructions</h4>' + combatInstructionsHtml(s);
     return h;
   }
   return h;

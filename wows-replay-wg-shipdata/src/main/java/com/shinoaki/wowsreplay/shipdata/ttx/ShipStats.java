@@ -290,7 +290,7 @@ public record ShipStats(
         if (value != null) rows.add(new ShipVo.StatRow(stat.name(), qualifier, value ? 1 : 0));
     }
 
-    private static ShipVo.Shell toVoShell(Shell s) {
+    public static ShipVo.Shell toVoShell(Shell s) {
         return new ShipVo.Shell(s.name(), s.ammo(), s.damage(), s.caliber(), s.speed(), s.penetration(),
                 s.burnChance(), s.floodChance(), s.maxAmmo(), s.disabledUnderwater());
     }

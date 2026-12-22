@@ -8,6 +8,8 @@ import com.shinoaki.wowsreplay.shipdata.model.Fields;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.ShipMapper;
 import com.shinoaki.wowsreplay.shipdata.pickle.GameParamsPickleReader;
+import com.shinoaki.wowsreplay.shipdata.ttx.Orchestrator;
+import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
@@ -42,7 +44,7 @@ class SpecialAbilitiesTest {
     @Test
     void combatInstructionsFromRageMode() {
         Ship ship = shipByIndex("PVSD010"); // 20 de Julio：RageMode
-        ShipVo.SpecialAbilities sa = SpecialAbilitiesBuilder.build(ship);
+        ShipVo.SpecialAbilities sa = SpecialAbilitiesBuilder.build(ship, index);
         assertNotNull(sa);
         assertNull(sa.alternativeFireMode());
         ShipVo.CombatInstructions ci = sa.combatInstructions();
@@ -73,7 +75,7 @@ class SpecialAbilitiesTest {
     @Test
     void alternativeFireModeFromSwitchableModeArtillery() {
         Ship ship = shipByIndex("PJSD111");
-        ShipVo.SpecialAbilities sa = SpecialAbilitiesBuilder.build(ship);
+        ShipVo.SpecialAbilities sa = SpecialAbilitiesBuilder.build(ship, index);
         assertNotNull(sa);
         assertNull(sa.combatInstructions());
         ShipVo.AlternativeFireMode alt = sa.alternativeFireMode();
@@ -88,6 +90,66 @@ class SpecialAbilitiesTest {
 
     @Test
     void mostShipsHaveNoSpecialAbility() {
-        assertNull(SpecialAbilitiesBuilder.build(shipByIndex("PASD013"))); // Gearing：无 RageMode、无 alt fire
+        assertNull(SpecialAbilitiesBuilder.build(shipByIndex("PASD013"), index)); // Gearing：无 RageMode、无 alt fire
+    }
+
+    /**
+     * Victoria（PSSB719）的替代射击会改主炮 AP / HE 参数：替代弹是独立 Projectile（*_ALT），
+     * shell 字段必须带出与 blueprint 弹种同形的卡面参数（damage 9000 / 3825 等）。
+     */
+    @Test
+    void victoriaAlternativeFireModeCarriesModifiedShellStats() {
+        Ship ship = shipByIndex("PSSB719");
+        ShipVo.AlternativeFireMode alt = SpecialAbilitiesBuilder.build(ship, index).alternativeFireMode();
+        assertNotNull(alt);
+        assertEquals(2, alt.secondaryAmmo().size());
+
+        var ap = alt.secondaryAmmo().stream()
+                .filter(a -> a.shell() != null && "AP".equals(a.shell().ammo())).findFirst().orElseThrow();
+        assertEquals("PSPA030_381MM_50_AP_VICTORIA_ALT", ap.name());
+        assertEquals(-1L, ap.limit());
+        assertEquals(9000.0, ap.shell().damage(), 1e-9);
+        assertEquals(381.0, ap.shell().caliber(), 1e-9);
+        assertEquals(850.0, ap.shell().speed(), 1e-9);
+        assertEquals(-1, ap.shell().maxAmmo());
+
+        var he = alt.secondaryAmmo().stream()
+                .filter(a -> a.shell() != null && "HE".equals(a.shell().ammo())).findFirst().orElseThrow();
+        assertEquals("PSPA029_381MM_50_HE_VICTORIA_ALT", he.name());
+        assertEquals(3825.0, he.shell().damage(), 1e-9);
+        assertEquals(64.0, he.shell().penetration(), 1e-9);
+        assertEquals(24.0, he.shell().burnChance(), 1e-9);
+
+        // 标准主炮弹对照（blueprint.artillery.shells）：AP 12000 → 9000，HE 5100 → 3825。
+        ShipStats stats = Orchestrator.shipStats(ship, index);
+        var stdAp = stats.artillery().shells().stream().filter(s -> "AP".equals(s.ammo())).findFirst().orElseThrow();
+        var stdHe = stats.artillery().shells().stream().filter(s -> "HE".equals(s.ammo())).findFirst().orElseThrow();
+        assertEquals(12000.0, stdAp.damage(), 1e-9);
+        assertEquals(5100.0, stdHe.damage(), 1e-9);
+        assertTrue(ap.shell().damage() < stdAp.damage());
+        assertTrue(he.shell().damage() < stdHe.damage());
+    }
+
+    /** 36 艘有替代射击；35 条 secondaryAmmo（17 艘）全部能解析出 Shell 参数。 */
+    @Test
+    void allAlternativeAmmoCarryResolvedShellStats() {
+        int altShips = 0, withAmmo = 0, ammo = 0, resolved = 0;
+        for (var p : index.all()) {
+            if (p.type() != com.shinoaki.wowsreplay.shipdata.gameparams.ParamType.SHIP) continue;
+            Ship ship = ShipMapper.toShip(p, index, new Fields(new ArrayList<>()));
+            var sa = SpecialAbilitiesBuilder.build(ship, index);
+            if (sa == null || sa.alternativeFireMode() == null) continue;
+            altShips++;
+            var list = sa.alternativeFireMode().secondaryAmmo();
+            if (!list.isEmpty()) withAmmo++;
+            for (var a : list) {
+                ammo++;
+                if (a.shell() != null) resolved++;
+            }
+        }
+        assertEquals(36, altShips);
+        assertEquals(17, withAmmo);
+        assertEquals(35, ammo);
+        assertEquals(35, resolved);
     }
 }
