@@ -331,7 +331,7 @@ public final class ComponentsFactory {
     }
 
     /** 原始装甲表 {key(=(model<<16)|material) → 厚度 mm}；key 可能是 Long 或数字字符串。 */
-    private static Map<Long, Double> armorMap(Map<String, Object> fields, String key) {
+    static Map<Long, Double> armorMap(Map<String, Object> fields, String key) {
         Object raw = fields.get(key);
         if (!(raw instanceof Map<?, ?> map)) return Map.of();
         var out = new LinkedHashMap<Long, Double>();

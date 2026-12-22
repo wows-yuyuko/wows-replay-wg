@@ -2,7 +2,11 @@ package com.shinoaki.wowsreplay.shipdata.ttx;
 
 import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
+import com.shinoaki.wowsreplay.shipdata.model.ComponentUnit;
+import com.shinoaki.wowsreplay.shipdata.model.Fields;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
+import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
+import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
 import com.shinoaki.wowsreplay.shipdata.ttx.factories.ArmorFactory;
 import com.shinoaki.wowsreplay.shipdata.ttx.factories.ArtilleryFactory;
 import com.shinoaki.wowsreplay.shipdata.ttx.factories.BatteryFactory;
@@ -100,17 +104,11 @@ public final class Orchestrator {
         }
 
         // Armor: the selected hull's plate map plus the main-battery mount armor maps.
+        // Rust artillery_armor_maps：hull 的 artillery 组件（hull option components.artillery[0]）里
+        // 带 model 的 HP_* 挂载点的 armor 表 —— 与 artillery 卡是否解析成功无关（PXSB015）。
         ShipStats.Armor armor = null;
         if (selection.hull() != null && hull != null) {
-            List<Map<Long, Double>> artilleryArmor = new ArrayList<>();
-            if (selection.artillery() != null) {
-                Components.Artillery arty = components.artillery(selection.artillery());
-                if (arty != null) {
-                    for (Components.Gun gun : arty.guns()) {
-                        if (gun.armor() != null && !gun.armor().isEmpty()) artilleryArmor.add(gun.armor());
-                    }
-                }
-            }
+            List<Map<Long, Double>> artilleryArmor = hullArtilleryArmorMaps(ship, selection.hull());
             armor = ArmorFactory.armor(hull.armor(), artilleryArmor);
         }
 
@@ -188,5 +186,33 @@ public final class Orchestrator {
         Double cap = modifiers.cap("GMMaxDistAbsoluteCap");
         if (cap != null) range = Math.min(range, cap / Constants.KM_TO_M);
         return range;
+    }
+
+    /**
+     * Rust {@code artillery_armor_maps(vehicle, hull_name)}：hull option 的 components.artillery[0] 组件里，
+     * 带 {@code model}（extract_mounts 的准入条件）的 {@code HP_*} 挂载点的 {@code armor} 表。
+     * 不看选中 artillery 是否解析成功（PXSB015 的 artillery 卡为 null，但 mount 装甲仍并入 armor）。
+     */
+    private static List<Map<Long, Double>> hullArtilleryArmorMaps(Ship ship, String hullKey) {
+        var out = new ArrayList<Map<Long, Double>>();
+        if (ship == null || ship.upgradeInfo() == null || hullKey == null) return out;
+        UpgradeSlot hullSlot = ship.upgradeInfo().slot("hull");
+        if (hullSlot == null) return out;
+        UpgradeOption hullOpt = null;
+        for (UpgradeOption o : hullSlot.options()) if (o.key().equals(hullKey)) hullOpt = o;
+        if (hullOpt == null) return out;
+        List<String> comps = hullOpt.componentNames("artillery");
+        if (comps.isEmpty()) return out;
+        ComponentUnit cu = ship.components().get(comps.get(0));
+        if (cu == null) return out;
+        for (var e : cu.fields().entrySet()) {
+            if (!e.getKey().startsWith("HP_")) continue;
+            Map<String, Object> mount = Fields.asMap(e.getValue());
+            if (mount == null) continue;
+            if (!(mount.get("model") instanceof String)) continue;
+            Map<Long, Double> armor = ComponentsFactory.armorMap(mount, "armor");
+            if (!armor.isEmpty()) out.add(armor);
+        }
+        return out;
     }
 }

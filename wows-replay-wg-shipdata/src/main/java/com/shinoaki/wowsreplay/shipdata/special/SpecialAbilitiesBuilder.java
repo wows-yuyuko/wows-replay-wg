@@ -44,19 +44,12 @@ public final class SpecialAbilitiesBuilder {
             hullKey = hullSlot.baselineOption().key();
             comps = hullSlot.baselineOption().componentNames("specials");
         }
-        for (String cn : comps) {
-            Map<String, Object> f = componentFields(ship, cn);
-            if (f == null) continue;
-            Map<String, Object> rage = Fields.asMap(f.get("RageMode"));
-            if (rage != null) return parseRageMode(rage, hullKey);
-        }
-        // fallback：直接扫 ship.components() 里带 RageMode 的组件（hull option 没列 specials 的旧数据）
-        for (var e : ship.components().entrySet()) {
-            Map<String, Object> f = e.getValue().fields();
-            Map<String, Object> rage = Fields.asMap(f.get("RageMode"));
-            if (rage != null) return parseRageMode(rage, hullKey);
-        }
-        return null;
+        // Rust：只认选中的 hull 自己的 specials 组件（read_first_string），别的 hull 的不算。
+        if (comps.isEmpty()) return null;
+        Map<String, Object> f = componentFields(ship, comps.get(0));
+        if (f == null) return null;
+        Map<String, Object> rage = Fields.asMap(f.get("RageMode"));
+        return rage == null ? null : parseRageMode(rage, hullKey);
     }
 
     private static ShipVo.CombatInstructions parseRageMode(Map<String, Object> sec, String hullKey) {
