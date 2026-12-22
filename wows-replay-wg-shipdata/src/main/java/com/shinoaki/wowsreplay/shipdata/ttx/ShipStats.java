@@ -2,6 +2,8 @@ package com.shinoaki.wowsreplay.shipdata.ttx;
 
 import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 
 /**
@@ -132,6 +134,142 @@ public record ShipStats(
                         visibility.detectionInSmoke(), visibility.mainGunRangeDetection(),
                         visibility.secondaryRangeDetection(), visibility.periscopeDepthDetection()),
                 consumables);
+    }
+
+    /**
+     * 卡面单值展平（05 文档 §3.3）：按 {@link TtxStat} 声明顺序输出所有非空值，
+     * 同一 stat 的多行带 qualifier（弹种 → {@code shell.ammo}，缺失时用弹名；副炮 → mount label；
+     * 鱼雷 → 鱼雷名；鱼雷发射器 → 数组下标字符串）。
+     *
+     * <p>搬运自 Rust {@code wowsunpack::ttx::model::ShipStats::rows} 的语义，但 Java 契约
+     * {@link ShipVo.StatRow#value()} 是 {@code Number}：布尔值输出 1/0（整型），
+     * 布尔语义仍在 {@link com.shinoaki.wowsreplay.shipdata.emit.ShipVo.Blueprint} 里有原字段。</p>
+     *
+     * <p>consumables（P5）为空时不出 consumable 行。顺序按枚举声明稳定排序。</p>
+     */
+    public List<ShipVo.StatRow> rows() {
+        var rows = new ArrayList<ShipVo.StatRow>();
+        if (durability != null) {
+            add(rows, TtxStat.Health, durability.health());
+            add(rows, TtxStat.TorpedoProtection, durability.torpedoProtection());
+        }
+        if (mobility != null) {
+            add(rows, TtxStat.Speed, mobility.speed());
+            add(rows, TtxStat.TurningRadius, mobility.turningRadius());
+            add(rows, TtxStat.RudderTime, mobility.rudderTime());
+        }
+        if (underwaterMobility != null) {
+            add(rows, TtxStat.PeriscopeSpeed, underwaterMobility.periscopeSpeed());
+            add(rows, TtxStat.SubmergedSpeed, underwaterMobility.speed());
+            add(rows, TtxStat.DivingPlaneShiftTime, underwaterMobility.rudderTime());
+            add(rows, TtxStat.DiveSpeed, underwaterMobility.buoyancySpeed());
+        }
+        if (armor != null) {
+            add(rows, TtxStat.ArmorMin, armor.min());
+            add(rows, TtxStat.ArmorMax, armor.max());
+        }
+        if (battery != null) {
+            add(rows, TtxStat.BatteryCapacity, battery.capacity());
+            add(rows, TtxStat.BatteryRegeneration, battery.regeneration());
+        }
+        if (artillery != null) {
+            add(rows, TtxStat.ArtilleryReloadTime, artillery.reloadTime());
+            add(rows, TtxStat.ArtilleryRange, artillery.range());
+            add(rows, TtxStat.ArtilleryDispersion, artillery.dispersion());
+            add(rows, TtxStat.ArtilleryDispersionVertical, artillery.dispersionVertical());
+            add(rows, TtxStat.ArtilleryAmmoSwitchTime, artillery.ammoSwitchTime());
+            var gun = artillery.gun();
+            if (gun != null) {
+                add(rows, TtxStat.GunCaliber, gun.caliber());
+                add(rows, TtxStat.GunNumBarrels, gun.numBarrels());
+                add(rows, TtxStat.GunNumGuns, gun.numGuns());
+                add(rows, TtxStat.GunRotationSpeed, gun.rotationSpeed());
+                add(rows, TtxStat.GunRotationTime, gun.rotationTime());
+            }
+            for (var shell : artillery.shells()) {
+                String q = shell.ammo() != null ? shell.ammo() : shell.name();
+                add(rows, TtxStat.ShellDamage, q, shell.damage());
+                add(rows, TtxStat.ShellCaliber, q, shell.caliber());
+                add(rows, TtxStat.ShellSpeed, q, shell.speed());
+                add(rows, TtxStat.ShellPenetration, q, shell.penetration());
+                add(rows, TtxStat.ShellBurnChance, q, shell.burnChance());
+                add(rows, TtxStat.ShellFloodChance, q, shell.floodChance());
+                add(rows, TtxStat.ShellMaxAmmo, q, shell.maxAmmo());
+                addBool(rows, TtxStat.ShellDisabledUnderwater, q, shell.disabledUnderwater());
+            }
+        }
+        if (secondaries != null) {
+            add(rows, TtxStat.SecondaryRange, secondaries.range());
+            for (var m : secondaries.mounts()) {
+                String q = m.label();
+                add(rows, TtxStat.SecondaryReloadTime, q, m.reloadTime());
+                add(rows, TtxStat.SecondaryDispersion, q, m.dispersion());
+                add(rows, TtxStat.SecondaryDispersionVertical, q, m.dispersionVertical());
+                add(rows, TtxStat.SecondaryGunCaliber, q, m.caliber());
+                add(rows, TtxStat.SecondaryGunNumBarrels, q, m.numBarrels());
+                add(rows, TtxStat.SecondaryGunNumGuns, q, m.numMounts());
+                add(rows, TtxStat.SecondaryGunRotationSpeed, q, m.rotationSpeed());
+                add(rows, TtxStat.SecondaryGunRotationTime, q, m.rotationTime());
+                var shell = m.shell();
+                if (shell != null) {
+                    add(rows, TtxStat.SecondaryShellDamage, q, shell.damage());
+                    add(rows, TtxStat.SecondaryShellCaliber, q, shell.caliber());
+                    add(rows, TtxStat.SecondaryShellSpeed, q, shell.speed());
+                    add(rows, TtxStat.SecondaryShellPenetration, q, shell.penetration());
+                    add(rows, TtxStat.SecondaryShellBurnChance, q, shell.burnChance());
+                    add(rows, TtxStat.SecondaryShellFloodChance, q, shell.floodChance());
+                    add(rows, TtxStat.SecondaryShellMaxAmmo, q, shell.maxAmmo());
+                }
+            }
+        }
+        if (torpedoes != null) {
+            add(rows, TtxStat.TorpedoReloadTime, torpedoes.reloadTime());
+            for (int i = 0; i < torpedoes.launchers().size(); i++) {
+                var l = torpedoes.launchers().get(i);
+                String q = Integer.toString(i);
+                add(rows, TtxStat.LauncherRotationSpeed, q, l.rotationSpeed());
+                add(rows, TtxStat.LauncherRotationTime, q, l.rotationTime());
+                add(rows, TtxStat.LauncherNumBarrels, q, l.numBarrels());
+            }
+            for (var t : torpedoes.torpedoes()) {
+                String q = t.name();
+                add(rows, TtxStat.TorpedoDamage, q, t.damage());
+                add(rows, TtxStat.TorpedoSpeed, q, t.speed());
+                add(rows, TtxStat.TorpedoRange, q, t.range());
+                add(rows, TtxStat.TorpedoVisibility, q, t.visibility());
+                add(rows, TtxStat.TorpedoDistanceOfMaxDamage, q, t.distanceOfMaxDamage());
+                addBool(rows, TtxStat.TorpedoIsDamageIncreasing, q, t.isDamageIncreasing());
+                addBool(rows, TtxStat.TorpedoDisabledUnderwater, q, t.disabledUnderwater());
+            }
+        }
+        if (fireControl != null) {
+            add(rows, TtxStat.FireControlMaxDist, fireControl.maxDist());
+        }
+        if (visibility != null) {
+            add(rows, TtxStat.SeaDetection, visibility.seaDetection());
+            add(rows, TtxStat.SeaDetectionOnFire, visibility.seaDetectionOnFire());
+            add(rows, TtxStat.AirDetection, visibility.airDetection());
+            add(rows, TtxStat.AirDetectionOnFire, visibility.airDetectionOnFire());
+            add(rows, TtxStat.DetectionInSmoke, visibility.detectionInSmoke());
+            add(rows, TtxStat.MainGunRangeDetection, visibility.mainGunRangeDetection());
+            add(rows, TtxStat.SecondaryRangeDetection, visibility.secondaryRangeDetection());
+            add(rows, TtxStat.PeriscopeDepthDetection, visibility.periscopeDepthDetection());
+        }
+        // consumables rows: P5（ShipStats.consumables 目前恒 null）
+        rows.sort(Comparator.comparingInt(r -> TtxStat.valueOf(r.stat()).ordinal()));
+        return List.copyOf(rows);
+    }
+
+    private static void add(List<ShipVo.StatRow> rows, TtxStat stat, Number value) {
+        if (value != null) rows.add(new ShipVo.StatRow(stat.name(), null, value));
+    }
+
+    private static void add(List<ShipVo.StatRow> rows, TtxStat stat, String qualifier, Number value) {
+        if (value != null) rows.add(new ShipVo.StatRow(stat.name(), qualifier, value));
+    }
+
+    private static void addBool(List<ShipVo.StatRow> rows, TtxStat stat, String qualifier, Boolean value) {
+        if (value != null) rows.add(new ShipVo.StatRow(stat.name(), qualifier, value ? 1 : 0));
     }
 
     private static ShipVo.Shell toVoShell(Shell s) {
