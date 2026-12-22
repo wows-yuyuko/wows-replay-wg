@@ -1,5 +1,6 @@
 package com.shinoaki.wowsreplay.shipdata.ttx;
 
+import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.ttx.factories.ArmorFactory;
@@ -23,7 +24,7 @@ import java.util.Map;
  * 构建组件快照，再按分区调用 factories，得到 {@link ShipStats}。缺失组件 → 该分段 null（不编造值）。</p>
  *
  * <p>P2 仅 stock 卡（{@link ModifierBundle#identity()} + {@link Selection#stock(Ship)}）；P3 的
- * BuildEffects 只要传入非 identity 的 bundle 即可复用同一条装配链。consumables 留待 P5。</p>
+ * BuildEffects 只要传入非 identity 的 bundle 即可复用同一条装配链；consumables 走 {@link ConsumablesBuilder}。</p>
  */
 public final class Orchestrator {
 
@@ -128,9 +129,10 @@ public final class Orchestrator {
                 : VisibilityFactory.visibility(hull, hasBigGunArtillery, mgMaxDistKm, atbaMaxDistKm, modifiers);
 
         // Fire control has no standalone card (its coefficient folds into artillery range).
-        // Consumable cards are P5; null = not computed yet.
+        // Consumable cards: P5（effective_consumable 已按 modifiers 折叠）。
+        List<ShipVo.Consumable> consumables = ConsumablesBuilder.build(ship, index, modifiers);
         return new ShipStats(durability, mobility, underwaterMobility, armor, battery, artillery, secondaries,
-                torpedoes, null, visibility, null);
+                torpedoes, null, visibility, consumables);
     }
 
     /**

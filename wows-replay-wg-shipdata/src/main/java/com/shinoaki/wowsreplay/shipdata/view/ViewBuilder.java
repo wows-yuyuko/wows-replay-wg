@@ -43,7 +43,7 @@ public final class ViewBuilder {
 
     private static final List<String> SECTION_ORDER = List.of(
             "durability", "mobility", "underwaterMobility", "armor", "battery",
-            "artillery", "secondaries", "torpedoes", "visibility");
+            "artillery", "secondaries", "torpedoes", "visibility", "fires", "flood", "antiAir", "consumables");
 
     /**
      * 由 stock 卡（{@link ShipStats}）与核心派生行构造 view。
@@ -59,7 +59,7 @@ public final class ViewBuilder {
             for (var row : stats.rows()) {
                 TtxStat stat = TtxStat.valueOf(row.stat());
                 Spec spec = specOf(stat);
-                if (spec == null) continue; // consumables（P5）
+                if (spec == null) continue; // 防御性兜底（51 个 TtxStat 全覆盖）
                 Object value = convertValue(row.value(), spec.format());
                 add(sections, spec, stat.name(), row.qualifier(), labelKey(stat.name()), value);
             }
@@ -67,7 +67,7 @@ public final class ViewBuilder {
         if (derived != null) {
             for (var row : derived) {
                 Spec spec = derivedSpec(row.stat());
-                if (spec == null) continue; // P5 的 42 项不出 view
+                if (spec == null) continue; // 防御性兜底（51 个 DerivedStat 全覆盖）
                 var vo = row.toShipVo();
                 add(sections, spec, "derived." + row.stat().name(), row.qualifier(),
                         labelKey(row.stat().name()), vo.value());
@@ -123,6 +123,13 @@ public final class ViewBuilder {
             case "armor/main" -> "armor";
             case "battery/main" -> "battery";
             case "visibility/main" -> "visibility";
+            case "consumables/main" -> "consumables";
+            case "consumables/derived" -> "consumablesDerived";
+            case "fires/main" -> "fires";
+            case "fires/aircraft" -> "firesAircraft";
+            case "flood/main" -> "flood";
+            case "antiAir/main" -> "antiAir";
+            case "battery/derived" -> "batteryDerived";
             default -> block;
         };
     }
@@ -186,7 +193,7 @@ public final class ViewBuilder {
             case TorpedoRange, TorpedoVisibility, TorpedoDistanceOfMaxDamage -> new Spec("torpedoes", "main", "km1", "km", false);
             case TorpedoIsDamageIncreasing, TorpedoDisabledUnderwater -> new Spec("torpedoes", "main", "bool", null, null);
             case FireControlMaxDist -> new Spec("artillery", "main", "km1", "km", true);
-            // consumables：P5 才产出 rows（当前 ShipStats.consumables 恒 null），这里给一个中性规格
+            // consumables（P5 已产出 rows）
             case ConsumableReloadTime, ConsumableWorkTime, ConsumablePreparationTime, ConsumableSmokeLifetime,
                  ConsumableCallFightersTimeDelay, ConsumableCallFightersTimeFromHeaven ->
                     new Spec("consumables", "main", "sec1", "s", null);
@@ -201,7 +208,7 @@ public final class ViewBuilder {
         };
     }
 
-    /** 核心 derived 的展示规格；P5 的 42 项返回 null（不出 view）。 */
+    /** derived 的展示规格（P5 后 51 项全覆盖；null 只作防御性兜底）。 */
     private static Spec derivedSpec(DerivedStat stat) {
         return switch (stat) {
             case MainBatteryBarrels -> new Spec("artillery", "derived", "int", "count", true);
@@ -213,7 +220,43 @@ public final class ViewBuilder {
             case SecondaryDispersionAtStockRange -> new Spec("secondaries", "derived", "m0", "m", false);
             case SecondaryVerticalDispersionAtStockRange -> new Spec("secondaries", "derived", "m0", "m", false);
             case TorpedoTubes -> new Spec("torpedoes", "derived", "int", "count", true);
-            default -> null; // P5: 其余 42 项
+            // P5 已实现：消耗品总时长 / 电池 / 起火进水
+            case ConsumableAllChargesTime -> new Spec("consumables", "derived", "sec1", "s", null);
+            case BatteryRechargeTime -> new Spec("battery", "derived", "sec1", "s", false);
+            case FiresPerMinuteTotalAllMounts, FiresPerMinuteSecondaryAllMounts ->
+                    new Spec("fires", "main", "dec1", "fires/min", true);
+            case FiresPerMinuteAircraft -> new Spec("fires", "aircraft", "dec1", "fires/min", true);
+            case AircraftFireChance -> new Spec("fires", "aircraft", "pct1", "%", true);
+            case TorpedoesPerMinuteAllLaunchers, TorpedoesPerMinuteWithReloadBoosterAllLaunchers,
+                 TorpedoesPerMinuteWithReloadBuffAllLaunchers ->
+                    new Spec("torpedoes", "derived", "dec1", "torpedoes/min", true);
+            case TorpedoDamagePerMinuteAllLaunchers, TorpedoDamagePerMinuteWithReloadBoosterAllLaunchers,
+                 TorpedoDamagePerMinuteWithReloadBuffAllLaunchers ->
+                    new Spec("torpedoes", "derived", "dec0", "hp/min", true);
+            // P5 by-bearing（需 SPI HullHardpointFacings；无 SPI 时这些行不存在）
+            case FiresPerMinuteTotal, FiresPerMinuteMainBattery, FiresPerMinuteSecondary,
+                 FiresPerMinuteSecondaryGroup ->
+                    new Spec("fires", "main", "dec1", "fires/min", true);
+            case TorpedoesPerMinute, TorpedoesPerMinuteWithReloadBooster, TorpedoesPerMinuteWithReloadBuff ->
+                    new Spec("torpedoes", "derived", "dec1", "torpedoes/min", true);
+            case TorpedoDamagePerMinute, TorpedoDamagePerMinuteWithReloadBooster,
+                 TorpedoDamagePerMinuteWithReloadBuff ->
+                    new Spec("torpedoes", "derived", "dec0", "hp/min", true);
+            case FireChanceReduction -> new Spec("fires", "main", "pct1", "%", true);
+            case FireZones -> new Spec("fires", "main", "int", "count", false);
+            case FireDuration -> new Spec("fires", "main", "sec1", "s", false);
+            case FloodDuration -> new Spec("flood", "main", "sec1", "s", false);
+            case FireDamagePerSecond -> new Spec("fires", "main", "pct1", "%", false);
+            case FireDamage -> new Spec("fires", "main", "int", "hp", false);
+            case FloodDamagePerSecond -> new Spec("flood", "main", "pct1", "%", false);
+            case FloodDamage -> new Spec("flood", "main", "int", "hp", false);
+            // P5 AA（12）
+            case AaShortDps, AaMediumDps, AaLongDps -> new Spec("antiAir", "main", "dec0", "hp/s", true);
+            case AaShortRange, AaMediumRange, AaLongRange -> new Spec("antiAir", "main", "km2", "km", true);
+            case AaShortMounts, AaMediumMounts, AaLongMounts -> new Spec("antiAir", "main", "int", "count", null);
+            case AaFlakCount -> new Spec("antiAir", "main", "int", "count", true);
+            case AaFlakDamage, AaRating -> new Spec("antiAir", "main", "int", "hp", true);
+            default -> null; // 防御性兜底（51 项均已覆盖）
         };
     }
 

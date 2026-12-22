@@ -565,3 +565,5 @@ docs/
 
 temp/
 .workbuddy/
+# shipdata preview build artifacts
+preview/tools/classes/

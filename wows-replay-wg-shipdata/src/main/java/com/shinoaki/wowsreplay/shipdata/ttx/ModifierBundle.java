@@ -49,4 +49,16 @@ public final class ModifierBundle {
     public Double cap(String name) {
         return caps.get(name);
     }
+
+    /**
+     * 按名字自身分类把单个 modifier 作用到 base：在 coefficients → base × coef；在 bonuses →
+     * base + bonus；都不在 → base 不变（Rust {@code ModifierBundle::apply}，modifiers.rs:331-336）。
+     */
+    public double apply(double base, String name) {
+        Double c = coefficients.get(name);
+        if (c != null) return base * c;
+        Double b = bonuses.get(name);
+        if (b != null) return base + b;
+        return base;
+    }
 }

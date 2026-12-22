@@ -1,5 +1,7 @@
 package com.shinoaki.wowsreplay.shipdata.api;
 
+import com.shinoaki.wowsreplay.shipdata.spi.HullHardpointFacings;
+
 import java.nio.file.Path;
 import java.util.List;
 
@@ -13,16 +15,30 @@ import java.util.List;
  * @param out     输出目录（out/）
  * @param version 版本标签（可空：缺省 {@code gp-<sha256 前12>}）
  * @param only    可选：只编译指定船（shipId 或 index），空 = 全量
- * @param pretty  JSON 是否缩进
+ * @param pretty          JSON 是否缩进
+ * @param hardpointFacings 可选 SPI：船体 hardpoint 朝向（by-bearing 派生所需）；缺省
+ *                          {@link HullHardpointFacings#NONE} = 不出 by-bearing 行
  */
-public record CompileOptions(Path file, Path out, String version, List<String> only, boolean pretty) {
+public record CompileOptions(Path file, Path out, String version, List<String> only, boolean pretty,
+                             HullHardpointFacings hardpointFacings) {
 
     public CompileOptions {
         only = only == null ? List.of() : List.copyOf(only);
+        hardpointFacings = hardpointFacings == null ? HullHardpointFacings.NONE : hardpointFacings;
+    }
+
+    /** 兼容 5 参构造：不接 SPI（by-bearing 派生不出）。 */
+    public CompileOptions(Path file, Path out, String version, List<String> only, boolean pretty) {
+        this(file, out, version, only, pretty, HullHardpointFacings.NONE);
     }
 
     /** 全量 + 紧凑 JSON 的简写。 */
     public CompileOptions(Path file, Path out) {
-        this(file, out, null, List.of(), false);
+        this(file, out, null, List.of(), false, HullHardpointFacings.NONE);
+    }
+
+    /** 返回带 SPI 的副本。 */
+    public CompileOptions withHardpointFacings(HullHardpointFacings facings) {
+        return new CompileOptions(file, out, version, only, pretty, facings);
     }
 }

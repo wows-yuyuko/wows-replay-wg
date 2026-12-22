@@ -40,7 +40,7 @@ class ContractSerializationTest {
                 new View(List.of(new View.Section("artillery", List.of(new View.Block("main",
                         "datatools.ship.blocks.mainGuns", List.of(new View.Row("artillery.reload",
                         "datatools.ship.labels.reload", null, 12.5, "sec2", "s", false))))))),
-                null);
+                null, null, null);
 
         String json = JsonMapper.toJson(ship);
 

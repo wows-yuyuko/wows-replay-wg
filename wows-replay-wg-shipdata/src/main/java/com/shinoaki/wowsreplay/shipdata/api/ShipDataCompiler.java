@@ -158,7 +158,8 @@ public final class ShipDataCompiler {
             if (!selected.contains(ship.id())) continue;
             ShipStats stats = Orchestrator.shipStats(ship, index);
             Selection stock = Selection.stock(ship);
-            List<DerivedRow> derived = Derived.core(ship, stock, stats, ModifierBundle.identity());
+            List<DerivedRow> derived = Derived.core(ship, stock, stats, ModifierBundle.identity(),
+                    Derived.StockRanges.fromStockCard(stats), index, false, options.hardpointFacings());
             vos.add(ShipVoAssembler.assemble(ship, stats, derived, index));
         }
         timings.put("ships", ms(t));

@@ -106,7 +106,7 @@ class ModifierCatalogTest {
                 assertNotNull(c.meta(n), "ledger modifier not classified: " + n + " (" + e.id() + ")");
             }
         }
-        assertEquals(64, distinct.size(), "ledger distinct modifier names (60 + 4 added in P3)");
+        assertEquals(66, distinct.size(), "ledger distinct modifier names (60 + 4 P3 + 2 AA P5: AABubbleDamage / AAExtraBubbles)");
         assertTrue(ledgerNames >= distinct.size());
     }
 

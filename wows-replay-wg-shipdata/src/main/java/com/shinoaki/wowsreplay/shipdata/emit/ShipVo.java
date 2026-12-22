@@ -30,7 +30,9 @@ public record ShipVo(
         Modules modules,
         Stats stats,
         View view,
-        Extras extras) {
+        Extras extras,
+        Aircraft aircraft,
+        SpecialAbilities specialAbilities) {
 
     public static final int SCHEMA = 1;
 
@@ -187,5 +189,99 @@ public record ShipVo(
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ModuleHp(String group, Double caliber, Double hp) {
+    }
+
+    // ── aircraft / air strike / depth charge（P5 收尾）──────────────────────
+
+    /** 机组 / 空袭 / 深弹明细；三者都没有 → 整个 aircraft 为 null（省略）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Aircraft(List<Squadron> squadrons, List<AirStrike> airStrikes, DepthCharges depthCharges) {
+    }
+
+    /**
+     * 一个机队槽的 upgrade（含 stock 与研发模块）。
+     * {@code slot}：fighter / diveBomber / torpedoBomber / skipBomber（GameParams ucType 的槽位）。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Squadron(String slot, String upgrade, boolean stock, List<Plane> planes) {
+    }
+
+    /** 一架飞机（Aircraft param）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Plane(String name, String role, List<String> subtypes, Integer squadronSize,
+                        Integer attackFlightSize, Integer attackCount, Integer projectilesPerAttack,
+                        Double attackCooldown, Double speedWithOrdnance, Double angleOfDive,
+                        HangarRestore hangarRestore, Ordnance ordnance) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record HangarRestore(Integer planes, Double time) {
+    }
+
+    /** 机载弹药（bombName 指向的 Projectile）。{@code kind}=planeAmmoType（bomb/skip/rocket/torpedo/depthcharge/mine）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record Ordnance(String name, String kind, String species, String ammoType, Double alphaDamage,
+                           Double damage, Double burnProb, Double floodChance, Double hePenetration,
+                           Double bulletDiameter, Double bulletMass, Double bulletSpeed, Double speed,
+                           Double maxDist, Double fallingTimeCoef) {
+    }
+
+    /** 空袭：hull 的 airSupport 组件（ammoList=飞机；chargesNum / reloadTime / maxDist / minDist）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AirStrike(List<String> planes, List<Plane> aircraft, Integer charges, Double reloadTime,
+                            Double maxDist, Double minDist) {
+    }
+
+    /** 船体深弹：hull 的 depthCharges 组件。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DepthCharges(Integer maxPacks, Double reloadTime, Integer numShots,
+                               List<DepthChargeLauncher> launchers) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record DepthChargeLauncher(String hardpoint, Integer numBombs, List<String> ammo) {
+    }
+
+    // ── special abilities（P5 收尾）──────────────────────────────────────
+
+    /** Combat Instructions（RageMode）与主炮备选射击模式（SwitchableModeArtilleryModule）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record SpecialAbilities(CombatInstructions combatInstructions, AlternativeFireMode alternativeFireMode) {
+    }
+
+    /**
+     * 战斗指令（hull 的 specials 组件的 RageMode）。
+     * {@code name}=rageModeName；{@code titleKey}=IDS_DOCK_RAGE_MODE_TITLE_<NAME>；{@code automatic}=isAutoUsage。
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record CombatInstructions(String name, String titleKey, String hull, boolean automatic,
+                                     Double duration, Double preparation, Decay decay,
+                                     Map<String, Object> modifiers, List<Trigger> triggers) {
+
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        public record Decay(Double delay, Double loss, Double period) {
+        }
+
+        /**
+         * 一个 GameLogicTrigger（填充进度条的事件）。
+         * {@code event}=activator type（RibbonActivator / PotentialDamageActivator / TimerActivator /
+         * ConsumableUseActivator / AdjustmentShotActivator / VisibilityChangedActivator / 其它）；
+         * 类型相关字段在 {@code details}。
+         */
+        @JsonInclude(JsonInclude.Include.NON_NULL)
+        public record Trigger(String event, String progressName, Double gain, Integer requiredCount,
+                              Integer maxActivations, Boolean startsEnabled, Map<String, Object> details) {
+        }
+    }
+
+    /** 主炮备选射击模式（artillery 组件的 SwitchableModeArtilleryModule）。 */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AlternativeFireMode(String component, Integer shotsCount, Double burstReloadTime,
+                                      Double fullReloadTime, Map<String, Object> modifiers,
+                                      List<AlternativeAmmo> secondaryAmmo) {
+    }
+
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record AlternativeAmmo(String name, Long limit) {
     }
 }

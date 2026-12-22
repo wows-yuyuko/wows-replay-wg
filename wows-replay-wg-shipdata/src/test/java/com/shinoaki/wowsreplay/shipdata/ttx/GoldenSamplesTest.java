@@ -3,6 +3,8 @@ package com.shinoaki.wowsreplay.shipdata.ttx;
 import com.shinoaki.wowsreplay.core.JsonMapper;
 import com.shinoaki.wowsreplay.shipdata.derived.Derived;
 import com.shinoaki.wowsreplay.shipdata.derived.DerivedRow;
+import com.shinoaki.wowsreplay.shipdata.derived.DerivedStat;
+import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsFile;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsRoot;
@@ -121,9 +123,11 @@ class GoldenSamplesTest {
                 exp.put(derivedKey(row.get("stat").asText(), row.get("qualifier"), row.get("unit").asText()),
                         row.get("value").asDouble());
             }
+            // golden 只有 P2 核心 9 项；P5 新增的行（起火/进水/电池/消耗品）不在此对拍范围。
             Map<String, Double> got = new LinkedHashMap<>();
             for (DerivedRow row : ours) {
                 String key = derivedKey(row.stat().name(), row.qualifier(), row.unit().wire());
+                if (!exp.containsKey(key)) continue;
                 assertTrue(got.put(key, row.value()) == null, name + ": duplicate derived key " + key);
             }
             assertEquals(exp.keySet(), got.keySet(), name + ": derived keys differ");
@@ -131,6 +135,103 @@ class GoldenSamplesTest {
                 assertClose(name + " derived " + k, exp.get(k), got.get(k));
             }
         }
+    }
+
+    /**
+     * P5：8 船金样本的 consumables（golden 结构：{consumable,label,stats{...}} → Java ShipVo.Consumable）。
+     * 覆盖 8 船全部 31 张消耗品卡的所有数值字段 + charges（Infinite ↔ -1）。
+     */
+    @Test
+    void allEightSamplesMatchGoldenConsumables() throws Exception {
+        for (String name : SHIPS) {
+            Ship s = ship(name);
+            ShipStats stats = Orchestrator.shipStats(s, index);
+            JsonNode expected = golden(name).get("stats").get("consumables");
+            var got = stats.consumables();
+            assertNotNull(got, name);
+            assertEquals(expected.size(), got.size(), name + ": consumable count");
+
+            for (int i = 0; i < expected.size(); i++) {
+                JsonNode e = expected.get(i);
+                JsonNode st = e.get("stats");
+                var c = got.get(i);
+                String tag = name + " " + e.get("label").asText();
+                assertEquals(e.get("label").asText(), c.type(), tag + ": label");
+                assertNullableClose(tag + " reload_time", st.get("reload_time"), c.reloadTime());
+                assertNullableClose(tag + " work_time", st.get("work_time"), c.workTime());
+                assertNullableClose(tag + " preparation_time", st.get("preparation_time"), c.preparationTime());
+                assertNullableClose(tag + " detection_radius", st.get("detection_radius"), c.detectionRadius());
+                assertNullableClose(tag + " regeneration_hp_speed", st.get("regeneration_hp_speed"), c.regenerationHpSpeed());
+                assertNullableClose(tag + " smoke_radius", st.get("smoke_radius"), c.smokeRadius());
+                assertNullableClose(tag + " smoke_lifetime", st.get("smoke_lifetime"), c.smokeLifetime());
+                assertNullableClose(tag + " fighters_count", st.get("fighters_count"), c.fightersCount());
+                assertNullableClose(tag + " min_work_time", st.get("min_work_time"), c.minWorkTime());
+                assertNullableClose(tag + " capacity_regen", st.get("capacity_regen"), c.capacityRegen());
+                assertNullableClose(tag + " call_fighters_radius", st.get("call_fighters_radius"), c.callFightersRadius());
+                assertNullableClose(tag + " call_fighters_time_delay", st.get("call_fighters_time_delay"), c.callFightersTimeDelay());
+                assertNullableClose(tag + " call_fighters_time_from_heaven", st.get("call_fighters_time_from_heaven"), c.callFightersTimeFromHeaven());
+                assertNullableClose(tag + " plane_regeneration_rate", st.get("plane_regeneration_rate"), c.planeRegenerationRate());
+
+                JsonNode charges = st.get("charges");
+                if (charges.isTextual()) {
+                    assertEquals("Infinite", charges.asText());
+                    assertEquals(-1, c.charges(), tag + ": 无限 charges = -1");
+                } else {
+                    assertEquals(charges.get("Finite").asInt(), c.charges(), tag + ": charges");
+                }
+            }
+        }
+    }
+
+    static void assertNullableClose(String path, JsonNode expected, Double actual) {
+        if (expected == null || expected.isNull()) {
+            assertNull(actual, path + ": expected null but was " + actual);
+            return;
+        }
+        assertNotNull(actual, path + ": missing, expected " + expected);
+        assertClose(path, expected.asDouble(), actual);
+    }
+
+    @Test
+    void consumableModifiersFoldIntoTheCard() {
+        Ship gear = ship("PASD013_Gearing_1945");
+        ModifierBundle bundle = ModifierBundle.of(
+                Map.of("ConsumableReloadTime", 0.9, "crashCrewReloadCoeff", 0.95,
+                        "ConsumablesWorkTime", 0.8, "smokeGeneratorWorkTimeCoeff", 0.5,
+                        "smokeGeneratorLifeTime", 1.2, "smokeScreenRadiusCoefficient", 1.2),
+                Map.of("additionalConsumables", 1.0, "smokeGeneratorAdditionalConsumables", 1.0),
+                Map.of());
+        ShipStats stats = Orchestrator.shipStats(gear, Selection.stock(gear), bundle, gear.tier(), index);
+        Map<String, ShipVo.Consumable> byType = new LinkedHashMap<>();
+        for (ShipVo.Consumable c : stats.consumables()) byType.put(c.type(), c);
+
+        ShipVo.Consumable crash = byType.get("crashCrew");
+        assertEquals(40.0 * 0.9 * 0.95, crash.reloadTime(), 1e-9);
+        assertEquals(5.0 * 0.8, crash.workTime(), 1e-9);
+        assertEquals(-1, crash.charges(), "无限 charges 不被 additive 变成有限");
+
+        ShipVo.Consumable smoke = byType.get("smokeGenerator");
+        assertEquals(160.0 * 0.9, smoke.reloadTime(), 1e-9);
+        assertEquals(30.0 * 0.8 * 0.5, smoke.workTime(), 1e-9);
+        assertEquals(5, smoke.charges(), "3 + additionalConsumables 1 + smokeGeneratorAdditionalConsumables 1");
+        assertEquals(130.0 * 1.2, smoke.smokeLifetime(), 1e-9);
+        assertEquals(0.45 * 1.2, smoke.smokeRadius(), 1e-9);
+
+        // 无 modifier → 原值不变。
+        ShipStats plain = Orchestrator.shipStats(gear, index);
+        assertEquals(40.0, plain.consumables().get(0).reloadTime(), 1e-12);
+    }
+
+    @Test
+    void firePreventionExpertMergesOneFireZone() {
+        Ship gear = ship("PASD013_Gearing_1945");
+        ShipStats stats = Orchestrator.shipStats(gear, index);
+        Selection sel = Selection.stock(gear);
+        var ranges = Derived.StockRanges.fromStockCard(stats);
+        var base = Derived.core(gear, sel, stats, ModifierBundle.identity(), ranges, index);
+        var merged = Derived.core(gear, sel, stats, ModifierBundle.identity(), ranges, index, true);
+        assertEquals(4.0, base.stream().filter(r -> r.stat() == DerivedStat.FireZones).findFirst().orElseThrow().value(), 1e-9);
+        assertEquals(3.0, merged.stream().filter(r -> r.stat() == DerivedStat.FireZones).findFirst().orElseThrow().value(), 1e-9);
     }
 
     @Test
@@ -165,7 +266,8 @@ class GoldenSamplesTest {
         assertEquals(t.secondaries().mounts().get(0).label(), bp.secondaries().mounts().get(0).label());
         assertEquals(t.visibility().seaDetection(), bp.visibility().seaDetection(), 1e-9);
         assertNull(bp.torpedoes());
-        assertNull(bp.consumables());
+        assertNotNull(bp.consumables());
+        assertEquals(5, bp.consumables().size(), "Tianjin 5 个消耗品（P5）");
 
         // Bogue: 航母，无 artillery/torpedoes/fireControl 槽；引擎组件名是 EngineDefault（非 A_Engine）。
         Ship bogue = ship("PASA002_Bogue_1942");

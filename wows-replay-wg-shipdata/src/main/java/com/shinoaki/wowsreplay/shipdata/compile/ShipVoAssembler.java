@@ -1,5 +1,6 @@
 package com.shinoaki.wowsreplay.shipdata.compile;
 
+import com.shinoaki.wowsreplay.shipdata.aircraft.AircraftDetails;
 import com.shinoaki.wowsreplay.shipdata.derived.DerivedRow;
 import com.shinoaki.wowsreplay.shipdata.emit.Cost;
 import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
@@ -10,6 +11,7 @@ import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.ShipUpgradeInfo;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
+import com.shinoaki.wowsreplay.shipdata.special.SpecialAbilitiesBuilder;
 import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 import com.shinoaki.wowsreplay.shipdata.view.ViewBuilder;
 
@@ -62,7 +64,9 @@ public final class ShipVoAssembler {
                 modules,
                 statsVo,
                 view,
-                extras(ship));
+                extras(ship),
+                AircraftDetails.build(ship, index),
+                SpecialAbilitiesBuilder.build(ship));
     }
 
     /** nextShips：升级项并集里的内部名 → 目标船 Param（byName）→ ShipVo.NextShip。解析不到的跳过。 */

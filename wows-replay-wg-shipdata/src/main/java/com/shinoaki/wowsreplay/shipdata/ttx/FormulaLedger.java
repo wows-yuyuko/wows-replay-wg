@@ -5,8 +5,9 @@ import java.util.List;
 /**
  * 公式台账（05 文档 §3.4）：每条公式登记的语义、依赖 modifier 名与参考实现位置。
  *
- * <p>P2 已把出处行号补全（Rust 文件:行 / 客户端脚本:行）。AA_* 两条属 P5（anti_air 未搬），
- * 其余 19 条 P0 公式 + 14 条 P2 新增公式均已有 Java 落地。对拍样本见 {@code GoldenSamplesTest}。</p>
+ * <p>P2 已把出处行号补全（Rust 文件:行 / 客户端脚本:行）；P5 把 AA_* 两条也接上了
+ * （{@code AntiAirDefense}）。19 条 P0 公式 + 14 条 P2 新增公式 + 2 条 P5 AA 公式均有 Java 落地。
+ * 对拍样本见 {@code GoldenSamplesTest} / {@code DerivedCoreTest}。</p>
  */
 public final class FormulaLedger {
 
@@ -45,10 +46,12 @@ public final class FormulaLedger {
                     List.of("torpedoSpeedMultiplier", "normalTorpedoSpeedMultiplier", "torpedoSpeedBonus"), "factories.rs:478-497 / ModifiersApply.py:491-499"),
             new Entry(FormulaId.TORPEDO_DAMAGE, "鱼雷伤害：(alphaDamage ÷ 3 + damage) × torpedoDamageCoeff × controllableWeaponDamageCoeff",
                     List.of("torpedoDamageCoeff", "controllableWeaponDamageCoeff"), "factories.rs:459-476 / ModifiersApply.py:477-488"),
-            new Entry(FormulaId.AA_DAMAGE, "防空伤害修正（P5 anti_air 未搬）",
-                    List.of("AAAuraDamage"), "anti_air.rs — P5"),
-            new Entry(FormulaId.AA_RANGE, "防空射程修正（P5 anti_air 未搬）",
-                    List.of(), "anti_air.rs — P5"),
+            new Entry(FormulaId.AA_DAMAGE,
+                    "防空连续伤害：aura.areaDps(=round(areaDamage/areaDamagePeriod)) × AAAuraDamage × AAAuraDamageAbsolute（后者不在 MODIFIER_SETTINGS，stock=1）；flak 每发 bubbleDamage×7×AABubbleDamage（仅 far）；AAExtraBubbles 加到主 flak aura；AaRating = Σ aura.expectedDps×过境秒 + flak",
+                    List.of("AAAuraDamage", "AABubbleDamage", "AAExtraBubbles"),
+                    "wowsunpack ttx/anti_air.rs:420-535 / wows-ship-stats anti_air.rs / AntiAirDefense.java"),
+            new Entry(FormulaId.AA_RANGE, "防空射程：每段 aura.maxDistance ÷ 1000（BigWorld→km）取最远 aura；flak 取最近 minDistance / 最短 maxDistance",
+                    List.of(), "wowsunpack ttx/anti_air.rs:298-305, 346-354 / AntiAirDefense.java"),
             new Entry(FormulaId.FIRE_CHANCE, "起火率：HE/AP burnProb 经 calculateBurnChance（等级 High/Low 分支）→ max(0)×100",
                     List.of("burnChanceFactorHighLevel", "burnChanceFactorLowLevel", "burnChanceGMGSMultiplier", "artilleryBurnChanceBonus", "burnChanceMultiplier", "burnChanceBonus", "burnChanceFactorSmall", "burnChanceFactorBig"), "weapon_tables.rs:274-323 / factories.rs:885-923 / ModifiersApply.py:39-66"),
             new Entry(FormulaId.FLOOD_CHANCE, "进水率：HE uwCritical × 100",

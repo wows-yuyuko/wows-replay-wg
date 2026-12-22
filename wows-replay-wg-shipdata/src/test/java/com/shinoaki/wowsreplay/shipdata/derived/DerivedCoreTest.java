@@ -67,8 +67,38 @@ class DerivedCoreTest {
                 "MainBatteryDispersionAtStockRange|null|m",
                 "MainBatteryVerticalDispersionAtStockRange|null|m",
                 "MainBatterySigma|null|ratio",
-                "TorpedoTubes|null|count"),
+                "TorpedoTubes|null|count",
+                "ConsumableAllChargesTime|smokeGenerator|s",
+                "ConsumableAllChargesTime|speedBoosters|s",
+                "ConsumableAllChargesTime|auxTorpBooster|s",
+                "FiresPerMinuteTotalAllMounts|null|fires/min",
+                "TorpedoesPerMinuteAllLaunchers|null|torpedoes/min",
+                "TorpedoDamagePerMinuteAllLaunchers|PAPT027_Mk_16_mod_1|hp/min",
+                "FireChanceReduction|null|%",
+                "FireZones|null|count",
+                "FireDuration|null|s",
+                "FireDamagePerSecond|null|%",
+                "FireDamage|null|hp",
+                "FloodDuration|null|s",
+                "FloodDamagePerSecond|null|%",
+                "FloodDamage|null|hp",
+                "AaShortDps|null|hp/s",
+                "AaMediumDps|null|hp/s",
+                "AaLongDps|null|hp/s",
+                "AaShortRange|null|km",
+                "AaMediumRange|null|km",
+                "AaLongRange|null|km",
+                "AaShortMounts|null|count",
+                "AaMediumMounts|null|count",
+                "AaLongMounts|null|count",
+                "AaFlakCount|null|count",
+                "AaFlakDamage|null|hp",
+                "AaRating|null|hp"),
                 rows.stream().map(r -> r.stat() + "|" + r.qualifier() + "|" + r.unit().wire()).toList());
+        // P5：起火/进水/消耗品总时长
+        assertEquals(49.95, find(rows, DerivedStat.FireChanceReduction, null).value(), 1e-6);
+        assertEquals(4.0, find(rows, DerivedStat.FireZones, null).value(), 1e-9);
+        assertEquals(570.0, find(rows, DerivedStat.ConsumableAllChargesTime, "smokeGenerator").value(), 1e-9);
         assertEquals(98.40000915527344, find(rows, DerivedStat.MainBatteryDispersionAtStockRange, null).value(), 1e-4);
         assertEquals(59.04000473022461, find(rows, DerivedStat.MainBatteryVerticalDispersionAtStockRange, null).value(), 1e-4);
 
@@ -116,7 +146,7 @@ class DerivedCoreTest {
     @Test
     void carrierHasOnlySecondaryDispersion() {
         List<DerivedRow> rows = core("PASA002_Bogue_1942");
-        assertEquals(2, rows.size());
+        assertEquals(19, rows.size(), "Bogue: 2 副炮散布 + 8 起火/进水 + 2 起火每分钟 + 7 AA（P5）");
         assertEquals(DerivedStat.SecondaryDispersionAtStockRange, rows.get(0).stat());
         assertEquals(DerivedStat.SecondaryVerticalDispersionAtStockRange, rows.get(1).stat());
         assertEquals("127 mm", rows.get(0).qualifier());
@@ -127,9 +157,11 @@ class DerivedCoreTest {
     @Test
     void submarineAndCruiserAnchors() {
         List<DerivedRow> sub = core("PASS210_Balao");
-        assertEquals(1, sub.size());
         assertEquals(DerivedStat.TorpedoTubes, sub.get(0).stat());
         assertEquals(10.0, sub.get(0).value(), 1e-9);
+        assertEquals(200.0, find(sub, DerivedStat.BatteryRechargeTime, null).value(), 1e-9);
+        assertEquals(1.0, find(sub, DerivedStat.FireZones, null).value(), 1e-9, "潜艇只有 1 个起火区");
+        assertEquals(225.0, find(sub, DerivedStat.ConsumableAllChargesTime, "crashCrew").value(), 1e-9);
 
         List<DerivedRow> ca = core("PGSC110_Hindenburg");
         assertEquals(12.0, find(ca, DerivedStat.MainBatteryBarrels, null).value(), 1e-9);
@@ -140,6 +172,75 @@ class DerivedCoreTest {
         assertEquals(2.05, find(ca, DerivedStat.MainBatterySigma, null).value(), 1e-6);
         assertEquals(16.0, find(ca, DerivedStat.TorpedoTubes, null).value(), 1e-9);
         assertEquals(503.1004638671875, find(ca, DerivedStat.SecondaryDispersionAtStockRange, "105 mm").value(), 1e-3);
+    }
+
+    @Test
+    void antiAirDerivedAnchors() {
+        List<DerivedRow> rows = core("PASD013_Gearing_1945");
+        assertEquals(105.0, find(rows, DerivedStat.AaShortDps, null).value(), 1e-9);
+        assertEquals(109.0, find(rows, DerivedStat.AaMediumDps, null).value(), 1e-9);
+        assertEquals(63.0, find(rows, DerivedStat.AaLongDps, null).value(), 1e-9);
+        assertEquals(2.0, find(rows, DerivedStat.AaShortRange, null).value(), 1e-9);
+        assertEquals(3.5, find(rows, DerivedStat.AaMediumRange, null).value(), 1e-9);
+        assertEquals(5.8, find(rows, DerivedStat.AaLongRange, null).value(), 1e-9);
+        assertEquals(12.0, find(rows, DerivedStat.AaShortMounts, null).value(), 1e-9);
+        assertEquals(4.0, find(rows, DerivedStat.AaMediumMounts, null).value(), 1e-9);
+        assertEquals(3.0, find(rows, DerivedStat.AaLongMounts, null).value(), 1e-9);
+        assertEquals(3.0, find(rows, DerivedStat.AaFlakCount, null).value(), 1e-9);
+        assertEquals(1680.0, find(rows, DerivedStat.AaFlakDamage, null).value(), 1e-9);
+        assertEquals(3708.0, find(rows, DerivedStat.AaRating, null).value(), 1e-9);
+
+        // 潜艇没有防空 aura → 不出 Aa 行；Tianjin 的 AA 只有 medium/long。
+        assertTrue(core("PASS210_Balao").stream().noneMatch(r -> r.stat().name().startsWith("Aa")));
+        List<DerivedRow> tj = core("PZSC719_Tianjin");
+        assertEquals(330.0, find(tj, DerivedStat.AaMediumDps, null).value(), 1e-9);
+        assertEquals(6540.0, find(tj, DerivedStat.AaRating, null).value(), 1e-9);
+    }
+
+    static List<DerivedRow> indexedCore(String indexName) {
+        Ship s = ShipMapper.toShip(index.byIndex(indexName), index, new Fields(new ArrayList<>()));
+        ShipStats stats = Orchestrator.shipStats(s, index);
+        return Derived.core(s, Selection.stock(s), stats, ModifierBundle.identity(),
+                Derived.StockRanges.fromStockCard(stats), index);
+    }
+
+    @Test
+    void torpedoCadenceAnchors() {
+        // PGSB989：torpedoReloader（r=70 w=1）→ WithReloadBoosterAllLaunchers。
+        List<DerivedRow> booster = indexedCore("PGSB989");
+        assertEquals(4.0, find(booster, DerivedStat.TorpedoesPerMinuteAllLaunchers, null).value(), 1e-9);
+        DerivedRow boostRow = find(booster, DerivedStat.TorpedoesPerMinuteWithReloadBoosterAllLaunchers, null);
+        assertEquals(7.933884297520661, boostRow.value(), 1e-9);
+        assertEquals("torpedoReloader", boostRow.consumable());
+        assertEquals(84892.56198347108, find(booster,
+                DerivedStat.TorpedoDamagePerMinuteWithReloadBoosterAllLaunchers,
+                "PGPT989_G7_T1_ASF_A_PRINZ_SIGISMUND").value(), 1e-6);
+
+        // PBSB998：auxTorpBooster buff（GTShotDelay=0.8）→ WithReloadBuffAllLaunchers。
+        List<DerivedRow> buff = indexedCore("PBSB998");
+        assertEquals(2.4, find(buff, DerivedStat.TorpedoesPerMinuteAllLaunchers, null).value(), 1e-9);
+        DerivedRow buffRow = find(buff, DerivedStat.TorpedoesPerMinuteWithReloadBuffAllLaunchers, null);
+        assertEquals(2.52, buffRow.value(), 1e-9);
+        assertEquals("auxTorpBooster", buffRow.consumable());
+        assertEquals(53088.0, find(buff, DerivedStat.TorpedoDamagePerMinuteWithReloadBuffAllLaunchers,
+                "PBPT901_622MM_LAWRENCE").value(), 1e-6);
+
+        // 无 index 的 5 参 core 不产出 cadence 行（向后兼容）。
+        List<DerivedRow> plain = core(index.byIndex("PGSB989").name());
+        assertTrue(plain.stream().noneMatch(r -> r.stat().name().contains("WithReload")));
+    }
+
+    @Test
+    void aircraftFireAnchors() {
+        List<DerivedRow> rows = indexedCore("PASA002");
+        assertEquals(600.0, find(rows, DerivedStat.FiresPerMinuteAircraft, "PAAD004_Douglas_SBD2").value(), 1e-9);
+        assertEquals(10.08, find(rows, DerivedStat.FiresPerMinuteAircraft, "PAAF104_Langley_stock").value(), 1e-9);
+        assertEquals(100.0, find(rows, DerivedStat.AircraftFireChance, "PAAD004_Douglas_SBD2").value(), 1e-9);
+        assertEquals(7.0, find(rows, DerivedStat.AircraftFireChance, "PAAF104_Langley_stock").value(), 1e-9);
+        // 601.02857 = 副炮 1.02857 + 机队最佳 600（squadron 取最大；air strike 无）。
+        assertRel(601.0285714285715, find(rows, DerivedStat.FiresPerMinuteTotalAllMounts, null).value());
+        // 无 index 时无 aircraft 行（向后兼容）。
+        assertTrue(core("PASA002_Bogue_1942").stream().noneMatch(r -> r.stat() == DerivedStat.FiresPerMinuteAircraft));
     }
 
     @Test

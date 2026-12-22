@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shipdata preview · wows-replay-wg</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="top">
+  <div class="brand"><span class="dot"></span> <b>wows-replay-wg</b> · shipdata preview</div>
+  <div id="manifest" class="muted small">加载中…</div>
+</header>
+
+<div id="layout">
+  <aside id="sidebar">
+    <div class="search-wrap">
+      <input id="search" type="search" placeholder="搜索 舰名 / index / 国家 / id …（如 基林 / PASD013）" autofocus>
+    </div>
+    <div class="filters">
+      <select id="f-species" title="舰种"><option value="">全部舰种</option></select>
+      <select id="f-nation" title="国家"><option value="">全部国家</option></select>
+      <select id="f-tier" title="等级"><option value="">全部等级</option></select>
+    </div>
+    <div id="count" class="muted small"></div>
+    <ul id="ship-list" class="ship-list"></ul>
+  </aside>
+
+  <main id="main">
+    <div id="empty" class="empty">
+      <h2>选择左侧一艘船</h2>
+      <p class="muted">页面直接读取 <code>out/</code> 的 JSON：<code>ships/&lt;id&gt;.json</code> 的
+        <code>stats.stock</code> / <code>view</code> / <code>blueprint</code> / <code>modules</code> / <code>extras</code>。
+        中文名来自 <code>preview/i18n/ids-zh_sg.json</code>（游戏 zh_sg 语言包子集）。</p>
+       <p class="muted">（数据目录 <code>out/</code> 由 <code>preview/compile.ps1</code> 生成；本页为纯静态，无后端计算。）</p>
+    </div>
+    <div id="ship" hidden></div>
+  </main>
+</div>
+<script src="i18n.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -25,7 +25,7 @@ public record ShipStats(
         Visibility visibility,
         List<ShipVo.Consumable> consumables) {
 
-    /** 该卡可 JSON 序列化的其余信息（P2 只算 stock 卡；consumables 归 P5）。 */
+    /** 该卡可 JSON 序列化的其余信息（consumables 见 P5）。 */
 
     public record Durability(Double health, Double torpedoProtection) {
     }
@@ -145,7 +145,7 @@ public record ShipStats(
      * {@link ShipVo.StatRow#value()} 是 {@code Number}：布尔值输出 1/0（整型），
      * 布尔语义仍在 {@link com.shinoaki.wowsreplay.shipdata.emit.ShipVo.Blueprint} 里有原字段。</p>
      *
-     * <p>consumables（P5）为空时不出 consumable 行。顺序按枚举声明稳定排序。</p>
+     * <p>consumables 为空时不出 consumable 行。顺序按枚举声明稳定排序。</p>
      */
     public List<ShipVo.StatRow> rows() {
         var rows = new ArrayList<ShipVo.StatRow>();
@@ -255,7 +255,25 @@ public record ShipStats(
             add(rows, TtxStat.SecondaryRangeDetection, visibility.secondaryRangeDetection());
             add(rows, TtxStat.PeriscopeDepthDetection, visibility.periscopeDepthDetection());
         }
-        // consumables rows: P5（ShipStats.consumables 目前恒 null）
+        if (consumables != null) {
+            for (ShipVo.Consumable c : consumables) {
+                String q = c.type();
+                add(rows, TtxStat.ConsumableReloadTime, q, c.reloadTime());
+                add(rows, TtxStat.ConsumableWorkTime, q, c.workTime());
+                add(rows, TtxStat.ConsumableCharges, q, c.charges());
+                add(rows, TtxStat.ConsumablePreparationTime, q, c.preparationTime());
+                add(rows, TtxStat.ConsumableMaxCapacity, q, c.maxCapacity());
+                add(rows, TtxStat.ConsumableDetectionRadius, q, c.detectionRadius());
+                add(rows, TtxStat.ConsumableRegenerationHpSpeed, q, c.regenerationHpSpeed());
+                add(rows, TtxStat.ConsumableSmokeRadius, q, c.smokeRadius());
+                add(rows, TtxStat.ConsumableSmokeLifetime, q, c.smokeLifetime());
+                add(rows, TtxStat.ConsumableFightersCount, q, c.fightersCount());
+                add(rows, TtxStat.ConsumableCallFightersRadius, q, c.callFightersRadius());
+                add(rows, TtxStat.ConsumableCallFightersTimeDelay, q, c.callFightersTimeDelay());
+                add(rows, TtxStat.ConsumableCallFightersTimeFromHeaven, q, c.callFightersTimeFromHeaven());
+                add(rows, TtxStat.ConsumablePlaneRegenerationRate, q, c.planeRegenerationRate());
+            }
+        }
         rows.sort(Comparator.comparingInt(r -> TtxStat.valueOf(r.stat()).ordinal()));
         return List.copyOf(rows);
     }
