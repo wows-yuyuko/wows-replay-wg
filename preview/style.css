@@ -88,3 +88,7 @@ details summary { cursor: pointer; color: var(--muted); }
 .plane-title { margin-bottom: 2px; }
 .plane .kv { margin: 4px 0 4px; }
 .ordnance { border-top: 1px dashed var(--line); padding-top: 4px; }
+
+.datalinks { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.dlink { background: var(--panel); border: 1px solid var(--line); color: var(--fg); padding: 6px 10px; border-radius: 6px; cursor: pointer; font-size: 12.5px; }
+.dlink:hover { border-color: var(--accent); color: var(--accent); }
