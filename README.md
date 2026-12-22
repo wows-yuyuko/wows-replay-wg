@@ -39,6 +39,8 @@ wows-replay-wg-shipdata    (depends on core)   ← GameParams.data 编译管线�
 （`ttx.Orchestrator` / `derived.Derived` / `api.ShipDataCompiler`）；不提供命令行入口。
 
 > **版本兼容政策（shipdata）**：**只向前兼容，不考虑向后兼容** —— 产物/契约只跟当前 `GameParams.data` 快照自洽；不为旧 `out/`、旧字段、旧 `schema` 留兼容分支（详见 `docs/ship-data-pipeline/05-output-contract.md` §9）。
+>
+> **当前状态（2026-12-23）**：shipdata **P0–P5 ✅**（143 tests / 23 类；8 船 + 全量 1246 船 golden + 8 build golden）；P6（calc 接口 / 旧前端切换）未开始（已 re-scope）。`out/` 用 `preview/compile.ps1` 重新生成；本地预览 `python preview/serve.py` → http://127.0.0.1:8000/preview/ 。
 
 Layer 3+ is optional — if you only need JSON output of decoded packets, depend on `core` only.
 
