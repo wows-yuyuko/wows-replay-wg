@@ -77,6 +77,27 @@ class ContractCheckTest {
         assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(v));
     }
 
+    private static ShipVo withPrioritySector(ShipVo v, ShipVo.PrioritySector ps) {
+        return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
+                v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
+                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), ps);
+    }
+
+    @Test
+    void prioritySectorMustBeFiniteAndNonNegative() {
+        var v = valid();
+        assertDoesNotThrow(() -> ContractCheck.checkShip(
+                withPrioritySector(v, new ShipVo.PrioritySector(0.035, 1.35, 10.0, 5.0))));
+        assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(
+                withPrioritySector(v, new ShipVo.PrioritySector(Double.NaN, 1.35, 10.0, 5.0))));
+        assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(
+                withPrioritySector(v, new ShipVo.PrioritySector(-1.0, 1.35, 10.0, 5.0))));
+        assertDoesNotThrow(() -> ContractCheck.checkShip(
+                withPrioritySector(v, new ShipVo.PrioritySector(0.035, 1.35, 10.0, null))), "cooldown 可空");
+        assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(
+                withPrioritySector(v, new ShipVo.PrioritySector(0.035, 1.35, 10.0, Double.NaN))));
+    }
+
     @Test
     void duplicateDerivedKeyIsRejected() {
         var d = new ShipVo.DerivedRow("TorpedoTubes", null, 4, "count", null);

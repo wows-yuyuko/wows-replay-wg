@@ -118,7 +118,7 @@ public final class ContractCheck {
     }
 
     /**
-     * P5 收尾新字段（{@code aircraft} / {@code specialAbilities}）：
+     * P5 收尾新字段（{@code aircraft} / {@code specialAbilities} / {@code prioritySector}）：
      * 数值有限、新数据里的字符串不得带 {@code @}（这些是 param 名 / 枚举 / key，不是文本），
      * 结构非空。
      */
@@ -159,6 +159,14 @@ public final class ContractCheck {
                 require(alt.component() != null && !alt.component().isEmpty(),
                         base + ".alternativeFireMode.component 空");
             }
+        }
+        ShipVo.PrioritySector ps = vo.prioritySector();
+        if (ps != null) {
+            checkDetailTree(JsonMapper.toTree(ps), base + ".prioritySector");
+            require(ps.instantDamage() != null && ps.strength() != null && ps.duration() != null,
+                    base + ".prioritySector 缺 instantDamage/strength/duration");
+            require(ps.instantDamage() >= 0.0, base + ".prioritySector.instantDamage 不能为负: " + ps.instantDamage());
+            require(ps.duration() >= 0.0, base + ".prioritySector.duration 不能为负: " + ps.duration());
         }
     }
 
