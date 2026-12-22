@@ -108,9 +108,10 @@ public final class TorpedoLayout {
         UpgradeOption option = null;
         for (UpgradeOption o : slot.options()) if (o.key().equals(selection.torpedoes())) option = o;
         if (option == null) return null;
-        List<String> compNames = option.componentNames("torpedoes");
-        if (compNames == null || compNames.isEmpty()) return null;
-        var cu = ship.components().get(compNames.get(0));
+        // derived 侧用 component_on_hull：升级列表里该 hull 认领的组件（不是列表第一个）。
+        String comp = ComponentResolution.componentOnHull(ship, selection, selection.torpedoes(), "torpedoes");
+        if (comp == null) return null;
+        var cu = ship.components().get(comp);
         if (cu == null) return null;
         return fromComponentFields(cu.fields());
     }

@@ -125,8 +125,8 @@ async function selectShip(id) {
 
 function renderShip() {
   const s = state.ship;
-  const tabs = ['view', 'derived', 'stats', 'aircraft', 'abilities', 'blueprint', 'modules', 'raw'];
-  const tabNames = { view: 'view 行', derived: '派生', stats: '统计行', aircraft: '机组 / 空袭 / 深弹', abilities: '特殊能力', blueprint: '蓝图', modules: '模块 / 扩展', raw: '原始 JSON' };
+  const tabs = ['view', 'derived', 'stats', 'aircraft', 'abilities', 'antiAir', 'blueprint', 'modules', 'raw'];
+  const tabNames = { view: 'view 行', derived: '派生', stats: '统计行', aircraft: '机组 / 空袭 / 深弹', abilities: '特殊能力', antiAir: '防空扇区', blueprint: '蓝图', modules: '模块 / 扩展', raw: '原始 JSON' };
   const st = s.stats && s.stats.stock ? s.stats.stock : { rows: [], derived: [] };
   const head =
     '<div class="ship-head">' +
@@ -270,6 +270,18 @@ function renderAbilitiesTab(s) {
   return html;
 }
 
+
+function renderAntiAirTab(s) {
+  const ps = s.prioritySector;
+  if (!ps) return '<p class="muted">（该船无防空优先扇区 prioritySector：没有 prioritySectorPhases，或没有 AA aura）</p>';
+  return '<h3 class="sec">防空优先扇区 Priority Sector</h3>' + kvGrid([
+    ['instantDamage（激活瞬间伤害，% 编队血量）', ps.instantDamage],
+    ['strength（扇区内峰值伤害倍率）', ps.strength],
+    ['duration s（相位总时长）', ps.duration],
+    ['cooldown s（冷却）', ps.cooldown]
+  ]) + '<p class="muted small">数据来自 hull airDefense 组件的 prioritySectorPhases / prioritySectorCooldown（wowsunpack anti_air::priority_sector 同公式）。</p>';
+}
+
 function renderPane() {
   const s = state.ship;
   const st = (s.stats && s.stats.stock) || { rows: [], derived: [] };
@@ -320,6 +332,8 @@ function renderPane() {
     html = renderAircraftTab(s);
   } else if (state.tab === 'abilities') {
     html = renderAbilitiesTab(s);
+  } else if (state.tab === 'antiAir') {
+    html = renderAntiAirTab(s);
   } else if (state.tab === 'blueprint') {
     html = '<pre class="json">' + esc(JSON.stringify(s.blueprint, null, 2)) + '</pre>';
   } else if (state.tab === 'modules') {

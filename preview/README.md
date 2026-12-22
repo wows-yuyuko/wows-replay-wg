@@ -18,10 +18,13 @@
 
 - 左栏：1246 艘船的列表，搜索（index / name / nation / id…）+ 舰种 / 国家 / 等级筛选；Enter 选第一艘。
 - 右侧按船：
-  - 头部：index、name（原样 @IDS_…，未接语言包）、tier、species、nation、group、isPaperShip、id、cost、nextShips、链接到原始 JSON。
+  - 头部：index、name（中文名，来自 zh_sg 语言表）、tier、species、nation、group、isPaperShip、id、cost、nextShips、链接到原始 JSON。
   - **view 行**：view.sections[].blocks[].rows[]，含 key / labelKey / qualifier（labelArgs）/ value / format / unit / positive。
   - **derived**：stats.stock.derived[]（stat / qualifier / value / unit / consumable）。
   - **stats rows**：stats.stock.rows[]（TtxStat 展平）。
+  - **机组 / 空袭 / 深弹**：aircraft —— squadrons（4 机队槽 stock/升级 × planes × ordnance）、airStrikes（airSupport）、depthCharges（HP_* 发射器）。
+  - **特殊能力**：specialAbilities —— combatInstructions（RageMode：duration/decay/modifiers/triggers）与 alternativeFireMode。
+  - **防空扇区**：prioritySector —— 防空优先扇区 instantDamage / strength / duration / cooldown。
   - **blueprint**：blueprint JSON。
   - **modules / extras**：modules、extras、cost、nextShips JSON。
   - **raw JSON**：整条 ships/<id>.json。
@@ -44,6 +47,6 @@ preview/tools/CompileOut.java 只是给库入口包了一层能直接跑的 main
 
 ## 中文界面
 
-- UI 文案、表头、标签均为中文；舰名/部件名/消耗品名用 `preview/i18n/ids-zh_sg.json`（从游戏 lang.json 的 zh_sg 抽出、只含 out 里用到的 7464 个 @IDS 键）解析，英文原文在 title 提示里。
+- UI 文案、表头、标签均为中文；舰名/部件名/消耗品名用 `preview/i18n/ids-zh_sg.json`（从游戏 lang.json 的 zh_sg 抽出、只含 out 里用到的 7520 个 @IDS 键，含 RageMode 标题）解析，英文原文在 title 提示里。
 - `preview/i18n.js`：`datatools.ship.labels.*` / `blocks.*` 的 116+22 个中文标签、舰种/国家/群组/单位的中文名（preview 本地词表；不是正式前端 i18n 包）。
 - 33 个 `@IDS` 键在 zh_sg 里没有译文（多为测试船），回退显示原始 key。

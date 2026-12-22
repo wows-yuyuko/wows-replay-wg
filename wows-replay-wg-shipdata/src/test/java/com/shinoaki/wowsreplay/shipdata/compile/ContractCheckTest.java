@@ -27,25 +27,25 @@ class ContractCheckTest {
                 "USA", false, new Cost(0L, null, 0L), List.of(), null, null,
                 new ShipVo.Stats(new ShipVo.Stock(List.of(new ShipVo.StatRow("Health", null, 100)),
                         List.of())),
-                viewOf(row("Health", "int", 100)), null, null, null);
+                viewOf(row("Health", "int", 100)), null, null, null, null);
     }
 
     private static ShipVo withName(ShipVo v, String name) {
         return new ShipVo(v.schema(), v.id(), v.index(), name, v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities());
+                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
     }
 
     private static ShipVo withView(ShipVo v, View view) {
         return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                v.stats(), view, v.extras(), v.aircraft(), v.specialAbilities());
+                v.stats(), view, v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
     }
 
     private static ShipVo withRows(ShipVo v, List<ShipVo.StatRow> rows) {
         return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                new ShipVo.Stats(new ShipVo.Stock(rows, List.of())), v.view(), v.extras(), v.aircraft(), v.specialAbilities());
+                new ShipVo.Stats(new ShipVo.Stock(rows, List.of())), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
     }
 
     @Test
@@ -83,7 +83,7 @@ class ContractCheckTest {
         var v = new ShipVo(valid().schema(), valid().id(), valid().index(), valid().name(), valid().tier(),
                 valid().group(), valid().type(), valid().species(), valid().nation(), valid().isPaperShip(),
                 valid().cost(), valid().nextShips(), valid().blueprint(), valid().modules(),
-                new ShipVo.Stats(new ShipVo.Stock(List.of(), List.of(d, d))), valid().view(), valid().extras(), null, null);
+                new ShipVo.Stats(new ShipVo.Stock(List.of(), List.of(d, d))), valid().view(), valid().extras(), null, null, null);
         assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(v));
     }
 }

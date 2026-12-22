@@ -12,6 +12,9 @@ import com.shinoaki.wowsreplay.shipdata.model.ShipUpgradeInfo;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
 import com.shinoaki.wowsreplay.shipdata.special.SpecialAbilitiesBuilder;
+import com.shinoaki.wowsreplay.shipdata.ttx.AntiAirDefense;
+import com.shinoaki.wowsreplay.shipdata.ttx.ModifierBundle;
+import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
 import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 import com.shinoaki.wowsreplay.shipdata.view.ViewBuilder;
 
@@ -66,7 +69,8 @@ public final class ShipVoAssembler {
                 view,
                 extras(ship),
                 AircraftDetails.build(ship, index),
-                SpecialAbilitiesBuilder.build(ship));
+                SpecialAbilitiesBuilder.build(ship),
+                prioritySector(ship));
     }
 
     /** nextShips：升级项并集里的内部名 → 目标船 Param（byName）→ ShipVo.NextShip。解析不到的跳过。 */
@@ -120,6 +124,13 @@ public final class ShipVoAssembler {
         if (tonnage == null && length == null && width == null && height == null) return null;
         Integer ton = tonnage == null ? null : (int) Math.round(tonnage);
         return new ShipVo.Extras(new ShipVo.Hull(ton, length, width, height), null);
+    }
+
+    /** P5 收尾：防空优先扇区（stock、无 modifier）；无 phases → null。 */
+    private static ShipVo.PrioritySector prioritySector(Ship ship) {
+        var ps = AntiAirDefense.prioritySector(ship, Selection.stock(ship), ModifierBundle.identity());
+        if (ps == null) return null;
+        return new ShipVo.PrioritySector(ps.instantDamage(), ps.strength(), ps.duration(), ps.cooldown());
     }
 
     @SuppressWarnings("unchecked")

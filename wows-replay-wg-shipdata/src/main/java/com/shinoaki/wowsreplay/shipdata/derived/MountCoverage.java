@@ -150,9 +150,12 @@ public final class MountCoverage {
      */
     static List<MountAim> aimingMounts(Ship ship, Selection selection, String kind) {
         String compName = switch (kind) {
-            case "GM" -> firstComponent(ship, "artillery", selection.artillery(), "artillery");
-            case "GS" -> firstComponent(ship, "hull", selection.hull(), "atba");
-            case "GT" -> firstComponent(ship, "torpedoes", selection.torpedoes(), "torpedoes");
+            case "GM" -> com.shinoaki.wowsreplay.shipdata.ttx.ComponentResolution
+                    .componentOnHull(ship, selection, selection.artillery(), "artillery");
+            case "GS" -> com.shinoaki.wowsreplay.shipdata.ttx.ComponentResolution
+                    .hullComponent(ship, selection.hull(), "atba");
+            case "GT" -> com.shinoaki.wowsreplay.shipdata.ttx.ComponentResolution
+                    .componentOnHull(ship, selection, selection.torpedoes(), "torpedoes");
             default -> null;
         };
         if (compName == null) return List.of();

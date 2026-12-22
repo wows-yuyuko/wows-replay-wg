@@ -53,6 +53,11 @@ public final class AircraftFires {
                 Source s = aircraft(ship, index, plane, false, null);
                 if (s == null) continue;
                 if (!seenQualifiers.add(s.qualifier())) continue;
+                if (!up.stock()) {
+                    // Rust: module_upgrade = matches!(sortie, Sortie::Squadron { module_upgrade: true })
+                    s = new Source(s.qualifier(), true, s.airStrike(), s.projectilesPerMinute(), s.fireChance(),
+                            s.firesPerMinute());
+                }
                 out.add(s);
             }
         }

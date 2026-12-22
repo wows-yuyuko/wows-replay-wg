@@ -4,6 +4,7 @@ import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.gameparams.ParamType;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -112,8 +113,10 @@ public final class ShipMapper {
             List<UpgradeOption> raw = bySlot.get(slotName);
             if (raw == null || raw.isEmpty()) continue;
 
+            // 多个 prev=='' 的候选时按 key 字典序取第一个——Rust pickled::Dict 是 BTreeMap，
+            // stock_selection 的 get_or_insert_with 取的是字典序首个（PXSB027 有 3 个候选）。
             UpgradeOption baseline = null;
-            for (UpgradeOption o : raw) {
+            for (UpgradeOption o : raw.stream().sorted(Comparator.comparing(UpgradeOption::key)).toList()) {
                 if (o.prev().isEmpty()) {
                     baseline = o;
                     break;

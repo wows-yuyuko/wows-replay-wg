@@ -1,5 +1,6 @@
 package com.shinoaki.wowsreplay.shipdata.compile;
 
+import com.shinoaki.wowsreplay.core.JsonMapper;
 import com.shinoaki.wowsreplay.shipdata.derived.DerivedStat;
 import com.shinoaki.wowsreplay.shipdata.derived.DerivedUnit;
 import com.shinoaki.wowsreplay.shipdata.emit.CommandersTable;
@@ -11,6 +12,7 @@ import com.shinoaki.wowsreplay.shipdata.emit.TechTreeTable;
 import com.shinoaki.wowsreplay.shipdata.emit.View;
 import com.shinoaki.wowsreplay.shipdata.ttx.TtxStat;
 import com.shinoaki.wowsreplay.shipdata.view.ViewFormat;
+import tools.jackson.databind.JsonNode;
 
 import java.util.HashSet;
 import java.util.List;
@@ -112,6 +114,66 @@ public final class ContractCheck {
         }
         checkStats(vo, ttx, derived, units);
         checkView(vo, formats);
+        checkDetails(vo);
+    }
+
+    /**
+     * P5 收尾新字段（{@code aircraft} / {@code specialAbilities}）：
+     * 数值有限、新数据里的字符串不得带 {@code @}（这些是 param 名 / 枚举 / key，不是文本），
+     * 结构非空。
+     */
+    private static void checkDetails(ShipVo vo) throws Violation {
+        String base = "ship " + vo.id();
+        ShipVo.Aircraft a = vo.aircraft();
+        if (a != null) {
+            checkDetailTree(JsonMapper.toTree(a), base + ".aircraft");
+            require(a.squadrons() != null && a.airStrikes() != null,
+                    base + ".aircraft: squadrons/airStrikes 不能为 null");
+            for (var sq : a.squadrons()) {
+                require(sq.slot() != null && !sq.slot().isEmpty(), base + ".aircraft.squadron.slot 空");
+                require(sq.upgrade() != null && !sq.upgrade().isEmpty(), base + ".aircraft.squadron.upgrade 空");
+                for (var pl : sq.planes()) {
+                    require(pl.name() != null && !pl.name().isEmpty(), base + ".aircraft.plane.name 空");
+                }
+            }
+            for (var st : a.airStrikes()) {
+                require(st.planes() != null && st.aircraft() != null, base + ".aircraft.airStrike 列表 null");
+                require(st.planes().size() == st.aircraft().size(),
+                        base + ".aircraft.airStrike: planes 与 aircraft 数量不一致");
+            }
+        }
+        ShipVo.SpecialAbilities sa = vo.specialAbilities();
+        if (sa != null) {
+            checkDetailTree(JsonMapper.toTree(sa), base + ".specialAbilities");
+            require(sa.combatInstructions() != null || sa.alternativeFireMode() != null,
+                    base + ".specialAbilities 全空");
+            if (sa.combatInstructions() != null) {
+                var ci = sa.combatInstructions();
+                require(ci.name() != null && !ci.name().isEmpty(), base + ".combatInstructions.name 空");
+                require(ci.titleKey() != null && ci.titleKey().startsWith("IDS_DOCK_RAGE_MODE_TITLE_"),
+                        base + ".combatInstructions.titleKey 未按 IDS_DOCK_RAGE_MODE_TITLE_ 规则: " + ci.titleKey());
+            }
+            if (sa.alternativeFireMode() != null) {
+                var alt = sa.alternativeFireMode();
+                require(alt.shotsCount() != null && alt.shotsCount() > 0, base + ".alternativeFireMode.shotsCount 非法");
+                require(alt.component() != null && !alt.component().isEmpty(),
+                        base + ".alternativeFireMode.component 空");
+            }
+        }
+    }
+
+    private static void checkDetailTree(JsonNode node, String path) throws Violation {
+        if (node == null || node.isNull()) return;
+        if (node.isNumber()) {
+            require(finite(node.asDouble()), path + " 数值非有限: " + node);
+        } else if (node.isString()) {
+            require(!node.asText().startsWith("@"), path + " 新数据字段不得以 @ 开头: " + node.asText());
+        } else if (node.isObject()) {
+            for (var e : node.properties()) checkDetailTree(e.getValue(), path + "." + e.getKey());
+        } else if (node.isArray()) {
+            int i = 0;
+            for (JsonNode child : node) checkDetailTree(child, path + "[" + i++ + "]");
+        }
     }
 
     private static void checkStats(ShipVo vo, Set<String> ttx, Set<String> derived, Set<String> units)

@@ -169,6 +169,46 @@ public final class AntiAirDefense {
     public record DefensiveAaFire(double areaDamageMultiplier, double bubbleDamageMultiplier) {
     }
 
+    // ── priority sector（P5 收尾）─────────────────────────────────────────
+
+    /** 组合后的 priority sector（Rust {@code PrioritySector} / wows-query PrioritySectorStats）。 */
+    public record PrioritySectorValue(double instantDamage, double strength, double duration, Double cooldown) {
+    }
+
+    /**
+     * Rust {@code priority_sector(component, modifiers)}：components 里第一个带 phases 的组件。
+     * 公式：instantDamage = max(0, startDamage * coef(startCoeff) + bonus(startBonus)/100)；
+     * strength = max(strengthTo) * coef(strengthCoeff) + bonus(strengthBonus)/100；
+     * duration = Σ phase.duration * coef(durationCoeff)；cooldown = cooldown * coef(cooldownMult)。
+     */
+    public static PrioritySectorValue prioritySector(Ship ship, Selection selection, ModifierBundle mods) {
+        List<Component> all = components(ship, selection);
+        // Rust anti_air()：没有任何 aura → None（连 priority sector 一起没有）。
+        boolean anyAura = false;
+        for (Component c : all) if (c.auras() != null && !c.auras().isEmpty()) { anyAura = true; break; }
+        if (!anyAura) return null;
+        for (Component c : all) {
+            if (c.phases() == null || c.phases().isEmpty()) continue;
+            Phase first = c.phases().get(0);
+            double peak = Double.NEGATIVE_INFINITY;
+            double sum = 0.0;
+            for (Phase p : c.phases()) {
+                peak = Math.max(peak, p.strengthTo());
+                sum += p.duration();
+            }
+            double instant = Math.max(0.0, first.startDamage()
+                    * mods.coef("prioritySectorStartPhaseStrengthCoefficient")
+                    + mods.bonus("prioritySectorStartPhaseStrengthBonus") / 100.0);
+            double strength = peak * mods.coef("prioritySectorStrengthCoefficient")
+                    + mods.bonus("prioritySectorStrengthBonus") / 100.0;
+            double duration = sum * mods.coef("prioritySectorPhaseDurationCoefficient");
+            Double cooldown = c.prioritySectorCooldown() == null ? null
+                    : c.prioritySectorCooldown() * mods.coef("prioritySectorCooldownMultiplier");
+            return new PrioritySectorValue(instant, strength, duration, cooldown);
+        }
+        return null;
+    }
+
     // ── components / parsing ─────────────────────────────────────────────
 
     /** hull 的 airDefense + atba + artillery（与 Rust anti_air_components 同：去重、保序）。 */
@@ -176,13 +216,13 @@ public final class AntiAirDefense {
         if (selection == null || selection.hull() == null) return List.of();
         UpgradeOption hullOpt = option(ship, "hull", selection.hull());
         if (hullOpt == null) return List.of();
-        UpgradeOption artOpt = selection.artillery() == null ? null : option(ship, "artillery", selection.artillery());
-
+        // Rust anti_air_components：hull.component_name(AirDefense) / hull.component_name(Atba)
+        // 只取 hull 的默认组件（列表第一个），artillery 用 component_on_hull 解析。
         var names = new ArrayList<String>();
-        addAll(names, hullOpt.componentNames("airDefense"));
-        addAll(names, hullOpt.componentNames("atba"));
-        if (artOpt != null) addAll(names, artOpt.componentNames("artillery"));
-        else addAll(names, hullOpt.componentNames("artillery"));
+        addAll(names, firstOnly(hullOpt.componentNames("airDefense")));
+        addAll(names, firstOnly(hullOpt.componentNames("atba")));
+        String art = ComponentResolution.componentOnHull(ship, selection.hull(), selection.artillery(), "artillery");
+        if (art != null) names.add(art);
 
         var out = new ArrayList<Component>();
         var seen = new java.util.HashSet<String>();
@@ -201,6 +241,10 @@ public final class AntiAirDefense {
         if (slot == null) return null;
         for (UpgradeOption o : slot.options()) if (o.key().equals(key)) return o;
         return null;
+    }
+
+    private static List<String> firstOnly(List<String> names) {
+        return names == null || names.isEmpty() ? List.of() : List.of(names.get(0));
     }
 
     private static void addAll(List<String> out, List<String> names) {

@@ -6,6 +6,7 @@ import com.shinoaki.wowsreplay.shipdata.model.Fields;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
+import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -159,31 +160,33 @@ public final class SpecialAbilitiesBuilder {
     public static ShipVo.AlternativeFireMode alternativeFire(Ship ship) {
         UpgradeSlot slot = ship.upgradeInfo().slot("artillery");
         if (slot == null || slot.baselineOption() == null) return null;
-        for (String cn : slot.baselineOption().componentNames("artillery")) {
-            Map<String, Object> f = componentFields(ship, cn);
-            if (f == null) continue;
-            Map<String, Object> sec = Fields.asMap(f.get("SwitchableModeArtilleryModule"));
-            if (sec == null) continue;
+        // 与 derived 侧同样的 component_on_hull 解析（hull 实际挂的 artillery 组件）。
+        Selection sel = Selection.stock(ship);
+        String cn = com.shinoaki.wowsreplay.shipdata.ttx.ComponentResolution
+                .componentOnHull(ship, sel, sel.artillery(), "artillery");
+        if (cn == null) return null;
+        Map<String, Object> f = componentFields(ship, cn);
+        if (f == null) return null;
+        Map<String, Object> sec = Fields.asMap(f.get("SwitchableModeArtilleryModule"));
+        if (sec == null) return null;
 
-            Integer shots = intOf(sec.get("shotsCount"));
-            Double burst = num(sec.get("burstReloadTime"));
-            Double full = num(sec.get("fullReloadTime"));
-            if (shots == null || burst == null || full == null) return null;
+        Integer shots = intOf(sec.get("shotsCount"));
+        Double burst = num(sec.get("burstReloadTime"));
+        Double full = num(sec.get("fullReloadTime"));
+        if (shots == null || burst == null || full == null) return null;
 
-            Map<String, Object> pool = Fields.asMap(sec.get("secondaryAmmoPool"));
-            var ammo = new ArrayList<ShipVo.AlternativeAmmo>();
-            for (String an : strings(sec.get("secondaryAmmoList"))) {
-                Long limit = null;
-                if (pool != null && pool.get(an) instanceof Number n) {
-                    double d = n.doubleValue();
-                    limit = d == -1.0 ? -1L : (long) Math.round(d); // -1 = 无限
-                }
-                ammo.add(new ShipVo.AlternativeAmmo(an, limit));
+        Map<String, Object> pool = Fields.asMap(sec.get("secondaryAmmoPool"));
+        var ammo = new ArrayList<ShipVo.AlternativeAmmo>();
+        for (String an : strings(sec.get("secondaryAmmoList"))) {
+            Long limit = null;
+            if (pool != null && pool.get(an) instanceof Number n) {
+                double d = n.doubleValue();
+                limit = d == -1.0 ? -1L : (long) Math.round(d); // -1 = 无限
             }
-            return new ShipVo.AlternativeFireMode(cn, shots, burst, full, modifiers(sec.get("modifiers")),
-                    List.copyOf(ammo));
+            ammo.add(new ShipVo.AlternativeAmmo(an, limit));
         }
-        return null;
+        return new ShipVo.AlternativeFireMode(cn, shots, burst, full, modifiers(sec.get("modifiers")),
+                List.copyOf(ammo));
     }
 
     // ── helpers ───────────────────────────────────────────────────────────

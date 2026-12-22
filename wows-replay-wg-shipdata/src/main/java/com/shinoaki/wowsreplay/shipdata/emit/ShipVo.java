@@ -32,7 +32,8 @@ public record ShipVo(
         View view,
         Extras extras,
         Aircraft aircraft,
-        SpecialAbilities specialAbilities) {
+        SpecialAbilities specialAbilities,
+        PrioritySector prioritySector) {
 
     public static final int SCHEMA = 1;
 
@@ -283,5 +284,20 @@ public record ShipVo(
 
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record AlternativeAmmo(String name, Long limit) {
+    }
+
+    // ── priority sector（P5 收尾）────────────────────────────────────────
+
+    /**
+     * 防空优先扇区（玩家按 AA sector 键选的扇区；wows-query {@code PrioritySectorStats} 同名口径）。
+     * 只在有 {@code prioritySectorPhases} 的 AA 组件上产出；无 → 省略。
+     *
+     * @param instantDamage 激活瞬间伤害（squadron 血量百分比：startDamage × coef + bonus/100，≥0）
+     * @param strength      扇区内峰值伤害倍率（各 phase strengthTo 的 max × coef + bonus/100）
+     * @param duration      各 phase 时长之和 × phaseDuration 系数
+     * @param cooldown      prioritySectorCooldown × cooldown 系数（可空）
+     */
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record PrioritySector(Double instantDamage, Double strength, Double duration, Double cooldown) {
     }
 }
