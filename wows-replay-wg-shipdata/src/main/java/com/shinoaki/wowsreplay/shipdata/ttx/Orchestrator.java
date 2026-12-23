@@ -59,7 +59,7 @@ public final class Orchestrator {
     /** 总装配入口（对齐 {@code ship_stats_with}）。 */
     public static ShipStats shipStats(Ship ship, Selection selection, ModifierBundle modifiers, int level,
                                       GameParamsIndex index) {
-        Components components = ComponentsFactory.build(ship);
+        Components components = ComponentsFactory.build(ship, selection);
 
         Components.Hull hull = selection.hull() == null ? null : components.hull(selection.hull());
         Components.Engine engine = selection.engine() == null ? null : components.engine(selection.engine());
@@ -149,7 +149,7 @@ public final class Orchestrator {
 
     /** 对齐 orchestration.rs {@code artillery_dispersion}。 */
     public static ArtilleryDispersion artilleryDispersion(Ship ship, Selection selection, ModifierBundle modifiers) {
-        Components components = ComponentsFactory.build(ship);
+        Components components = ComponentsFactory.build(ship, selection);
         if (selection == null || selection.artillery() == null) return null;
         Components.Artillery arty = components.artillery(selection.artillery());
         if (arty == null || arty.guns().isEmpty()) return null;
@@ -167,7 +167,7 @@ public final class Orchestrator {
 
     /** 对齐 orchestration.rs {@code artillery_sigma}：sigmaCount × fc.sigmaCountCoef × GMSigmaCount。 */
     public static Double artillerySigma(Ship ship, Selection selection, ModifierBundle modifiers) {
-        Components components = ComponentsFactory.build(ship);
+        Components components = ComponentsFactory.build(ship, selection);
         if (selection == null || selection.artillery() == null) return null;
         Components.Artillery arty = components.artillery(selection.artillery());
         if (arty == null || arty.sigmaCount() == null) return null;

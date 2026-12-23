@@ -15,6 +15,7 @@ Tests run: 101, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
+- 2026-12-24 起 **26 个测试类 / 163 个用例**：新增 `ttx/MountedComponentTest`（3）、`build/SkillTraitsTest`（4）、`view/ViewBuilderTest`（11），用手写的 `MiniGameParams`，不需要真实样本，缺 15.10 数据时也会跑。
 - **23 个测试类 / 145 个 `@Test`**（2026-12-23 收尾）：P0/P1 27（6 类）+ P2 26（4 类）+ P3 48（5 类）+ P4/P5 42（8 类；新增 `ShipDataCompilerTest` 10、`ContractCheckTest` 6、`BearingTest` 6、`AircraftDetailsTest` 2、`SpecialAbilitiesTest` 3、`P5DerivedGoldenTest` 2、`P5FullStatsGoldenTest` 2、`P5DetailsGoldenTest` 2、`P5BuildGoldenTest` 1；另有 P2 类在 P5 补充的用例）。全量清单见 §3.1 表。
 - **8 船 golden**：`src/test/resources/golden/*.json`；`GoldenSamplesTest` 8/8 通过（除 consumables 的全字段 + derived 核心 9 项）。
 - **真实样本**：`temp/wows-data/data-15.10.0.0.13533378/live/GameParams.data` → 24,496 实体 / 1,246 Ship；`ship map warnings: 0`。
@@ -413,6 +414,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 | D-02 | 弹药字段 / 备弹形态 | `ammo_kind` + `AmmoCount::{Finite,Infinite}` | `Shell.ammo`；`maxAmmo=-1` 无限 | 05 契约；golden 归一化后比对 | 已确认 |
 | D-03 | 主炮齐射求和顺序 | `aiming_mounts` 按 hardpoint 排序 | 按 `Components.Gun` 数组顺序（已按 key 字典序构建）；纯加法 | 结果等价，仅浮点末位；8/8 golden | 已确认 |
 | D-04 | 组件快照 / provenance | parse-time 全量 model + Recorder | 按需 `ComponentsFactory` 快照，无 provenance | 10 §2 设计差异，无 golden 影响 | 已确认 |
+| D-05 | 主炮 / 鱼雷组件 | 卡面取升级列表第一个 | 取选中船体挂的那个（`componentOnHull`） | 游戏数据里船体自己列出所挂组件；stock 受影响的只有 Phoenix（鱼雷 66 秒 6 管 → 44 秒 4 管）；全量 golden 按规则排除（`UpstreamFirstComponent`） | 已确认 |
 
 **旧前端基线 diff（P6 待填）**：每条一行 `编号 | 旧值 | 新值 | 船样本 | 原因（旧 bug / 口径修正 / 单位不同 / 缺数据） | 审阅 | 状态`；对应 §2 的导出物。
 

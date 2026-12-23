@@ -120,7 +120,7 @@ public final class Derived {
         Selection sel = selection == null ? new Selection(null, null, null, null, null) : selection;
         ModifierBundle mods = modifiers == null ? ModifierBundle.identity() : modifiers;
         StockRanges ranges = stockRanges == null ? StockRanges.fromStockCard(stats) : stockRanges;
-        Components components = ComponentsFactory.build(ship);
+        Components components = ComponentsFactory.build(ship, sel);
 
         List<DerivedRow> rows = new ArrayList<>();
 
@@ -200,7 +200,7 @@ public final class Derived {
 
         // ── P5：起火每分钟（fires.rs；all-mounts + aircraft +（有 coverage 时）by-bearing）──
         List<AircraftFires.Source> aircraftFires = index == null
-                ? List.of() : AircraftFires.sources(ship, sel, index);
+                ? List.of() : AircraftFires.sources(ship, sel, index, mods);
         List<FireSource> fireSources = fireSources(ship, sel, stats, aircraftFires);
 
         // 1) total_fires_all_mounts：主炮 best 弹种 + 副炮全组 + stock 机队 best + 空袭 best。

@@ -76,6 +76,8 @@ class P5FullStatsGoldenTest {
     void allShipsFullStatsFieldsMatchRustGolden() throws Exception {
         int ships = 0;
         var failures = new ArrayList<String>();
+        var wrongGuns = UpstreamFirstComponent.wrongShips(index, "artillery");
+        var wrongTorpedoes = UpstreamFirstComponent.wrongShips(index, "torpedoes");
         for (var p : index.all()) {
             if (p.type() != ParamType.SHIP) continue;
             Ship s;
@@ -113,6 +115,9 @@ class P5FullStatsGoldenTest {
                 act.keySet().removeIf(k -> k.equals("armor") || k.startsWith("armor."));
             }
 
+            if (wrongGuns.contains(p.name())) dropSubtree("artillery", exp, act);
+            if (wrongTorpedoes.contains(p.name())) dropSubtree("torpedoes", exp, act);
+
             String label = p.name() + ": ";
             if (!exp.keySet().equals(act.keySet())) {
                 var missing = new TreeMap<String, JsonNode>();
@@ -136,6 +141,11 @@ class P5FullStatsGoldenTest {
         assertEquals(1246, statsGolden.size(), "golden ship count");
         assertTrue(failures.isEmpty(), () -> "全量 stats 与 Rust golden 不一致 (" + failures.size() + " 处):\n"
                 + String.join("\n", failures.subList(0, Math.min(30, failures.size()))));
+    }
+
+    private static void dropSubtree(String root, Map<String, JsonNode> exp, Map<String, JsonNode> act) {
+        exp.keySet().removeIf(k -> k.equals(root) || k.startsWith(root + "."));
+        act.keySet().removeIf(k -> k.equals(root) || k.startsWith(root + "."));
     }
 
     /** 全量 consumables：沿用 8 船 golden 的逐字段断言，遍历 1246 船。 */

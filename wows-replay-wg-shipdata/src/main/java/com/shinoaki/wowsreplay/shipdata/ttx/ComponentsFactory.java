@@ -19,24 +19,34 @@ import java.util.Map;
  * <p>遍历 {@code ShipUpgradeInfo} 各槽位的每个 {@link UpgradeOption}，用 {@code option.components()}
  * 给出的组件名找 {@code Ship.component(name)}。键与 wows-toolkit 一致：hull/engine/artillery/
  * torpedoes/fireControl 用升级项 key（如 PZUH819_HULL_TIANJIN）；secondaries 按 hull 升级项 key。
- * 每个槽位只取 components 列表的**第一个**组件名（与 Rust {@code read_first_string} 一致）。</p>
+ * 槽位只取 components 列表的**第一个**组件名；例外是主炮和鱼雷：它们的列表是「每种船体一个」，
+ * {@link #build(Ship, Selection)} 取选中船体实际挂的那个
+ * （{@link ComponentResolution#componentOnHull}）。Rust 的卡面这里也只取第一个，换船体后会读错，
+ * 这是有意的偏差（09 §11.2）。</p>
  */
 public final class ComponentsFactory {
 
     private ComponentsFactory() {
     }
 
+    /** 按 stock 船体取主炮 / 鱼雷组件。 */
     public static Components build(Ship ship) {
-        return build(ship, null);
+        return build(ship, Selection.stock(ship), null);
+    }
+
+    /** 按选中船体取主炮 / 鱼雷组件；selection 没有船体时退回升级列表的第一个。 */
+    public static Components build(Ship ship, Selection selection) {
+        return build(ship, selection, null);
     }
 
     /** @param warnings 非 null 时收集缺组件告警（"missingComponent: ..."）。 */
-    public static Components build(Ship ship, List<String> warnings) {
+    public static Components build(Ship ship, Selection selection, List<String> warnings) {
         Fields f = warnings == null ? new Fields() : new Fields(warnings);
         if (ship == null || ship.upgradeInfo() == null) {
             return new Components(Map.of(), Map.of(), Map.of(), Map.of(), Map.of(), Map.of());
         }
 
+        String hullKey = selection == null ? null : selection.hull();
         var hulls = new LinkedHashMap<String, Components.Hull>();
         var engines = new LinkedHashMap<String, Components.Engine>();
         var artillery = new LinkedHashMap<String, Components.Artillery>();
@@ -73,7 +83,7 @@ public final class ComponentsFactory {
                         }
                     }
                     case "artillery" -> {
-                        String comp = firstComponent(option, "artillery");
+                        String comp = mountedComponent(ship, hullKey, option, "artillery");
                         if (comp != null) {
                             ComponentUnit cu = ship.component(comp);
                             if (cu != null) {
@@ -83,7 +93,7 @@ public final class ComponentsFactory {
                         }
                     }
                     case "torpedoes" -> {
-                        String comp = firstComponent(option, "torpedoes");
+                        String comp = mountedComponent(ship, hullKey, option, "torpedoes");
                         if (comp != null) {
                             ComponentUnit cu = ship.component(comp);
                             if (cu != null) {
@@ -118,6 +128,13 @@ public final class ComponentsFactory {
     private static String firstComponent(UpgradeOption option, String key) {
         List<String> names = option.components().get(key);
         return names == null || names.isEmpty() ? null : names.get(0);
+    }
+
+    /** 选中船体实际挂的组件；没有选船体、或该升级项不适配这个船体 → 列表第一个。 */
+    private static String mountedComponent(Ship ship, String hullKey, UpgradeOption option, String key) {
+        String mounted = hullKey == null ? null
+                : ComponentResolution.componentOnHull(ship, hullKey, option.key(), key);
+        return mounted != null ? mounted : firstComponent(option, key);
     }
 
     // ── Hull ────────────────────────────────────────────────────────────────────────────────

@@ -258,7 +258,7 @@ public record ComponentUnit(String name, Map<String, Object> fields) {
 
 边界上的关键约定：
 
-- 每个槽位 / 选项的组件列表**只取第一个名字**（`firstComponent(option, key)`）；列表里其余名字 P2 不读。没有该键 → 不入表、不告警；有名字但 `ship.component(name) == null` → `missingComponent: <kind> component '<name>' (upgrade <key>) not found` 告警（`build(ship, warnings)` 传了 list 才收）。
+- 每个槽位 / 选项的组件列表**只取第一个名字**（`firstComponent(option, key)`）；例外是主炮和鱼雷：它们的列表是「每种船体一个」，取选中船体挂的那个（`ComponentResolution.componentOnHull`，09 §10.18）。没有该键 → 不入表、不告警；有名字但 `ship.component(name) == null` → `missingComponent: <kind> component '<name>' (upgrade <key>) not found` 告警（`build(ship, warnings)` 传了 list 才收）。
 - 硬点：`HP_<nation><kind>_<idx>`，`kind ∈ {GM, GS, GT}`（任意国别字母）；`ComponentsFactory.isMainGunHardpoint / isSecondaryGunHardpoint / isTorpedoHardpoint`；同类硬点**按 key 字典序**遍历（结果与 map 实现无关）。Gun 字段、`hasTraverse`（`horizSector` 可读出恰好 2 个数值）、`floodProb`（由 `floodNodes[0][0]` 推导，**原始没有 `floodProb` 键**）等见 03 §2.1。
 - P2 从 `Ship` 读的原始字段（卡面用到的）：Hull 的 `health / maxSpeed / speedCoef / turningRadius / rudderTime / visibility* / floodNodes / burnNodes / armor / SubmarineBattery / maxBuoyancyLevel / buoyancyStates / buoyancyRudderTime / maxBuoyancySpeed`；Gun / Artillery 的 `shotDelay / rotationSpeed / numBarrels / barrelDiameter / ammoSwitchCoeff / 散布七字段 / ammoList / armor / horizSector / maxDist / sigmaCount`；Engine 的 `speedCoef`；FireControl 的 `maxDistCoef / sigmaCountCoef`。**P2 不读 AA / 机组 / 消耗品**（P5）。
 - `Ship` 上的其它字段（`ShipAbilities`、`Specials`、`A_AirDefense` 等）P2 不解析：`components` 里可能有对应的 `ComponentUnit`（若被某选项 components 引用），但 `ComponentsFactory` 不读，留给 P5。

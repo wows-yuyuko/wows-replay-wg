@@ -1,7 +1,7 @@
 # 09 · 实施进度与交接（P0~P3 已完成）
 
 > 更新：2026-12-23 · 模块：`wows-replay-wg-shipdata` · 接手上一位的人/AI 先读本文件再看 01~10。
-> **收尾状态以 §11 为准**（145 单测 / 23 类 / 全量 golden）；§1–§10 是按阶段的历史记录，里面「未做 / 101 测」等字样是当时时点。
+> **收尾状态以 §11 为准**（145 单测 / 23 类 / 全量 golden），之后的修正见 §10.18（2026-12-24，163 用例 / 26 类）；§1–§10 是按阶段的历史记录，里面「未做 / 101 测」等字样是当时时点。
 > 状态：**P0 ✅ P1 ✅ P2 ✅ P3 ✅ P4 ✅ P5 ✅（145 单测全绿 / 23 个测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden；P5 = 消耗品 / AA / 51 derived（by-bearing 10 项走 SPI，留 TODO）/ view 51 项 / 特殊能力 / 机组明细 / priority sector / modifier 折叠 / mergesFireZones）** · P6 未开始。
 > P2 仅剩「消耗品 / 防空 / 特殊能力」等扩展卡面（原计划 P2 末或 P5），不挡 P5 主链。
 >
@@ -645,6 +645,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 ### 11.2 已知偏差 / 例外（全部有文档）
 
 - **3 艘测试船 armor**（PXSA001 / PXSA002 / PXSX033_Dyck）：Rust `vehicle.armor()`=None（hull detection=0 且无 mounts → `hull_upgrades` 空 → 回退不存在的 A_Hull），Java 用选中 hull 的 armor 表 → 默认 6/6；测试里排除 armor 子树（09 §10.13）。
+- **主炮 / 鱼雷组件**：Rust 卡面取升级列表第一个组件，换船体后读错；Java 取选中船体挂的那个（§10.18）。stock 只影响 Phoenix 的鱼雷，全量 golden 按 `UpstreamFirstComponent` 的规则排除。
 - **by-bearing 10 项**：`spi.HullHardpointFacings` 无实现者 → 默认 41/51；只有假 SPI 结构测试（**留 TODO**）。
 - **信号旗 / talents / 条件触发 / 血量插值**：仍只有 P3 手算锚点（Rust `Build` 无 signals 模型）。
 - **Defensive AA Fire**：15.10 无船挂载（`airDefenseDisp` 0 条）→ 不建模，测试锁定（09 §10.14）。
@@ -700,3 +701,20 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 - 新增独立 tab **「特殊指令」**（分组顺序最后，key=`special`）：替代射击（burst 参数 + 替代弹药表：类型/伤害/口径/初速/穿深/起火率/进水率/备弹，带「对比标准弹：伤害 12000 → 9000」列 + 标准弹折叠表）+ 作战指令（Combat Instructions）。
 - 「消耗品」分组不再含替代射击/作战指令（只留 pointer 提示）；主炮分组在有替代射击时提示「→ 见特殊指令」。
 - DOM-stub 烟测：Victoria 特殊指令 tab 显示 9000/3825 与对比列；PVSD010 显示作战指令；Gearing 显示「无特殊指令」。
+
+
+### 10.18 换船体、三个技能和展示层的修正（2026-12-24）
+
+| 问题 | 例子 | 修正 |
+|---|---|---|
+| 主炮 / 鱼雷卡面取升级列表第一个组件，换船体后读错 | Udaloy B 船体鱼雷 77 秒，应为 134 秒 | `ComponentsFactory.build(ship, selection)` 取选中船体挂的组件 |
+| 同一问题影响 stock 卡 | Phoenix 鱼雷 66 秒 6 管，应为 44 秒 4 管 | 同上；其它船的 stock 卡不变 |
+| 技能 `ConsumablesReload` 不起作用 | 雷达 120 秒，应为 111 秒 | `BuildEffects.spreadReloadFactor` 摊到 `<type>ReloadCoeff`，跳过 `excludedConsumables` |
+| 防火专家不减起火点（`mergesFireZones` 恒 false） | 4 处，应为 3 处 | 所选技能带 `fireResistanceEnabled: true` 时为 true |
+| 飞机起火率不算技能加成 | Langley 火箭弹 7%，应为 8% | `AircraftFires` 走 `WeaponTables.calculateBurnChance` |
+| 展示层单位、精度、方向 | 烟雾半径 0.45 km 显示成 `0 m` | `ViewBuilder.specOf`；回血速度改为百分数（0.005 → 0.5，`%/s`） |
+
+- **`view` 的值有变化**：`ConsumableRegenerationHpSpeed` 从比例变成百分数，单位 `%/s`；`stats` / `blueprint` 里仍是比例。
+- 对拍（15.6 / 15.7 / 15.8）：把参考实现改成同样按船体取组件后，换模块的卡只剩两类差异：3 艘测试船的 armor，和装不上该船体的炮 / 鱼雷组合（游戏里选不出来）。带技能 / 升级件的卡除测试船 armor 外只剩 f32 / f64 舍入差：全部技能三个版本都比了，单个技能 / 升级件只比了 15.8，全部升级件只比了 15.6（参考实现在 15.7 / 15.8 不认识 `auxTorpBoosterReloadCoeff`，直接报错）。
+- 装不上该船体的升级项仍退回列表第一个组件，行为没有变。
+- 15.10 样本不在这台机器上，真实样本测试没有在 15.10 上重跑。

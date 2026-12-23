@@ -572,7 +572,7 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 - `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5），「怎么算」只在 Java 引擎里。
 - `triggers[]` 只描述条件 / 动态项（不参与 stock 计算）；**null 时省略，不写 `triggers: null`**。`appliesTo` 的 6 个数组可空（省略）。
 - `ModifierValue.value` 与 `speciesValues` 二选一：按舰种取值不同时用 `speciesValues`。
-- **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。`ModifierValue.excludedConsumables` 尚未进 emit（P3 的 `parseModifiers` 把该控制键跳过；P5 消耗品 reload 展开前再扩契约）。见 04 §7.2。
+- **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。`excludedConsumables` 不进 emit：装填由后端算好，名单只在内部使用（`OptionExtractor.SkillTraits`）。见 04 §7.2。
 
 ### 5.3 `signals.json` / `talents.json` / `commanders.json`
 

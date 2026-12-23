@@ -84,7 +84,8 @@
 ### 2.1 ComponentsFactory 的构建规则
 
 1. 遍历 `ship.upgradeInfo().slots()` → 每个 `UpgradeSlot.options()` → 每个 `UpgradeOption`。
-   用 `option.components()` 对应槽位的组件名列表，**只取第一个**（与解析期行为一致），
+   用 `option.components()` 对应槽位的组件名列表，**只取第一个**；主炮和鱼雷取选中船体挂的那个
+   （`build(ship, selection)`；升级项不适配该船体时退回第一个，09 §10.18），
    再 `ship.component(name)` 拿 `ComponentUnit` → 读强类型快照。
 2. 槽位 ↦ Components 表：
    - `hull` → `hulls`（key=升级项 key）；`hull option.components()["atba"]` → `secondaries`（**key=该 hull 升级项 key**）。

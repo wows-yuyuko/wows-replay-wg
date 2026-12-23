@@ -5,6 +5,7 @@ import com.shinoaki.wowsreplay.shipdata.emit.ModifierValue;
 import com.shinoaki.wowsreplay.shipdata.emit.SignalsTable;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
+import com.shinoaki.wowsreplay.shipdata.ttx.ConsumablesBuilder;
 import com.shinoaki.wowsreplay.shipdata.ttx.ModifierBundle;
 
 import java.util.ArrayList;
@@ -24,6 +25,8 @@ import java.util.TreeSet;
  * <ul>
  *   <li>来源顺序固定：modernizations → skills → signals，各自按 key 排序（{@link Build} 已归一）；</li>
  *   <li>skills 跳过名字以 {@code lastChanceReloadCoefficient} 开头的动态（healthScaled reload）名（04 §2.5）；</li>
+ *   <li>skills 的 {@code reloadFactor} 摊到每种消耗品的 {@code <type>ReloadCoeff}，
+ *       {@code excludedConsumables} 列出的类型除外（客户端 {@code createConsumablesReloadParams}）；</li>
  *   <li>catalog 没有的名字 → 进 {@link #unknownModifiers()}、不进 bundle，不抛错；</li>
  *   <li>per-species：{@code ModifierValue.value != null} 用 value，否则用 {@code speciesValues.get(ship.species())}；
  *       缺列 → 跳过（不拿 1.0 / 0.0 补）；</li>
@@ -32,11 +35,11 @@ import java.util.TreeSet;
  * </ul>
  *
  * <p>talents / consumables / 条件触发（LogicTrigger）/ 特殊能力在 P3 不折：{@link #activeConditions()} 恒为空，
- * {@link #mergesFireZones()} 恒 false；{@code allTriggersMet} / {@code healthPercent} 是 P5 占位（04 §4.4 / §4.5）。</p>
+ * {@code allTriggersMet} / {@code healthPercent} 是 P5 占位（04 §4.4 / §4.5）。</p>
  *
  * @param effective        折叠结果（P3 只有 bundle）；{@link #bundle()} 是便捷读法
  * @param activeConditions 已激活的条件（P3 无 → 空列表）
- * @param mergesFireZones  P5 占位（P3 恒 false）
+ * @param mergesFireZones  所选技能里有防火专家（{@code fireResistanceEnabled}），起火点减 1
  * @param unknownModifiers 本次选择实际遇到、catalog 未登记的 modifier 名（去重、排序、不可变，不含全量审计）
  */
 public record BuildEffects(EffectiveModifiers effective, List<String> activeConditions,
@@ -44,6 +47,9 @@ public record BuildEffects(EffectiveModifiers effective, List<String> activeCond
 
     /** 技能动态名（healthScaled reload；04 §2.5）的前缀：不参与 P3 的常驻折叠。 */
     static final String LAST_CHANCE_RELOAD_PREFIX = "lastChanceReloadCoefficient";
+
+    /** 技能的统一消耗品装填系数，见 {@link #spreadReloadFactor}。 */
+    static final String RELOAD_FACTOR = "reloadFactor";
 
     public BuildEffects {
         effective = effective == null ? EffectiveModifiers.identity() : effective;
@@ -78,18 +84,22 @@ public record BuildEffects(EffectiveModifiers effective, List<String> activeCond
         Build b = build == null ? Build.stock(ship) : build;
         ModifierCatalog cat = catalog == null ? ModifierCatalog.standard() : catalog;
         OptionExtractor.Result options = OptionExtractor.extract(index, cat);
-        List<ModifierValue> contributions = contributions(b, options);
+        List<ModifierValue> contributions = contributions(b, options, cat);
         Set<String> unknown = new TreeSet<>();
         String species = ship == null ? null : ship.species();
         ModifierBundle bundle = fold(contributions, species, cat, unknown);
-        return new BuildEffects(new EffectiveModifiers(bundle), List.of(), false, unknown);
+        boolean mergesFireZones = b.skills().stream()
+                .map(key -> lookup(options.skillTraitsByKey(), key))
+                .anyMatch(traits -> traits != null && traits.mergesFireZones());
+        return new BuildEffects(new EffectiveModifiers(bundle), List.of(), mergesFireZones, unknown);
     }
 
     /**
      * 收集本次选择的常驻贡献（按 modernizations → skills → signals；key 已由 {@link Build} 排序去重）。
      * talents 不折；找不到的 key 忽略；skills 跳过 lastChanceReloadCoefficient* 动态名。
      */
-    private static List<ModifierValue> contributions(Build build, OptionExtractor.Result options) {
+    private static List<ModifierValue> contributions(Build build, OptionExtractor.Result options,
+                                                     ModifierCatalog catalog) {
         List<ModifierValue> out = new ArrayList<>();
         if (options == null) return out;
 
@@ -99,7 +109,11 @@ public record BuildEffects(EffectiveModifiers effective, List<String> activeCond
         }
         for (String key : build.skills()) {
             EquipmentTable.Skill s = lookup(options.skillByKey(), key);
-            if (s != null) addSkillModifiers(out, s.modifiers());
+            if (s == null) continue;
+            addSkillModifiers(out, s.modifiers());
+            OptionExtractor.SkillTraits traits = lookup(options.skillTraitsByKey(), key);
+            spreadReloadFactor(out, s.modifiers(),
+                    traits == null ? Set.of() : traits.reloadExcludedConsumables(), catalog);
         }
         for (String key : build.signals()) {
             SignalsTable.Signal s = lookup(options.signalByKey(), key);
@@ -125,6 +139,27 @@ public record BuildEffects(EffectiveModifiers effective, List<String> activeCond
         for (ModifierValue mv : modifiers) {
             if (mv == null || isDynamicSkillModifier(mv.name())) continue;
             out.add(mv);
+        }
+    }
+
+    /**
+     * 把 {@code reloadFactor} 摊成各消耗品的装填系数（{@code CommonConsumables/ConsumableUtils.py:11-24}；
+     * modifiers.rs {@code reload_factor_targets}）：{@code otherConsumablesReloadTime} 加上每个
+     * {@code <type>ReloadCoeff}，跳过 {@code excluded} 里的类型和 catalog 没有的名字。
+     */
+    static void spreadReloadFactor(List<ModifierValue> out, List<ModifierValue> modifiers,
+                                   Set<String> excluded, ModifierCatalog catalog) {
+        if (modifiers == null) return;
+        for (ModifierValue mv : modifiers) {
+            if (mv == null || !RELOAD_FACTOR.equals(mv.name())) continue;
+            List<String> targets = new ArrayList<>();
+            targets.add("otherConsumablesReloadTime");
+            for (String type : ConsumablesBuilder.CONSUMABLES_WITH_RELOAD_COEFFICIENTS) {
+                if (!excluded.contains(type)) targets.add(type + "ReloadCoeff");
+            }
+            for (String name : targets) {
+                if (catalog.known(name)) out.add(new ModifierValue(name, mv.value(), mv.speciesValues()));
+            }
         }
     }
 

@@ -232,7 +232,8 @@ public final class ConsumablesBuilder {
 
     // ── P5：consumable modifier 系数（consumables.rs:80-156, 243-388）────────────
 
-    private static final List<String> CONSUMABLES_WITH_RELOAD_COEFFICIENTS = List.of(
+    /** 有 {@code <type>ReloadCoeff} 的消耗品类型；技能的 {@code reloadFactor} 也按这张表摊开。 */
+    public static final List<String> CONSUMABLES_WITH_RELOAD_COEFFICIENTS = List.of(
             "artilleryBoosters", "torpedoReloader", "crashCrew", "airDefenseDisp", "scout", "fighter", "sonar",
             "rls", "smokeGenerator", "speedBoosters", "regenCrew", "healForsage", "regenerateHealth",
             "planeSmokeGenerator", "hydrophone", "submarineLocator", "activeManeuvering");

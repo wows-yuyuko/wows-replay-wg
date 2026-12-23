@@ -60,7 +60,7 @@ public final class ViewBuilder {
                 TtxStat stat = TtxStat.valueOf(row.stat());
                 Spec spec = specOf(stat);
                 if (spec == null) continue; // 防御性兜底（51 个 TtxStat 全覆盖）
-                Object value = convertValue(row.value(), spec.format());
+                Object value = convertValue(stat, row.value(), spec.format());
                 add(sections, spec, stat.name(), row.qualifier(), labelKey(stat.name()), value);
             }
         }
@@ -134,9 +134,10 @@ public final class ViewBuilder {
         };
     }
 
-    /** BOOL 格式的 value 用 Boolean；其余保持数值。 */
-    private static Object convertValue(Number value, String format) {
+    /** BOOL 格式的 value 用 Boolean；回血速度从比例换成百分数（0.005 → 0.5）；其余保持数值。 */
+    private static Object convertValue(TtxStat stat, Number value, String format) {
         if (ViewFormat.BOOL.wire().equals(format)) return value != null && value.intValue() != 0;
+        if (stat == TtxStat.ConsumableRegenerationHpSpeed && value != null) return value.doubleValue() * 100.0;
         return value;
     }
 
@@ -160,12 +161,12 @@ public final class ViewBuilder {
             case ArtilleryRange -> new Spec("artillery", "main", "km1", "km", true);
             case ArtilleryDispersion, ArtilleryDispersionVertical -> new Spec("artillery", "main", "m0", "m", false);
             case ArtilleryAmmoSwitchTime -> new Spec("artillery", "main", "sec2", "s", false);
-            case GunCaliber -> new Spec("artillery", "gun", "mm0", "mm", true);
+            case GunCaliber -> new Spec("artillery", "gun", "mm0", "mm", null);
             case GunNumBarrels, GunNumGuns -> new Spec("artillery", "gun", "int", null, true);
             case GunRotationSpeed -> new Spec("artillery", "gun", "dec1", "deg/s", true);
             case GunRotationTime -> new Spec("artillery", "gun", "sec2", "s", false);
             case ShellDamage -> new Spec("artillery", "shells", "int", "hp", true);
-            case ShellCaliber -> new Spec("artillery", "shells", "mm0", "mm", true);
+            case ShellCaliber -> new Spec("artillery", "shells", "mm0", "mm", null);
             case ShellSpeed -> new Spec("artillery", "shells", "dec0", "m/s", true);
             case ShellPenetration -> new Spec("artillery", "shells", "mm0", "mm", true);
             case ShellBurnChance, ShellFloodChance -> new Spec("artillery", "shells", "pct1", "%", true);
@@ -174,12 +175,12 @@ public final class ViewBuilder {
             case SecondaryRange -> new Spec("secondaries", "main", "km1", "km", true);
             case SecondaryReloadTime -> new Spec("secondaries", "mounts", "sec2", "s", false);
             case SecondaryDispersion, SecondaryDispersionVertical -> new Spec("secondaries", "mounts", "m0", "m", false);
-            case SecondaryGunCaliber -> new Spec("secondaries", "mounts", "mm0", "mm", true);
+            case SecondaryGunCaliber -> new Spec("secondaries", "mounts", "mm0", "mm", null);
             case SecondaryGunNumBarrels, SecondaryGunNumGuns -> new Spec("secondaries", "mounts", "int", null, true);
             case SecondaryGunRotationSpeed -> new Spec("secondaries", "mounts", "dec1", "deg/s", true);
             case SecondaryGunRotationTime -> new Spec("secondaries", "mounts", "sec2", "s", false);
             case SecondaryShellDamage -> new Spec("secondaries", "mounts", "int", "hp", true);
-            case SecondaryShellCaliber -> new Spec("secondaries", "mounts", "mm0", "mm", true);
+            case SecondaryShellCaliber -> new Spec("secondaries", "mounts", "mm0", "mm", null);
             case SecondaryShellSpeed -> new Spec("secondaries", "mounts", "dec0", "m/s", true);
             case SecondaryShellPenetration -> new Spec("secondaries", "mounts", "mm0", "mm", true);
             case SecondaryShellBurnChance, SecondaryShellFloodChance -> new Spec("secondaries", "mounts", "pct1", "%", true);
@@ -190,18 +191,25 @@ public final class ViewBuilder {
             case LauncherNumBarrels -> new Spec("torpedoes", "main", "int", null, true);
             case TorpedoDamage -> new Spec("torpedoes", "main", "int", "hp", true);
             case TorpedoSpeed -> new Spec("torpedoes", "main", "kn1", "kn", true);
-            case TorpedoRange, TorpedoVisibility, TorpedoDistanceOfMaxDamage -> new Spec("torpedoes", "main", "km1", "km", false);
+            case TorpedoRange -> new Spec("torpedoes", "main", "km1", "km", true);
+            case TorpedoVisibility -> new Spec("torpedoes", "main", "km1", "km", false);
+            case TorpedoDistanceOfMaxDamage -> new Spec("torpedoes", "main", "km1", "km", null);
             case TorpedoIsDamageIncreasing, TorpedoDisabledUnderwater -> new Spec("torpedoes", "main", "bool", null, null);
             case FireControlMaxDist -> new Spec("artillery", "main", "km1", "km", true);
             // consumables（P5 已产出 rows）
-            case ConsumableReloadTime, ConsumableWorkTime, ConsumablePreparationTime, ConsumableSmokeLifetime,
-                 ConsumableCallFightersTimeDelay, ConsumableCallFightersTimeFromHeaven ->
-                    new Spec("consumables", "main", "sec1", "s", null);
-            case ConsumableCharges -> new Spec("consumables", "main", "int", null, true);
-            case ConsumableMaxCapacity, ConsumableDetectionRadius, ConsumableSmokeRadius,
-                 ConsumableCallFightersRadius -> new Spec("consumables", "main", "m0", "m", null);
-            case ConsumableRegenerationHpSpeed, ConsumablePlaneRegenerationRate,
-                 ConsumableFightersCount -> new Spec("consumables", "main", "dec1", null, null);
+            case ConsumableReloadTime, ConsumablePreparationTime, ConsumableCallFightersTimeDelay,
+                 ConsumableCallFightersTimeFromHeaven -> new Spec("consumables", "main", "sec1", "s", false);
+            // maxCapacity 是计时型消耗品的总工作时间（秒）
+            case ConsumableWorkTime, ConsumableSmokeLifetime, ConsumableMaxCapacity ->
+                    new Spec("consumables", "main", "sec1", "s", true);
+            case ConsumableCharges, ConsumableFightersCount -> new Spec("consumables", "main", "int", null, true);
+            // detectionRadius 是米；烟雾和战斗机半径已换算成公里
+            case ConsumableDetectionRadius -> new Spec("consumables", "main", "m0", "m", true);
+            case ConsumableSmokeRadius, ConsumableCallFightersRadius ->
+                    new Spec("consumables", "main", "km2", "km", true);
+            // 每秒回复最大血量的比例，见 convertValue
+            case ConsumableRegenerationHpSpeed -> new Spec("consumables", "main", "dec2", "%/s", true);
+            case ConsumablePlaneRegenerationRate -> new Spec("consumables", "main", "ratio", "ratio", true);
             case SeaDetection, SeaDetectionOnFire, AirDetection, AirDetectionOnFire, DetectionInSmoke,
                  MainGunRangeDetection, SecondaryRangeDetection, PeriscopeDepthDetection ->
                     new Spec("visibility", "main", "km2", "km", false);

@@ -144,7 +144,7 @@ public final class ModifierBundle {
 - **按舰种**：GameParams 的 modifier 值有两种形状——「数值（全舰种同值）」或「dict：`AirCarrier/Auxiliary/Battleship/Cruiser/Destroyer/Submarine` 六列」。Java 的 `Ship.species()` 是字符串（如 `"Cruiser"`），直接按列名取值。
   - 六列全相等 → 归一成标量 `value`；否则 `speciesValues`（只写存在的列）。
   - 该舰种缺列 / 六类之外（活动舰种）→ **该条贡献对这条船跳过**，不拿 1.0/0.0 冒充（那会伪造加法结果）。
-- **`excludedConsumables`**：它在 modifier dict 里是**同级控制键**（不是 modifier），作用域是同一个 dict 的所有 modifier（例如 Survival Expert：`reloadFactor:0.925, excludedConsumables:["crashCrew","regenCrew"]`）。P3 的 `parseModifiers` 把它当同级控制键**跳过**（不保留、不进 modifier 名 / unknown / emit）；**只有 P5 的消耗品装填目标展开会消费**（§2.5；届时再扩契约 / 取回 exclusions）。
+- **`excludedConsumables`**：它在 modifier dict 里是**同级控制键**（不是 modifier），作用域是同一个 dict 的所有 modifier（例如 Survival Expert：`reloadFactor:0.925, excludedConsumables:["crashCrew","regenCrew"]`）。`parseModifiers` 把它当同级控制键**跳过**（不进 modifier 名 / unknown / emit）；排除名单放在内部表 `OptionExtractor.Result.skillTraitsByKey`，由 `BuildEffects.spreadReloadFactor` 使用（§2.5）。
 - **未知名字**：不抛异常、不中断编译；**不进入 bundle**（读取方自然回退到 1.0/0.0/null），同时收集进 `unknownModifiers`（去重、排序）。`api.CompileReport.unknownModifiers`（编译统计）与 `Manifest.Report.unknownModifiers` 都接；P6 calc 可用 07 §5.3 的 `ignored` 传回。**禁止静默丢弃**。
   - 编译期审计扫描**全部选项的 modifiers**（不只看某个玩家的选择），`BuildEffects` 再收集本次选择实际遇到的未知名。
   - 未知名字不写 `modifier-meta`；内置 catalog 的未用名字也不必全量下发（§3.2）。
@@ -168,7 +168,7 @@ P3 的 `BuildEffects` 只折「常驻」贡献。以下只做描述（`triggers`
 | `HealthScaledReload`（肾上腺素类 `lastChanceReloadCoefficient*`，按失血比例 `(1-lost*c).clamp(ε)`） | 默认满血；P5；名字本身在 `MODIFIER_SETTINGS` 里是加性，**不能直接当倍率乘** |
 | `InnateAdrenaline`（舰体 `innateSkills` 的 HP 断点插值） | 默认满血；P5 |
 | `Consumable`（`artilleryDistCoeff`、消耗品 modifiers、`reloadFactor` 展开） | P5；消耗品 P5 才进卡面 |
-| `reloadFactor` 的展开 | `reloadFactor` 是乘性同名直接折；它**不改主炮/鱼雷/副炮装填**——客户端把它展开成 `otherConsumablesReloadTime` 和 `<type>ReloadCoeff`（按 `excludedConsumables` 排除；`CommonConsumables/ConsumableUtils.py:11-24`）。P3 只折原值，**展开是 P5**；主炮/鱼雷/副炮装填分别读 `GMShotDelay` / `GTShotDelay` / `GSShotDelay`。 |
+| `reloadFactor` 的展开 | `reloadFactor` 是乘性同名直接折；它**不改主炮/鱼雷/副炮装填**——客户端把它展开成 `otherConsumablesReloadTime` 和 `<type>ReloadCoeff`（按 `excludedConsumables` 排除；`CommonConsumables/ConsumableUtils.py:11-24`）。✅ 展开在 `BuildEffects.spreadReloadFactor`（09 §10.18）；主炮/鱼雷/副炮装填分别读 `GMShotDelay` / `GTShotDelay` / `GSShotDelay`。 |
 
 > 这也是「为什么产物只给 `name+value` 而不是 `path+op`」的原因：一个 modifier 名作用到哪些公式由 Java 公式层决定（`reloadFactor` 的目标集合还会随版本 / 排除名单变），前端只显示，不算。**交互重算走 P6 的 `POST /public/wows/ship/calc`（D9 方案 B），前端不折叠 modifiers**。
 
@@ -325,7 +325,7 @@ return shiplevel contains tier || inShips
 | `ModifierOp` (enum) | `MUL / ADD / MIN / MAX`；`wire()` → `mul/add/min/max` |
 | `ModifierMeta` (record) | 一个名字的 `op`, `base`, `measure`, `digits`, `positive`, `titleKey`；`toEmit()` → `emit.ModifierMetaTable.Meta` |
 | `ModifierCatalog` | 不可变 `name → ModifierMeta`；`standard()` 由资源 `modifier-settings.json` + 缺口 / caps 清单构建（**565 名**）；`meta(name)` 可空；`toTable(names)` / `toTableAll()` → `emit.ModifierMetaTable` |
-| ~~`ModifierSpec`~~（未单列） | P3 直接用 `emit.ModifierValue` 作提取 / 折叠中间体（`OptionExtractor.parseModifiers` 的输出）；`excludedConsumables` 解析时当控制键跳过，不保留（P5 再扩） |
+| ~~`ModifierSpec`~~（未单列） | P3 直接用 `emit.ModifierValue` 作提取 / 折叠中间体（`OptionExtractor.parseModifiers` 的输出）；`excludedConsumables` 解析时当控制键跳过，另存 `SkillTraits` |
 | `OptionExtractor` | `extract(index[, catalog[, warnings]])` → `Result`（`equipment` / `signals` / `talents` / `commanders` + `unknownModifiers` + 4 张 key 查找表）；`parseModifiers(...)`；`isModApplicable(Ship, Modernization)`；不含 `view` |
 | `Build` (record) | `selection`, `modernizations`, `skills`, `signals`, `talents`, `allTriggersMet=false`, `healthPercent=100`；构造时去 null / 去重 / 按 key 排序；`Build.stock(ship)` |
 | `BuildEffects` (record) | `EffectiveModifiers effective`, `List<String> activeConditions`, `boolean mergesFireZones`, `Set<String> unknownModifiers`；`resolve(ship, build, index[, catalog])`；`bundle()` |
@@ -418,7 +418,7 @@ ModifierBundle bundle = ModifierBundle.of(coef, bonus, caps);   // 无贡献可�
   3. `unknownModifiers` 去重、排序、不进入 bundle。
   4. `Build.stock(ship)` ⇒ `identity()` 行为；空列表 / 空选择不改变 stock 数值。
   5. 缺列 species → 不参与；不得用 1.0 / 0.0 补。
-- **`EffectiveModifiers`**：P3 只 `record EffectiveModifiers(ModifierBundle bundle)`；`BuildEffects.effective()` 返回它。P5 的 `spotterRangeCoef` / reload 倍率 / `mergesFireZones` 作为预留，**P3 不落字段**（`mergesFireZones` 可先在 `BuildEffects` 里恒 false 占位）。
+- **`EffectiveModifiers`**：P3 只 `record EffectiveModifiers(ModifierBundle bundle)`；`BuildEffects.effective()` 返回它。P5 的 `spotterRangeCoef` / reload 倍率作为预留，不落字段。`BuildEffects.mergesFireZones` 在所选技能带 `fireResistanceEnabled: true`（防火专家）时为 true。
 
 ### 5.5 边界约定
 
@@ -458,10 +458,10 @@ P3 已新增 48 个测试（5 类）：`build/ModifierCatalogTest` 4、`build/Op
 | 1 | **`GMSigmaCount` 不在 `MODIFIER_SETTINGS`**，也不在缺口清单；Java 以 coef 读它 | ✅ P3 已显式补 `mul`（565 名之一）；带它的选项可正常折叠 |
 | 2 | `MODIFIER_SETTINGS` 缺 7 个 Java 已读名（5 靠缺口清单、1 cap、1 见上） | catalog = 表 + 缺口 / caps 常量；每条带出处；不要只查表 |
 | 3 | `base_value ∉ {0,1}` 的 5 条是展示型 | 不参与折叠分类；出现在选项中 → unknown，不猜 |
-| 4 | `reloadFactor` 语义易写错（旧稿曾以为改主炮 / 鱼雷装填） | 它只展开为消耗品 reload 目标（P5）；主炮 / 鱼雷 / 副炮读 `GMShotDelay` / `GTShotDelay` / `GSShotDelay`；P3 只折原值 |
+| 4 | `reloadFactor` 语义易写错（旧稿曾以为改主炮 / 鱼雷装填） | 它只展开为消耗品 reload 目标（✅ 09 §10.18）；主炮 / 鱼雷 / 副炮读 `GMShotDelay` / `GTShotDelay` / `GSShotDelay` |
 | 5 | `GMMaxDistCoeff` 不是真实名（旧稿曾用） | 真实名 `GMMaxDist`；`ContractSerializationTest` 里的仅测试字符串，可留 |
 | 6 | `AppliesTo` 缺 `groups`，而 `isModApplicable` 用 group；空列表不是全匹配 | ✅ P3 已加第 6 个字段 `groups`（05 + TS + Java 同步）；判定照 §4.6 |
-| 7 | `ModifierValue` 没有 `excludedConsumables` | P3 的 `parseModifiers` 把该控制键跳过（不进 modifier / unknown / emit）；P5 消耗品 reload 之前必须扩契约（或另放内部表） |
+| 7 | `ModifierValue` 没有 `excludedConsumables` | ✅ 不扩契约，另放内部表 `skillTraitsByKey`（`parseModifiers` 仍跳过该控制键） |
 | 8 | `Skill.tier` / `points` 语义未定（GameParams 的 `tier` 是技能点消耗，网格行是另一回事） | ✅ P3 已定：`Skill.tier=null`；`points` = tier 按舰种值（不同 → max）；`species` 取 tier map 六键。见 09 §8.2 |
 | 9 | 技能触发项与常驻项混写 | `equipment.skills[].modifiers` 只放顶层 `modifiers`；`LogicTrigger.*` 只进 `triggers`；`BuildEffects` 不折触发项 |
 | 10 | 缺列 / 活动舰种用 1.0 填会伪造加法结果 | 缺列 → 跳过（§2.3） |
@@ -473,7 +473,7 @@ P3 已新增 48 个测试（5 类）：`build/ModifierCatalogTest` 4、`build/Op
 ### 7.2 契约待定（P3 已落地：已定 / 仍待定）
 
 - ✅ `AppliesTo.groups`（§4.6）：已加第 6 个字段（05 §5.2、TS、Java）；`isModApplicable` 使用它。
-- ⬜ `ModifierValue.excludedConsumables`（§2.3）：仍未进 emit；P3 的 `parseModifiers` 跳过该控制键（09 §8.1），P5 消耗品 reload 展开前再扩契约。
+- ✅ `excludedConsumables`（§2.3）：不进 emit；内部走 `OptionExtractor.SkillTraits`，消耗品 reload 展开已使用（09 §10.18）。
 - ⬜ `modifier-meta.titleKey` 命名空间（`IDS_PARAMS_MODIFIER_<NAME>`）与是否下发（`measure` 词表已按 05 §5.5 对齐）；P3 `ModifierCatalog` 的 `titleKey` 统一为 null。
 - ✅ `Skill.tier` / `Skill.points`：`tier=null`；`points` = tier 按舰种值（不同 → max）；`Trigger.key` = `triggerType`（没有则 skill key）、`descKey` 按 §3.3；`Signal.flags` / `Modernization.cost` 未做（不扩契约，旧字段不输出）。
 - ✅ `CommandersTable.skillInstances` / `icon`：P3 置 null；`uniqueSkills` = 原始 48 条；`talents` = 33 个 token（09 §8.2）。

@@ -14,8 +14,8 @@ import java.util.List;
  * （如 Phoenix 的 {@code [A1_152_50, B1_152_50, C1_152_50]}），hull 选中的是它自己
  * {@code components["artillery"]} 里的那个；直接取升级列表第一个会拿错组件。</p>
  *
- * <p>注：卡面 {@code ShipStats} 走 Rust 的 ttx 映射（升级项名 → 升级列表第一个组件），
- * 所以这里只用于 derived 侧（aiming mounts / AA 组件 / 鱼雷 layout）。</p>
+ * <p>卡面（{@link ComponentsFactory#build(Ship, Selection)}）和 derived 侧（aiming mounts / AA 组件 /
+ * 鱼雷 layout）都走这里。Rust 的卡面仍取升级列表第一个组件，是上游的错，不照搬。</p>
  */
 public final class ComponentResolution {
 

@@ -3,6 +3,11 @@ package com.shinoaki.wowsreplay.shipdata.derived;
 import com.shinoaki.wowsreplay.core.JsonMapper;
 import com.shinoaki.wowsreplay.shipdata.api.CompileOptions;
 import com.shinoaki.wowsreplay.shipdata.api.ShipDataCompiler;
+import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsFile;
+import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
+import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsRoot;
+import com.shinoaki.wowsreplay.shipdata.pickle.GameParamsPickleReader;
+import com.shinoaki.wowsreplay.shipdata.ttx.UpstreamFirstComponent;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
@@ -17,6 +22,8 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.zip.GZIPInputStream;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -43,6 +50,9 @@ class P5DerivedGoldenTest {
     static Path tmp;
     static Path out;
     static JsonNode golden;
+    /** golden 里鱼雷 / 主炮取错组件的船（ship index），见 {@link UpstreamFirstComponent}。 */
+    static Set<String> wrongTorpedoes;
+    static Set<String> wrongGuns;
 
     @BeforeAll
     static void compileOnce() throws Exception {
@@ -51,6 +61,10 @@ class P5DerivedGoldenTest {
         tmp = Files.createTempDirectory("shipdata-p5-golden-");
         out = tmp.resolve("out");
         ShipDataCompiler.compile(new CompileOptions(SAMPLE, out));
+        var params = GameParamsIndex.build(GameParamsRoot.baseDict(
+                GameParamsPickleReader.read(GameParamsFile.read(SAMPLE).pickle()).value()), new ArrayList<>());
+        wrongTorpedoes = shipIndexes(params, "torpedoes");
+        wrongGuns = shipIndexes(params, "artillery");
     }
 
     @AfterAll
@@ -98,6 +112,11 @@ class P5DerivedGoldenTest {
                 if (exp.put(k, r.get(2).asDouble()) != null) failures.add(index + ": golden duplicate key " + k);
             }
             rows += got.size();
+            if (wrongTorpedoes.contains(index)) dropRows("Torpedo", exp, got);
+            if (wrongGuns.contains(index)) {
+                dropRows("MainBattery", exp, got);
+                dropRows("FiresPerMinute", exp, got);
+            }
             for (String k : exp.keySet()) if (!got.containsKey(k)) failures.add(index + ": 缺行 " + k);
             for (String k : got.keySet()) if (!exp.containsKey(k)) failures.add(index + ": 多行 " + k);
             for (String k : exp.keySet()) {
@@ -166,6 +185,16 @@ class P5DerivedGoldenTest {
         assertEquals(1131, matched, "matched prioritySector ships");
         assertTrue(failures.isEmpty(), () -> "prioritySector 与 Rust golden 不一致 (" + failures.size() + " 处):\n"
                 + String.join("\n", failures.subList(0, Math.min(20, failures.size()))));
+    }
+
+    private static Set<String> shipIndexes(GameParamsIndex params, String weapon) {
+        return UpstreamFirstComponent.wrongShips(params, weapon).stream()
+                .map(name -> params.byName(name).index()).collect(Collectors.toSet());
+    }
+
+    private static void dropRows(String statPrefix, Map<String, Double> exp, Map<String, Double> got) {
+        exp.keySet().removeIf(k -> k.startsWith(statPrefix));
+        got.keySet().removeIf(k -> k.startsWith(statPrefix));
     }
 
     static java.util.List<Path> shipFiles() throws IOException {

@@ -7,7 +7,11 @@ import com.shinoaki.wowsreplay.shipdata.model.Param;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
+import com.shinoaki.wowsreplay.shipdata.ttx.Constants;
+import com.shinoaki.wowsreplay.shipdata.ttx.ModifierBundle;
 import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
+import com.shinoaki.wowsreplay.shipdata.ttx.factories.WeaponTables;
+import com.shinoaki.wowsreplay.shipdata.ttx.factories.WeaponTables.BurnSpecies;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -23,8 +27,8 @@ import java.util.Map;
  * {@code _TorpedoBomber}/{@code _SkipBomber}）→ 组件 {@code planes} 列表；stock 模块优先、按
  * upgrade 名排序。air strike：hull 的 {@code airSupport} 组件 {@code ammoList}。</p>
  *
- * <p>起火概率：stock 时为 {@code clamp(ordnance.burnProb, 0, 1)}（identity 下 calculate_burn_chance
- * 的所有系数=1、bonus=0）；{@code burnProb <= 0} 的弹药不出源。</p>
+ * <p>起火概率：{@link WeaponTables#calculateBurnChance}（按弹药 species 加火箭弹 / 炸弹的技能加成）
+ * 再 clamp 到 0..1；结果 {@code <= 0} 的弹药不出源。</p>
  */
 public final class AircraftFires {
 
@@ -41,7 +45,8 @@ public final class AircraftFires {
     }
 
     /** 所有可起火源：squadron（stock 优先/按 upgrade 名）后接该 hull 的 air strike。 */
-    public static List<Source> sources(Ship ship, Selection selection, GameParamsIndex index) {
+    public static List<Source> sources(Ship ship, Selection selection, GameParamsIndex index,
+                                       ModifierBundle modifiers) {
         if (index == null) return List.of();
         var out = new ArrayList<Source>();
 
@@ -50,7 +55,7 @@ public final class AircraftFires {
         var seenQualifiers = new HashSet<String>();
         for (UpgradeEntry up : upgrades) {
             for (String plane : up.planes()) {
-                Source s = aircraft(ship, index, plane, false, null);
+                Source s = aircraft(ship, index, plane, false, null, modifiers);
                 if (s == null) continue;
                 if (!seenQualifiers.add(s.qualifier())) continue;
                 if (!up.stock()) {
@@ -65,7 +70,7 @@ public final class AircraftFires {
         AirStrike strike = airStrike(ship, selection);
         if (strike != null && strike.reloadTime() != null && strike.reloadTime() > 0) {
             for (String plane : strike.planes()) {
-                Source s = aircraft(ship, index, plane, true, strike.reloadTime());
+                Source s = aircraft(ship, index, plane, true, strike.reloadTime(), modifiers);
                 if (s != null) out.add(s);
             }
         }
@@ -148,7 +153,7 @@ public final class AircraftFires {
      * @param airStrikeReload null = squadron；否则为 air strike 的 reloadTime（秒）
      */
     static Source aircraft(Ship ship, GameParamsIndex index, String plane, boolean airStrike,
-                           Double airStrikeReload) {
+                           Double airStrikeReload, ModifierBundle modifiers) {
         Param p = index.byName(plane);
         if (p == null) return null;
         Map<String, Object> f = Fields.asMap(p.fields());
@@ -160,7 +165,11 @@ public final class AircraftFires {
         Map<String, Object> of = Fields.asMap(ordnance.fields());
         Double burnProb = of == null ? null : num(of.get("burnProb"));
         if (burnProb == null) return null;
-        double chance = Math.max(0.0, Math.min(1.0, burnProb));
+        BurnSpecies species = burnSpecies(ordnance.species());
+        boolean isSmall = WeaponTables.isSmallProjectile(species, num(of.get("bulletDiametr")),
+                Constants.SMALL_PROJECTILE_MAX_DIAMETER_M);
+        double chance = Math.clamp(
+                WeaponTables.calculateBurnChance(species, ship.tier(), burnProb, modifiers, isSmall), 0.0, 1.0);
         if (chance <= 0.0) return null;
 
         Integer squadronSize = count(f.get("numPlanesInSquadron"));
@@ -201,6 +210,16 @@ public final class AircraftFires {
         }
 
         return new Source(plane, false, airStrike, ppm, chance, ppm * chance);
+    }
+
+    /** 弹药 species → calculateBurnChance 的分支（weapon_tables.rs {@code BurnSpecies::from_species}）。 */
+    private static BurnSpecies burnSpecies(String species) {
+        return switch (species) {
+            case "Artillery" -> BurnSpecies.Artillery;
+            case "Rocket" -> BurnSpecies.Rocket;
+            case "Bomb", "SkipBomb" -> BurnSpecies.PlaneBomb;
+            case null, default -> BurnSpecies.Other;
+        };
     }
 
     private static Integer count(Object v) {
