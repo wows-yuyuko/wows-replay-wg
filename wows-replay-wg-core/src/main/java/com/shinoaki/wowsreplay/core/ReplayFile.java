@@ -42,6 +42,12 @@ public final class ReplayFile {
     /** File magic number (always 0x12345678). Not checked strictly. */
     private static final int MAGIC = 0x12345678;
 
+    /**
+     * 解压后封包流的大小上限。文件头里的 decompressed_size 由上传者控制，不能直接拿来申请内存。
+     * 实测 24 份真实回放最大 9.8MB（约为压缩数据的 3.4 倍），32MB 留有三倍余量。
+     */
+    static final int MAX_PACKET_DATA_BYTES = 32 * 1024 * 1024;
+
     private final ReplayMeta meta;
     private final String rawMeta;
     private final byte[] packetData;
@@ -300,20 +306,24 @@ public final class ReplayFile {
     /**
      * zlib decompress using the JDK built-in {@link Inflater}.
      *
-     * <p>{@code expectedSize} is used only to size the initial output buffer;
-     * the buffer grows automatically when the decompressed data is larger.
+     * <p>{@code expectedSize} is only a hint for the initial output buffer and is never trusted:
+     * the hint is capped relative to the actual compressed length, the buffer grows with the data
+     * really produced, and output beyond {@link #MAX_PACKET_DATA_BYTES} is rejected.
      * 与 jlibdeflate 实测逐字节一致（同一 zlib 流，含头 + Adler-32，见
      * docs/graalvm-shared-library-so.md §3.1.1）。</p>
      */
     static byte[] inflateZlib(byte[] compressed, int expectedSize) throws DataFormatException {
         // zlib 流（含头 + Adler-32）
         try (Inflater inflater = new Inflater(false)) {
-            byte[] output = new byte[Math.max(expectedSize, compressed.length * 4)];
+            // 多留 1 字节：恰好等于上限的数据仍能走到 finished()，超出的则一定会写进这一格
+            int maxBuffer = MAX_PACKET_DATA_BYTES + 1;
+            long hint = Math.max(compressed.length * 4L, Math.min(expectedSize, compressed.length * 8L));
+            byte[] output = new byte[(int) Math.clamp(hint, 64, maxBuffer)];
             int written = 0;
             inflater.setInput(compressed);
             while (!inflater.finished()) {
                 if (written == output.length) {
-                    output = Arrays.copyOf(output, output.length * 2);
+                    output = Arrays.copyOf(output, (int) Math.min(output.length * 2L, maxBuffer));
                 }
                 int n = inflater.inflate(output, written, output.length - written);
                 if (n == 0 && !inflater.finished()) {
@@ -322,6 +332,9 @@ public final class ReplayFile {
                     // 输出缓冲满：扩容后继续
                 }
                 written += n;
+                if (written > MAX_PACKET_DATA_BYTES) {
+                    throw new DataFormatException("解压后数据超过上限 " + MAX_PACKET_DATA_BYTES + " 字节");
+                }
             }
             return Arrays.copyOf(output, written);
         }
