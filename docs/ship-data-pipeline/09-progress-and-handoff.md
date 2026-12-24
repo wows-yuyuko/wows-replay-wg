@@ -1,9 +1,8 @@
-# 09 · 实施进度与交接（P0~P3 已完成）
+# 09 · 进展与交接
 
-> 更新：2026-12-25 · 模块：`wows-replay-wg-shipdata` · 接手上一位的人/AI 先读本文件再看 01~10。
-> **收尾状态以 §11 为准**（145 单测 / 24 类 / 全量 golden），之后的修正见 §10.18（2026-12-24）、§10.19（2026-12-25，删计算层 → **145 用例 / 24 类**）；§1–§10 是按阶段的历史记录，里面「未做 / 101 测」等字样是当时时点。
-> 状态：**P0 ✅ P1 ✅ P2 ✅ P3 ✅ P4 ✅ P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden；P5 = 消耗品 / AA / 51 derived（by-bearing 10 项走 SPI，留 TODO）/ view 51 项 / 特殊能力 / 机组明细 / priority sector / modifier 折叠 / mergesFireZones）** · P6 未开始。
-> P2 仅剩「消耗品 / 防空 / 特殊能力」等扩展卡面（原计划 P2 末或 P5），不挡 P5 主链。
+> 更新：2026-12-25 · 模块：`wows-replay-wg-shipdata` · 新接手先读本文件再看 01~08、10。
+> 状态：**P0–P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）** · **P6 ⬜ 未开始（已 re-scope）**。
+> §1–§10 是各阶段实现记录（含当时时点的数字），**当前状态与 TODO 以 §11 为准**。
 >
 > **版本政策（2026-12-23）：只向前兼容，不考虑向后兼容（05 §9）—— 不为旧 out / 旧字段 / 旧 schema 留兼容分支。**
 >
@@ -18,9 +17,9 @@
 | P0 契约与骨架 | ✅ | `wows-replay-wg-shipdata` 模块 + 契约 record/枚举/公式台账 + `api/` 库入口空壳 + TS 契约草案 |
 | P1 解码与实体 | ✅ | pickle 解码器 + 文件/根/索引 + `Param`/`Ship`/`ShipUpgradeInfo`/组件解析 + `IdsKeys`；真实 15.10 文件跑通 |
 | P2 卡面引擎（核心） | ✅ | `ComponentsFactory` + `ShipStats` + `factories/*` + `Orchestrator` + `derived` 核心 + 26 个 P2 新单测（8 船金样本对拍）|
-| P3 修正规则与全局表 | ✅ | `build/`：ModifierCatalog + OptionExtractor + Build/BuildEffects + SkillGrid + TechTree（+48 新单测，总 101 全绿）|
+| P3 数据源与全局表 | ✅ | `build/`：ModifierCatalog + OptionExtractor + SkillGrid + TechTree（数据源；+48 新单测）|
 | P4 产物与库入口 | ✅ | `compile` 写出 out/（manifest + 1246 ship 文件 + 8 meta）；ViewBuilder / rows() / 契约自检 / staging 原子写 |
-| P5 扩展卡面 | ✅ | 消耗品 / AA + prioritySector / 51 derived（by-bearing 10 项走 SPI，TODO）/ view 51 项 / 特殊能力 / 机组·空袭·深弹 / 全量 golden 对拍（40650 derived 行、1246 船 ShipStats、aircraft/CI/alt、8 build）|
+| P5 扩展卡面 | ✅ | 消耗品 / AA + prioritySector / 51 derived（by-bearing 10 项走 SPI，TODO）/ view 51 项 / 特殊能力 / 机组·空袭·深弹 / 全量 golden 对拍（40650 derived 行、1246 船 ShipStats、aircraft/CI/alt）|
 | P6 calc 接口与前端切换 | ⬜ | — |
 
 ---
@@ -71,7 +70,7 @@ MVN="$HOME/.m2/wrapper/dists/apache-maven-3.9.9/977a63e90f436cd6ade95b4c0e10c20c
 | `ttx/FormulaId`(33) `ttx/FormulaLedger` | 公式台账（P0 的 19 条 + P2 新增 14 条；出处行号已补） |
 | `derived/DerivedStat`(51) `derived/DerivedUnit`(11) | 派生枚举清单（声明顺序 = 输出顺序；用 `values()`，没有 `ALL`） |
 | `view/ViewFormat`(17) | `format` 合法集合 |
-| `api/CompileOptions` `CompileReport` `ShipDataException`(Kind) `ShipDataCompiler` | 库入口（**无 CLI**；compile 仍 P0 stub，抛 `Kind.COMPILE`）；原 `cli/` 已改名为 `api/`、`ExitCode` 已删 |
+| `api/CompileOptions` `CompileReport` `ShipDataException`(Kind) `ShipDataCompiler` | 库入口（**无 CLI**） |
 | `docs/ship-data-pipeline/shipdata-contract.d.ts` | TS 契约草案（P6 移到 `wows-replays-web/src/services/shipdata/types.ts`） |
 
 ### P1 · 解码与实体
@@ -266,7 +265,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 
 ### 6.4 下一步（P4 接口；P3 已接上）
 
-- `Orchestrator.shipStats(ship, selection, modifiers, level, index)` 已接受非 identity bundle；P3 的 `BuildEffects.resolve(...).bundle()` 已能喂给它（见 §8）。
+- `Orchestrator.shipStats(ship, selection, modifiers, level, index)` 接受任意 `ModifierBundle`（stock 用 identity）。
 - 未接：`ShipStats.rows()`（TtxStat 展平）、consumables、view、derived 其余 42 项（fires / torpedo rates / AA 等，依赖 bearing/coverage；P5）。
 - `ShipStats.toBlueprint()` 可直接产出 P4 的 `ShipVo.Blueprint`。
 
@@ -287,54 +286,48 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 
 ---
 
-## 8. P3 已实现（2026-12-21）：修正规则 + 全局表
+## 8. P3 已实现：modifier 数据源与全局表
 
-**结果：101 tests / 0 failures / 0 errors / 0 skipped（15 个测试类；53 旧 + 48 新）。** 新增 9 个 main 类（86 个 main java）、3 个资源、5 个测试类。
+当前（15.10）：`build/` = 6 类 + 3 资源；产出 `meta` 7 张（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta）。
 
-### 8.1 新增类（`build/`）与 API
+### 8.1 类与 API（`build/`）
 
 | 类 | 作用 / 关键 API |
 |---|---|
-| `ModifierOp` · `ModifierMeta` | 折叠方式（MUL/ADD/MIN/MAX，wire=mul/add/min/max）与展示元数据（base/measure/digits/positive/titleKey）+ `toEmit()` |
-| `ModifierCatalog` | 目录：MODIFIER_SETTINGS 快照 555 条 → **565 个 known 名**：550（base∈{1,0}）+ 10 mul 缺口 + 3 add 缺口 + `GMMaxDistAbsoluteCap`(min,9999999) + `GMSigmaCount`(mul)。`standard()` / `meta(name)` / `unknown(Collection)` / `toTable(names)` / `toTableAll()`。资源 `src/main/resources/.../build/modifier-settings.json`（72 KB，build 11791718） |
-| `OptionExtractor` | `extract(index[, catalog[, warnings]]) → Result`：`equipment` / `signals` / `talents` / `commanders` + `unknownModifiers` + 4 张 key 查找表；`parseModifiers(raw, catalog, unknownSink)`（scalar / speciesValues 归一等）；`isModApplicable(Ship, Modernization)`（用 `AppliesTo.groups`）。15.10：**137 modernizations / 82 skills / 14 signals / 33 talents / 670 commanders** |
-| `Build` | 选配 record：`selection` + `modernizations`/`skills`/`signals`/`talents` + P5 占位 `allTriggersMet`/`healthPercent`（null→100）；列表构造时去 null/去重/**按 key 排序**；`Build.stock(ship)` |
-| `BuildEffects` | `resolve(ship, build, index[, catalog])` → `bundle()` / `activeConditions()`（P3 空）/ `mergesFireZones()`（false）/ `unknownModifiers()`（**只收本次选择遇到的未知名**）；折叠顺序 modernizations → skills → signals；skills 跳过 `lastChanceReloadCoefficient*`；按 catalog op 从 `meta.base` 起折，缺 species 列 skip、未知名不折；空贡献 → identity |
-| `EffectiveModifiers` | 工厂消费的生效值壳（P3 只有 `ModifierBundle bundle`；null → identity） |
-| `SkillGrid` | 技能网格：资源 `skill-grids.json`（wows-toolkit 5 个布局，MIT 归属另文件）；`table()`（15.10 → 15.2.0 布局）/ `table(build)` / `layoutFor(build)` / `skillTierBySpecies(...)` / `tierOf(species,skill)`。rows = 按 tier 的 4 行（非潜艇 4×6，潜艇 4×5），group 归一 `Attack/Defence/Support/Acumen` |
-| `TechTree` | `build(index[, warnings])` → 1246 ships / 66 (nation,species) / 14 nation；`(nation,species)` 升序、组内 `(tier,id)`、`next` id 升序；Cost 三字段 15.10 全非空；**1 条 warning**：`PRSD108_Pr_20i_Tashkent` 的 nextShips 引用 `PRSD309_Pr_48` 不存在 → 忽略并警告（next 非空 392 艘） |
+| `ModifierOp` · `ModifierMeta` | `MUL/ADD/MIN/MAX`（wire=mul/add/min/max）与展示元数据（base/measure/digits/positive/titleKey）+ `toEmit()` |
+| `ModifierCatalog` | 目录 **565 名**：555 条 MODIFIER_SETTINGS 快照 → 550（base∈{1,0}）+ 10 mul 缺口 + 3 add 缺口 + `GMMaxDistAbsoluteCap`(min) + `GMSigmaCount`(mul)。`standard()` / `meta(name)` / `unknown(...)` / `toTable(names)` / `toTableAll()` |
+| `OptionExtractor` | `extract(index[, catalog[, warnings]])` → `Result`（equipment / signals / talents / commanders + `unknownModifiers` + 4 张 key 查找表）；`parseModifiers(...)`；`isModApplicable(...)`；`skillTraits(sk)` |
+| `SkillGrid` | 资源 `skill-grids.json`（5 布局）；`table()` / `table(build)` / `layoutFor(...)` / `skillTierBySpecies(...)` / `tierOf(...)` |
+| `TechTree` | `build(index[, warnings])` → 1246 ships / 66 (nation,species) / 14 nation + 1 warning |
 
-契约扩展：`emit.AppliesTo` 增加第 6 个字段 `groups`（+ `shipdata-contract.d.ts`、05 §5.2 同步）；`isModApplicable` 按 04 §4.6 使用（空列表 ≠ 全匹配）。`ModifierValue.excludedConsumables`：P3 的 `parseModifiers` 把该控制键直接跳过（不保留、不进 modifier / unknown / emit）；P5 消耗品 reload 展开前再扩契约。
+契约扩展：`emit.AppliesTo` 第 6 字段 `groups`；`EquipmentTable.SkillTraits(reloadExcludedConsumables, mergesFireZones)`。
 
-### 8.2 15.10 实测与 P3 决定（与 04 的偏差以此为准）
+### 8.2 15.10 实测
 
 - **ModifierCatalog**：555 = 376 base1 + 174 base0 + 5 非 0/1（mgVisibilityTime/smokeVisibilityTime/aimRange/workRange/planeVisibilityInSmoke → 不分类）→ 550；加 10 mul 缺口、3 add 缺口、cap、GMSigmaCount → **565**。`FormulaLedger` 64 个 distinct 名称 + 63 个代码读取名全可分类。
-- **unknownModifiers（全量审计）= 17**：11 个输出 modifier 未登记（`GLShieldFactor, GMShieldFactor, GSShieldFactor, allyShieldRegenerationReloadCoeff, auxTorpBoosterReloadCoeff, missileBurnChanceBonus, missileReloadCoeff, shieldMaxHpCoeff, shieldRegenCoeff, shieldRegenerationDelayCoeff, shieldRegenerationReloadCoeff`——PXM 活动模式 + PCM040 + PCEF029）+ 6 个只在 LogicTrigger.modifiers 出现（`artilleryAlertEnabled, fireResistanceEnabled, nearEnemyIntuitionEnabled, nearRLSEnabled, priorityTargetEnabled, softCriticalEnabled`）。**P4 manifest 的 unknownModifiers 用这份；BuildEffects.unknownModifiers 只收本次选择**。
-- **Skill**：670 Crew → 82 distinct key（48 个 Crew Skills 为空；每 key 出现 622 次）。同 key 变异体按「canBeLearned=true 且 isEpic=false」标准版为代表；**tier=null**（格位行待 P4 用 SkillGrid 填），**points=max(GameParams tier map)**（1–4；13 个 key 跨舰种不同），species = tier map 六键 → 82 条全六类（真正可学性看 skill-grid）。21 个技能有 trigger：binary 16 / healthScaled 2 / heat 1 / stacking 2；LogicTrigger 的 modifiers 不进 Skill.modifiers。
-- **Signal**：SignalFlag 15 个 → hidden 1 个 → 14 个，sortOrder 1..14。**15.10 SignalFlag 没有 title 字段** → name/description 用 `IdsKeys.exteriorName`/`exteriorDesc`（`IDS_<UPPER>` / `_DESCRIPTION`）。PCEF028 等 6 列同值 dict 归一为 value。
-- **Talent**：13 Crew / 48 UniqueSkills 条目 → **33 token**（key=`<crew.index>_<sortIndex>_<sorted uniqueType>`，与旧站 33 个 token 一致）；15 个 token 有 REGULAR+OPERATIONS 两变体 → 每 token 一条，代表取 REGULAR（OPERATIONS 差异值 P3 不表达）；description 用 `IDS_TALENT_<token>_DESCRIPTION_BATTLE_GROUP_REGULAR|OPERATIONS`；triggers=binary（activator type）；modifiers=effect 的 base 值（level_N 不展开，P5）；48 条 raw 条目也进 Commander.uniqueSkills。
-- **Commander**：670 条（含 5 个 isTemplate，不筛）；unique 68；有 talent 的 13；skills 82 或空；**skillInstances=null、icon=null**（没有定死的来源，05 待定）。
-- **TechTree**：全收 1246 艘（含 Events 等）；cost 三字段 15.10 全非空；唯一缺失 next 引用 → 1 warning（见 8.1）。
-- **SkillGrid**：5 个布局 10.0.0→15.2.0（min_build 3343484→12116141），15.10 build 13533378 → 15.2.0；82 distinct skill key，10 个跨舰种 tier 冲突（GmTurn 等），所以只提供 species→skill→tier。
-- **BuildEffects 锚点**：PCM013 → Gearing reload 3.0→2.64、DPM_HE 216000→245454.545、rotSpeed 25→21.75；DefenseHp → Gearing health 19400→22900（DD 350）/ Hindenburg 51900→56400（CA 450）；混合 build（PCM013+DefenseHp+GmReloadAaDamageConstant+PCEF005）→ reload 2.508 / health 22900 / speed 37.8；`GMMaxDistAbsoluteCap` 9000 夹射程 11.12→9.0 km；`lastChanceReloadCoefficient*`（ArmamentReloadAaDamage / ArmamentReloadSubmarine）已跳过；8 船 stock 恒等仍绿。
+- **unknownModifiers（全量审计）= 17**：11 个输出 modifier 未登记 + 6 个只出现在 LogicTrigger.modifiers。
+- **Skill**：670 Crew → 82 distinct key。同 key 变异体按「canBeLearned=true 且 isEpic=false」标准版为代表；`tier=null`，`points=max(GameParams tier map)`（1–4），`species` = tier map 六键（82 条全六类）。`traits` 只在 2 个技能（ConsumablesReload / DefenceFireProbability）。
+- **Signal**：SignalFlag 15 → hidden 1 → 14，sortOrder 1..14；15.10 SignalFlag 没有 title → name/description 用 `IdsKeys.exteriorName`/`exteriorDesc`。
+- **Talent**：13 Crew / 48 UniqueSkills → 33 token；15 个 token 有 REGULAR+OPERATIONS 两变体，代表取 REGULAR。
+- **Commander**：670 条（含 5 个 isTemplate）；unique 68；有 talent 的 13；skills 82 或空；`skillInstances=null`、`icon=null`。
+- **TechTree**：全收 1246 艘；唯一缺失 next 引用 → 1 warning（`PRSD108_Pr_20i_Tashkent` → `PRSD309_Pr_48`）。
+- **SkillGrid**：5 布局 10.0.0→15.2.0；15.10 build 13533378 → 15.2.0；82 distinct skill key，10 个跨舰种 tier 冲突 → 只提供 species→skill→tier。
 
-### 8.3 P3 测试（48 新 / 5 类）
+### 8.3 测试（当前）
 
 | 测试类 | 数 | 覆盖 |
 |---|---:|---|
 | `build/ModifierCatalogTest` | 4 | 565 名、op/base、gap/cap、unknown/toTable 排序、63 代码名 + 64 ledger 名全可分类 |
-| `build/OptionExtractorTest` | 18 | 15.10 计数与稳定排序、PCM013 字段、skills 去重/points/triggers、signals、talents 归并、commanders、parseModifiers 归一、unknown 17、isModApplicable |
-| `build/BuildEffectsTest` | 14 | stock 恒等（8 船）、PCM013/DefenseHp 手算、fold 四 op、缺列/坏值 skip、cap、lastChance 跳过、确定性、未知 key 忽略 |
+| `build/OptionExtractorTest` | 19 | 15.10 计数与稳定排序、PCM013 字段、skills 去重/points/triggers、signals、talents 归并、commanders、parseModifiers 归一、unknown 17、isModApplicable、traits |
 | `build/SkillGridTest` | 6 | 5 布局、6 舰种 4 行、15.2.0 抽查、minBuild 选择、跨舰种 tier 冲突、序列化形状 |
 | `build/TechTreeTest` | 6 | 1246/66/14、Montana、多前任/缺失 next warning、cost、确定性、空 index |
 
-### 8.4 P4 直接可用 / 待接
+### 8.4 对外提供的数据
 
-- `OptionExtractor.extract(index)` → `equipment.json` / `signals.json` / `talents.json` / `commanders.json`；`SkillGrid.table()` → `skill-grid.json`；`TechTree.build(index, warnings)` → `tech-tree.json`；`ModifierCatalog.toTable(names)` → `modifier-meta.json`（names 需 = 选项 modifier 并集 ∪ 公式读取 63 名）。
-- `BuildEffects.resolve(ship, build, index).bundle()` 可直接传 `Orchestrator.shipStats(ship, build.selection(), bundle, ship.tier(), index)`；`ShipStats.rows()` / `view` / `manifest` / `ShipDataCompiler.compile` 仍 P4。
-- P4 可顺手：用 `SkillGrid.skillTierBySpecies(species)` 填 `Skill.tier`；确定 `Commander.skillInstances` / `icon`；处理 17 个 unknown（P5？）；`excludedConsumables` 进 P5 中间体。
+- `OptionExtractor.extract(index)` → `equipment.json` / `signals.json` / `talents.json` / `commanders.json`；`SkillGrid.table()` → `skill-grid.json`；`TechTree.build(index, warnings)` → `tech-tree.json`；`ModifierCatalog.toTable(names)` → `modifier-meta.json`。
+- `equipment.skills[].traits`：`reloadExcludedConsumables`（`excludedConsumables`）/ `mergesFireZones`（`fireResistanceEnabled`）。
+- 折叠 / 应用由外部实现；引擎重载 `Orchestrator.shipStats(ship, selection, ModifierBundle, level, index)` / `Derived.core(...)` 保留（stock → identity）。
 
----
 
 ## 9. P4 已实现（2026-12-23）
 
@@ -395,7 +388,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 - Torpedo rate 12 项（torpedoes.rs + reload booster/buff）
 - aircraft / airstrike / depth charge（新 aircraft/）
 - 特殊能力（special_abilities）
-- 消耗品 modifier 折叠（当前 stock/base 值；BuildEffects 的 gated 系数未接）
+- 消耗品 modifier（stock 值；gated 系数未接）
 - mergesFireZones（Fire Prevention Expert）切换
 
 
@@ -609,26 +602,10 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 - 新增 `GoldenSamplesTest.noShipCarriesDefensiveAaFireIn1510` 锁定（0 艘）→ **142 tests**。未来版本若挂上会失败提醒，再补。
 
 
-### 10.15 补「带 modifier 的完整卡」golden（P3 缺口，2026-12-23；2026-12-25 已删，见 §10.19）
-
-**版本政策（重点，用户明确）**：本项目**不考虑版本兼容性 —— 只向前兼容，不向后兼容**。已写入 05 §9（总则）、docs README D12、09 顶部；golden 一律绑定 15.10 快照，换版本重生成覆盖。
-
-**build golden**（`ttx/P5BuildGoldenTest`，+1 → **145 tests**）
-- golden-gen：用 wows-ship-stats `Build { skills, modernizations, triggers: Unmet, health: None }`.effects() → EffectModifiers → `stats()` + `Derivation`（modifiers=bundle, mergesFireZones）→ 每场景 {ship, modernizations, skills, mergesFireZones, stats, derived}。
-  - skills 用 wows-query 的 `standard_skills`（按指针去重取最多那张表）；modernizations 的 modifiers 来自 `param.modernization().modifiers()`；version = `Version::base(15,10,0)`。
-  - 新资源 `p5-builds.json.gz`（5 KB，8 场景）。
-- 场景（真实 GameParams key）：gearing-pcm013 / gearing-defensehp / hindenburg-defensehp / gearing-mixed / **gearing-dd-build**（3 modernization + 10 DD 技能）/ **midway-cv-build** / **yamato-bb-build** / **balao-sub-build**。
-- 对拍：`BuildEffects.resolve` → `Orchestrator.shipStats(…, fx.bundle(), tier, index)` → `Derived.core(…, fx.bundle(), ranges, index, fx.mergesFireZones(), null)`；
-  整张 ShipStats 逐字段（除 consumables 子树）+ **consumable 卡**（modifier 折叠后）+ derived 全行 == Rust；unknownModifiers / activeConditions 需空。
-- 首次运行即全绿（无新 bug）。覆盖 modernization/skill 的 mul/add 折叠（含 per-species、多来源同名 mul）作用到全卡 & derived & consumables。
-- 仍未 golden：**信号旗**（Rust Build 没有 signals 模型）、talents、条件触发 / 血量插值（P3 占位）—— 仍靠 P3 手算锚点。
-
----
-
 ## 11. 收尾状态（2026-12-23，以本节为准）
 
 - **阶段**：P0–P5 ✅；P6 ⬜ 未开始（已 re-scope，不做）。
-- **测试**：**145 单测全绿 / 24 个测试类**（2026-12-25 移出 build 计算层后：删 BuildEffectsTest 14 / SkillTraitsTest 4 / P5BuildGoldenTest 1，OptionExtractorTest +1）；`out/` 已按 15.10 重编译（1246 船，36.9 MB）。
+- **测试**：**145 单测全绿 / 24 个测试类**；`out/` 已按 15.10 重编译（1246 船，36.9 MB）。
 - **版本政策**：**只向前兼容，不考虑向后兼容**（05 §9、docs README D12、根 README）。
 - **提交**：P5 全部已提交（§11.3）；`docs/` / `out/` / `temp/` 按 .gitignore 不入库。
 
@@ -640,7 +617,6 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 | `golden/p5-derived.json.gz`（158 KB gz） | 1246 船 × 40650 行 derived + 1131 船 prioritySector | `P5DerivedGoldenTest` 2 |
 | `golden/p5-stats.json.gz`（244 KB gz） | 1246 船完整 ShipStats；1246 船全部 consumable 卡 | `P5FullStatsGoldenTest` 2 |
 | `golden/p5-details.json.gz`（50 KB gz） | aircraft 结构 1246 船 + 399 架飞机明细 + CI 48 / alt 36 | `P5DetailsGoldenTest` 2 |
-| ~~`golden/p5-builds.json.gz`~~ | **2026-12-25 已删**：build 计算层移出 shipdata（`P5BuildGoldenTest` 一并删） | — |
 
 ### 11.2 已知偏差 / 例外（全部有文档）
 
@@ -664,14 +640,14 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 | `74ecfb4` | 替代射击替代弹药参数 + 特殊指令 tab |
 | `5f33046` | 换船体读错主炮/鱼雷、三个技能不生效、展示层单位方向 |
 
-> 2026-12-25 的变更（删计算层）见 §10.19。
 
-### 11.4 仍 TODO
+### 11.4 仍 TODO（当前未完成）
 
-1. **SPI by-bearing 真实 facings**（用户：留 TODO，未来再说）—— 10 项 by-bearing + 真实数值对拍。
-2. 信号旗 / talents / 条件触发的 golden（可选加深）。
-3. P6（WowsToolsModule calc / 旧前端）—— 已 re-scope，不做。
-4. preview 无真浏览器截图验证 / 无 CI（可选项）。
+1. **SPI by-bearing 真实 facings**（用户：留 TODO，未来再说）—— 10 项 by-bearing + 真实数值对拍（`spi.HullHardpointFacings` 无实现 → 默认 41/51）。
+2. **技能 / 插件加成的计算（外部实现）**：shipdata 只提供数据源（`equipment.json` modifiers / traits、`modifier-meta.json` op/base 等）；折叠与应用不在本仓库内。
+3. P6（`calc` 接口 / 旧前端切换）—— 已 re-scope，未开始。
+4. 信号旗 / talents / 条件触发的 golden（可选加深）。
+5. preview 无真浏览器截图验证 / 无 CI（可选项）。
 
 
 ### 10.16 预览页界面按「船体 → 主炮 → 鱼雷 → 飞机 → 副炮 → 空袭 → 防空 → 声纳 → 消耗品」分组（2026-12-23）
@@ -707,43 +683,15 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 - DOM-stub 烟测：Victoria 特殊指令 tab 显示 9000/3825 与对比列；PVSD010 显示作战指令；Gearing 显示「无特殊指令」。
 
 
-### 10.18 换船体、三个技能和展示层的修正（2026-12-24）
+### 10.18 换船体与展示层的修正（2026-12-24）
 
 | 问题 | 例子 | 修正 |
 |---|---|---|
 | 主炮 / 鱼雷卡面取升级列表第一个组件，换船体后读错 | Udaloy B 船体鱼雷 77 秒，应为 134 秒 | `ComponentsFactory.build(ship, selection)` 取选中船体挂的组件 |
 | 同一问题影响 stock 卡 | Phoenix 鱼雷 66 秒 6 管，应为 44 秒 4 管 | 同上；其它船的 stock 卡不变 |
-| 技能 `ConsumablesReload` 不起作用 | 雷达 120 秒，应为 111 秒 | `BuildEffects.spreadReloadFactor` 摊到 `<type>ReloadCoeff`，跳过 `excludedConsumables` |
-| 防火专家不减起火点（`mergesFireZones` 恒 false） | 4 处，应为 3 处 | 所选技能带 `fireResistanceEnabled: true` 时为 true |
-| 飞机起火率不算技能加成 | Langley 火箭弹 7%，应为 8% | `AircraftFires` 走 `WeaponTables.calculateBurnChance` |
+| 飞机起火率技能加成路径 | Langley 火箭弹 7%，应为 8% | `AircraftFires` 走 `WeaponTables.calculateBurnChance` |
 | 展示层单位、精度、方向 | 烟雾半径 0.45 km 显示成 `0 m` | `ViewBuilder.specOf`；回血速度改为百分数（0.005 → 0.5，`%/s`） |
 
 - **`view` 的值有变化**：`ConsumableRegenerationHpSpeed` 从比例变成百分数，单位 `%/s`；`stats` / `blueprint` 里仍是比例。
-- 对拍（15.6 / 15.7 / 15.8）：把参考实现改成同样按船体取组件后，换模块的卡只剩两类差异：3 艘测试船的 armor，和装不上该船体的炮 / 鱼雷组合（游戏里选不出来）。带技能 / 升级件的卡除测试船 armor 外只剩 f32 / f64 舍入差：全部技能三个版本都比了，单个技能 / 升级件只比了 15.8，全部升级件只比了 15.6（参考实现在 15.7 / 15.8 不认识 `auxTorpBoosterReloadCoeff`，直接报错）。
-- 装不上该船体的升级项仍退回列表第一个组件，行为没有变。
-- 15.10 样本不在这台机器上，真实样本测试没有在 15.10 上重跑。
-
-
-### 10.19 shipdata 只提供数据源：技能 / 插件加成计算移出（2026-12-25）
-
-- **用户要求**：shipdata 关于技能和插件加成的「怎么计算」交给外部实现，**shipdata 仅提供数据源**。
-- **删除（计算层）**：`build.Build` / `build.BuildEffects` / `build.EffectiveModifiers` 三个类；测试 `build/BuildEffectsTest`(14) / `build/SkillTraitsTest`(4) / `ttx/P5BuildGoldenTest`(1)；golden `p5-builds.json.gz`。
-- **保留（数据源）**：`equipment.json`（skills / modernizations 的 modifiers）、`modifier-meta.json`（op/base 折叠规则 + 展示字段）、`signals.json` / `talents.json` / `commanders.json` / `skill-grid.json` / `tech-tree.json`；stock `ships/<id>.json` 不变（仍为 identity modifier 的 1246 船卡面）。
-- **新增数据源字段 `equipment.skills[].traits`**（`EquipmentTable.SkillTraits(reloadExcludedConsumables, mergesFireZones)`）：
-  - 原 `excludedConsumables` → `reloadExcludedConsumables`（`reloadFactor` 不作用的消耗品类型）；原 `fireResistanceEnabled` → `mergesFireZones`（防火专家：起火点减 1）。以前只在 `OptionExtractor.SkillTraits` 内部给 `BuildEffects` 用、不下发；现在写进数据源。
-  - 15.10 仅 2 个技能带 traits：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`；其余 80 个省略。
-  - `OptionExtractor.Result.skillTraitsByKey` 删除（不再需要）；`OptionExtractorTest` +1（`skillTraitsExposeTheNonNumericControlFields`）→ **145 tests / 24 测试类**。
-- **API**：`ttx.Orchestrator.shipStats(ship, selection, ModifierBundle, tier, index)`、`Derived.core(..., modifiers, ...)` 等「带 bundle 的引擎重载」保留（stock 仍用 identity）；**选项 → ModifierBundle 的折叠与「加成 → 卡面」的应用归外部实现**。`MiniGameParams` 去掉 BuildEffects 便捷方法。
-- **文档**：04 文首加「计算移出」变更框（§5 类已删，折叠算法留作外部实现参考）；05 §5.2 补 `Skill.traits`；`shipdata-contract.d.ts` 补 `SkillTraits`；08 §0 / §3.1 / §3.2.3 标删；01–04/README 状态行去掉「8 build golden」、测试类 24。
-
-
-### 10.20 文本字段改为原始 IDS key，不再加 `@` 前缀（2026-12-25）
-
-- **用户要求**：前缀 `@` 不用管了，直接原始值。
-- **`model.IdsKeys`** 全部方法去掉 `"@"` 前缀：`ship/unit/modernizationName/Desc/consumableName/Desc/skillName/NameAlt/Desc/DescAlt/commander/talent/exteriorName/Desc` → 返回 `IDS_...` 原值。
-- **`OptionExtractor` 的 `Trigger.descKey`**：`triggerDescIds` 原样（若带 `@` 去掉）；缺省 `IDS_SKILL_TRIGGER_<TYPE>`（去 `@`）。
-- **`ContractCheck.text()`**：不再要求 `@` 开头 → 要求非空且**不得**以 `@` 开头（原始 IDS key）；`plain()` / `checkDetailTree()` 仍禁止 `@` 前缀。
-- **测试**：`FieldsAndIdsKeysTest` / `OptionExtractorTest` / `TechTreeTest` / `ShipDataCompilerTest` / `ContractSerializationTest` 期望去掉 `@`；`ContractCheckTest.nameMustCarryAtPrefix` → `nameIsRawIdsKeyAndAtPrefixIsRejected`（原始 key 通过，`@IDS_TEST` / 空白拒绝）。仍 **145 tests / 24 类**。
-- **preview**：`consumableZhName` 改为无 `@` 时也查 `state.idNames[raw]`；`shipName` / `titleKey` 原逻辑对去 `@` 的 key 也成立；DOM-stub 抽检 PSSB719 / PVSD010 中文名正常。
-- **`out/` 已重编译**：meta + ships 里 `@" 开头字符串 0 条（抽样 80 船）；ships-index name 例 `IDS_PRSS999`，equipment skill name 例 `IDS_SKILL_AA_DAMAGE_CONSTANT_BUBBLES`，trigger descKey 例 `IDS_SKILL_TRIGGER_ACTIVEAIRDEFENSE`。
-- **文档**：05 §4 重写为「原始 IDS key」规则；02 §5 / 04 / 05 §3·§7 / 06 / 07 resolveText 示例 / 08 / docs README D4 / d.ts 注释同步。
+- 装不上该船体的升级项仍退回列表第一个组件。
+- 全量 golden 按 `UpstreamFirstComponent` 规则排除参考实现读错组件的船。

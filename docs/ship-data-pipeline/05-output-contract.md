@@ -3,7 +3,7 @@
 > 归属：`wows-replay-wg-shipdata` 的 `emit/`（契约 record / 枚举）与 `view/`（`ViewFormat`；`ViewBuilder` 属 P4）。
 > 消费方：`wows-replays-web` 的 `src/services/shipdata/types.ts`（P6 迁移；当前草案 = 本目录 [shipdata-contract.d.ts](./shipdata-contract.d.ts)）。
 > 契约源：**本文件 + Java record + TS interface 三处同步**。字段名、枚举值、JSON 形状按 P0 冻结；改字段要三处一起改并递增 `schema`。
-> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 折叠 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）；**P6 ⬜**。收尾 145 单测 / 24 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
+> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 数据源 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）；**P6 ⬜**。收尾 145 单测 / 24 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
 
 ---
 
@@ -44,25 +44,25 @@ out/
 - `isPaperShip` / `isDamageIncreasing` 用 `@JsonProperty` 固定键名（不按 `isX` getter 规则变成 `paperShip` / `damageIncreasing`）。
 - `manifest.compiledAt` 用带时区的 ISO-8601（建议 UTC `Z`）；其余字段不受时钟影响。
 
-### 1.3 实现状态（2026-12-21）
+### 1.3 实现状态（当前）
 
 **图例**：✅ 已实现并有测试锚点 · ⬜ 仅设计/类型，未实现。
 
 | 契约面 | 已有类型 | 状态 |
 |---|---|---|
 | `emit/*` record、枚举、`ViewFormat`、TS 草案 | `emit/`、`derived/DerivedStat` + `derived/DerivedUnit`、`ttx/TtxStat`、`view/ViewFormat`、`shipdata-contract.d.ts` | ✅ **P0 冻结**；`ContractSerializationTest` 4 个单测锚定：`isPaperShip` 键名、null 省略、modifier-meta 形状、枚举 81/51 |
-| `blueprint`（9 个数值分区） | `ttx.ShipStats.toBlueprint()` → `ShipVo.Blueprint` | ✅ **P2**：durability / mobility / underwaterMobility / armor / battery / artillery / secondaries / torpedoes / visibility；8 船金样本逐字段 1e-4 相对通过。`fireControl` 恒 null（不输出）；`consumables` null（P5） |
-| `stats.stock.derived` 核心 9 项 | `derived.Derived.core(...)` → `DerivedRow.toShipVo()` | ✅ **P2**：`MainBatteryBarrels` … `TorpedoTubes`；其余 **42 项 ⬜ P5** |
-| `stats.stock.rows` | `TtxStat`(81) 已定义；`ShipStats` 展平 | ⬜ **未实现**：`ShipStats.rows()` 未做（P4 / P5） |
-| `view` | `emit.View`、`view.ViewFormat`(17) | ⬜ **P4**：`view/` 目前只有 `ViewFormat`，`ViewBuilder` 未写 |
-| `manifest.json` | `emit.Manifest` | ⬜ **P4**：未组装 / 未写出 |
-| 单船顶层字段、`cost`、`nextShips`、`modules`、`extras` | P1 数据（`Ship` / `ShipUpgradeInfo`）+ 契约 record | ⬜ **P4**：VO 装配未写 |
-| 8 张 `meta/*.json` | `emit/*Table` record | **P3 ✅ 内存表 7 张**（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta）；**P4 ✅ 写出**；`ships-index.json` 属 P4 |
+| `blueprint`（9 个数值分区） | `ttx.ShipStats.toBlueprint()` → `ShipVo.Blueprint` | ✅ durability / mobility / underwaterMobility / armor / battery / artillery / secondaries / torpedoes / visibility / consumables；8 船金样本逐字段 1e-4 相对通过。`fireControl` 恒 null（不输出） |
+| `stats.stock.derived`（51 项） | `derived.Derived.core(...)` → `DerivedRow.toShipVo()` | ✅ **51 项全实现**（含 by-bearing 10 项，SPI facings 默认 null → 默认 41/51）；全量 golden 40650 行 |
+| `stats.stock.rows` | `TtxStat`(81) 已定义；`ShipStats` 展平 | ✅ `ShipStats.rows()` 已实现（81 项 TtxStat 展平） |
+| `view` | `emit.View`、`view.ViewFormat`(17) | ✅ `ViewBuilder` 已实现：view.sections 51 项（含 10 个分组） |
+| `manifest.json` | `emit.Manifest` | ✅ 已组装 / 写出（含 counts / meta / warnings / report） |
+| 单船顶层字段、`cost`、`nextShips`、`modules`、`extras` | P1 数据（`Ship` / `ShipUpgradeInfo`）+ 契约 record | ✅ `ShipVoAssembler` 已实现（含 `extras.hull`） |
+| 8 张 `meta/*.json` | `emit/*Table` record | ✅ 8 张已写出（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta / ships-index） |
 | 文本规则（原始 IDS key） | §4；`model.IdsKeys`（P1） | `IdsKeys` 规则代码 ✅；P3 选项表文本已拼装 ✅；ShipVo 文本 / 契约自检属 P4 ✅ |
 | 内部公式台账 | `ttx.FormulaId`（33）/ `FormulaLedger`（33 条） | ✅ **P2** 已补出处与覆盖测试（`AA_*` 2 条属 P5） |
-| 契约自检 | 无独立类（P4 的 `ShipDataCompiler` 内） | ⬜ **P4** |
+| 契约自检 | `compile.ContractCheck` | ✅ 已实现（`ShipDataCompiler.compile` 结束时执行） |
 
-> **P2 完成的是数值核心，不是整份产物**：`Orchestrator.shipStats` → `ShipStats` → `toBlueprint()` 与 `Derived.core` → `toShipVo()` 已可用；**还没有任何 `out/` 文件被写出**。`api.ShipDataCompiler.compile` 仍是 stub（抛 `ShipDataException(Kind.COMPILE)`）。
+> **当前产物**：`api.ShipDataCompiler.compile(CompileOptions)` 一次写出 `out/`（manifest.json + 1246 ships + 8 meta）；`out/` 已按 15.10 重编译。
 
 ---
 
@@ -203,7 +203,7 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
       { "key": "PZUH819_HULL_TIANJIN", "name": "IDS_PZUH819_HULL_TIANJIN", "cost": { "xp": 0, "cr": 0 } }
     ] }
   ] },
-  "stats": { "stock": { "rows": [/* 未实现 */], "derived": [/* 见 §3.3 */] } },
+"stats": { "stock": { "rows": [/* 81 TtxStat 展平 */], "derived": [/* 见 §3.3 */] } },
   "view": { "sections": [/* 见 §3.5，P4 */] },
   "extras": { /* 见 §3.6，P4 */ }
 }
@@ -305,10 +305,10 @@ public record StatRow(String stat, String qualifier, Number value) {}
 public record DerivedRow(String stat, String qualifier, Number value, String unit, String consumable) {}
 ```
 
-- `rows[]`：`stat` = `TtxStat` 枚举名；`qualifier` 可选（同一 stat 多行时的判别，如弹种 `HE`/`AP`、副炮组 label）；`value` 数值。**顺序 = `TtxStat` 声明顺序；只含非空值**。**⬜ 未实现**（`ShipStats.rows()` 待做）——形状已冻结。
+- `rows[]`：`stat` = `TtxStat` 枚举名；`qualifier` 可选（同一 stat 多行时的判别，如弹种 `HE`/`AP`、副炮组 label）；`value` 数值。**顺序 = `TtxStat` 声明顺序；只含非空值**。已实现：`ShipStats.rows()`。
 - `derived[]`：`stat` = `DerivedStat` 枚举名；`qualifier` 可选（`HE`/`AP`/`CS`、副炮 `label` 等）；`value`；`unit` = `DerivedUnit.wire()`（必填）；`consumable` 可选（「按某消耗品平均」的标签；核心 9 项恒 null）。**顺序 = `DerivedStat` 声明顺序**。
   - ✅ 当前实现：核心 9 项（`MainBatteryBarrels` … `TorpedoTubes`）。`DerivedRow.toShipVo()` 把 `Count` → long（`Math.round`），其余 double；`qualifier` / `consumable` 原样传。
-  - ⬜ 其余 42 项（`ConsumableAllChargesTime`、`BatteryRechargeTime`、`Fires*` / `Fire*` / `Flood*` / `Aa*` 等）属 P5。
+- ✅ 其余 42 项（`ConsumableAllChargesTime`、`BatteryRechargeTime`、`Fires*` / `Fire*` / `Flood*` / `Aa*` 等）已实现（51 项全）。
   - 行唯一键可看作 `(stat, qualifier, unit, consumable)`：同键不重复；缺键不补 0。`TorpedoTubes` 只有 Σ > 0 才出行；`MainBatteryBarrels` 在任一炮座 `numBarrels == null` 时整行不出行（详见 03 §4）。
 - 为什么既要有 `blueprint` 又要有 `stats.stock`：`blueprint` 是「卡面显示值」的分区结构；`stats.stock` 是供机器读与对拍的扁平值（带 `qualifier` / `unit` / consumable 维度），也是 `view` 的输入。两者由同一次 stock 计算产出，必须一致。
 
@@ -409,7 +409,7 @@ public record ModuleHp(String group, Double caliber, Double hp) {}
 ```
 
 - 只放 GameParams 可得的旧旁路字段（`hullInfo` 的吨位 / 长宽高、模组血量）；**做不出的旧字段（部位装甲、`ammoPool` 特殊推导）不输出**，前端隐藏该行（D10）。
-- ⬜ P4 未实现；`extras` 可为 null（省略）。
+- ✅ 已实现（`extras.hull` 吨位 / 长宽高、`moduleHp`）；`extras` 可为 null（省略）。
 
 ### 3.7 `aircraft`（机组 / 空袭 / 深弹）与 `specialAbilities`（P5 收尾，2026-12-23）
 
@@ -477,11 +477,11 @@ public record PrioritySector(Double instantDamage, Double strength, Double durat
 
 ---
 
-## 4. 文本规则（正式契约）—— 原始 IDS key，不带 `@` 前缀（2026-12-25）
+## 4. 文本规则（正式契约）：原始 IDS key
 
 ### 4.1 基本规则
 
-1. 任何游戏内文案字段：直接给**原始 IDS key**（形如 `IDS_<...>`，如 `IDS_PZSC719`、`IDS_SKILL_HE_FIRE_PROBABILITY`）；不改大小写、不加后缀、**不加 `@` 前缀**（旧的 `@IDS_...` 规则已废弃，见 09 §10.20）。
+1. 任何游戏内文案字段：直接给**原始 IDS key**（形如 `IDS_<...>`，如 `IDS_PZSC719`、`IDS_SKILL_HE_FIRE_PROBABILITY`）；不改大小写、不加后缀、**不加 `@` 前缀**。
 2. 文本字段只放 IDS key 原值；图标键、内部 `key`、枚举（`HE`/`AP`、`Cruiser`）、数字、路径同样不带 `@`。`view` 的 `labelKey` / `titleKey` 是界面 i18n key，`SecondaryMount.label` 是合成口径标签（如 `130 mm`）。
 3. 不允许把英文 / 中文硬编码进产物（文本一律是 IDS key，由前端查语言包）。
 
@@ -569,12 +569,12 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 ```
 
 - `Modernization` = 升级品（`slot` / `unique` 传奇插件）；`Skill` = 舰长技能（`name` 主 key + `nameAlt` 旧拼写，§4.4；`species` 适用舰种；`points` 学习点数；`epic`）。
-- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5）。**2026-12-25 起：技能 / 插件加成的「怎么算」（折叠 + 应用）不在 shipdata，由外部实现负责** —— shipdata 只给数据源：`modifiers` + `traits` + `modifier-meta` 的 op/base。
+- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5）。**技能 / 插件加成的「怎么算」（折叠 + 应用）由外部实现负责** —— shipdata 只给数据源：`modifiers` + `traits` + `modifier-meta` 的 op/base（04 §2）。
 - `triggers[]` 只描述条件 / 动态项（不参与 stock 计算）；**null 时省略，不写 `triggers: null`**。`appliesTo` 的 6 个数组可空（省略）。
 - `ModifierValue.value` 与 `speciesValues` 二选一：按舰种取值不同时用 `speciesValues`。
 - **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。
-- **2026-12-25**：`Skill.traits` 是技能的非数值控制项（数据源）：`reloadExcludedConsumables`（原 `excludedConsumables`，`reloadFactor` 不作用的消耗品类型）、`mergesFireZones`（原 `fireResistanceEnabled`，防火专家：起火点减 1）。都没有 → `traits` 省略。15.10 仅 2 个技能带：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`。
-- **2026-12-25**：技能 / 插件加成的折叠与应用已经移出 shipdata（`Build` / `BuildEffects` / `EffectiveModifiers` 已删）；shipdata 只提供数据源（本表 modifiers / traits、`modifier-meta.json` 的 op/base、`signals` / `talents` / `commanders` / `skill-grid` / `tech-tree`）。见 04 文首 · 09 §10.19。
+- `Skill.traits` 是技能的非数值控制项（数据源）：`reloadExcludedConsumables`（`reloadFactor` 不作用的消耗品类型）、`mergesFireZones`（防火专家：起火点减 1）。都没有 → `traits` 省略。15.10 仅 2 个技能带：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`。
+
 
 ### 5.3 `signals.json` / `talents.json` / `commanders.json`
 
@@ -656,7 +656,7 @@ public record Meta(String op, Double base, String measure, Integer digits, Boole
 
 - `op` ∈ `mul` / `add` / `max` / `min`（折叠类型）；`base` = 折叠恒等值（乘 1.0 / 加 0.0 / cap 默认值）。`measure` / `digits` / `positive` / `titleKey` 是**展示字段**，来自客户端 `MODIFIER_SETTINGS`（`digits` = `round_digits`；`positive` 只染色；`titleKey` 可选，界面 i18n key 不带 `@`），**只展示，不参与计算**。语义见 [04-modifiers-and-effects.md](./04-modifiers-and-effects.md) §3.2。
 - **`measure` 词表**（取客户端 measure 名的小驼峰）：`percent` / `second` / `kilometer` / `knotsShort` / `degreeSecond` / `unitsSecond` / `meter` / `none` / `shipIcons`（客户端原值 `Percent` / `Second` / `Kilometer` / `KnotsShort` / `DegreeSecond` / `UnitsSecond` / `Meter` / `None` / `ShipIcons`）。新增值在 05 与 04 同步。
-- 示例名取自 15.10 catalog：`GMMaxDist` 是真实名；`GMMaxDistCoeff` **不是**真实 modifier 名（只在 `ContractSerializationTest` 里作测试字符串）；`reloadFactor` 不在 `MODIFIER_SETTINGS` 表里、靠缺口清单分类（04 §2.2），因此不进展示元数据示例。
+- 示例名取自 15.10 catalog：`GMMaxDist` 是真实名；`GMMaxDistCoeff` **不是**真实 modifier 名（只在 `ContractSerializationTest` 里作测试字符串）；`reloadFactor` 不在 `MODIFIER_SETTINGS` 表里、靠缺口清单分类（04 §2.3），因此不进展示元数据示例。
 - 形态是**带 schema 的包装**（`{schema, modifiers}`，不是裸 map；P0 决策）。
 - 未在表里出现的 modifier 名**不静默丢弃**：进 `CompileReport.unknownModifiers` 与 `manifest.report.unknownModifiers`（告警，不失败）；它是版本漂移的第一道警报。
 - ✅ P3 已生成内存表（`ModifierCatalog.toTable(names)` / `toTableAll()`，565 名）；P4 写 `modifier-meta.json`。初始数据（`MODIFIER_SETTINGS` 精简表 + 缺口 / caps 清单）见 04、09 §8。
@@ -730,7 +730,7 @@ public record Ship(long id, String index, String name, int tier, String group, S
 
 ---
 
-## 7. 契约自检（P4 设计，⬜ 未实现）
+## 7. 契约自检（`compile.ContractCheck`，已实现）
 
 `ShipDataCompiler.compile` 在**提交 `manifest.json` 之前**执行；任何一项失败 → `ShipDataException(Kind.COMPILE)`，staging 丢弃、不写 manifest、旧产物保持可读：
 
@@ -741,7 +741,7 @@ public record Ship(long id, String index, String name, int tier, String group, S
 5. **引用完整**：`manifest.meta` 列出的每个路径文件都存在；`ships-index` 每个 `id` 都有 `ships/<id>.json`（全量时）；`tech-tree.next` 的 id 都在索引里；`skill-grid` 的 cell key 都在 `equipment.skills[].key` 里；`manifest.counts` 与文件数 / 告警数一致；`warnings` 长度 ≤ 50 且 `counts.warnings` 是总数。
 6. **审计汇总**：`unknownModifiers` / `unknownEntityTypes` / `stockFallbacks` / `missingComponents` 与报告一致（未知 modifier 不失败，只告警）。
 
-**现状**：以上是 P4 要写的代码。目前**只有** `ContractSerializationTest` 的 4 条序列化 / 枚举锚点（P0）。没有 `ViewBuilder`、没有 `ShipVo` 装配、没有 manifest 写出，所以契约自检尚未执行。`ShipDataCompiler.compile` 当前只会抛 `ShipDataException(Kind.COMPILE)`。
+**现状**：以上规则已由 `compile.ContractCheck` 实现，`ShipDataCompiler.compile` 在提交 manifest 前执行；`ContractCheckTest` 7 条负面用例。
 
 ---
 

@@ -40,7 +40,7 @@
                                       （按需取单船 ShipStats / DerivedRow，不写文件）
 ```
 
-- ① 是「把 `GameParams.data` 编成 `out/` 产物」的库门面（P4 实现；当前 stub）。
+- ① 是「把 `GameParams.data` 编成 `out/` 产物」的库门面（已实现）。
 - ② 是 P1/P2 已实现的引擎路径：宿主可把单船计算嵌进自己的服务（P6 的 `calc` 接口即复用整条链，见 07 §5）。**不走 `ShipDataCompiler` 也不需要 `out/`**。
 - 目录监听、定时、上传、HTTP 路由、鉴权、缓存、日志 —— 都归宿主；本库不提供也不替宿主决定。
 
@@ -133,7 +133,7 @@ public record CompileReport(String version, Manifest.Counts counts, List<String>
 
 - `CompileReport` 是**返回值，不落盘**；完整审计（`unknownEntityTypes` / `stockFallbacks` / `missingComponents` / `unknownModifiers`）在 `manifest.report`（05 §2）。报告只带高频摘要，不重复整张审计表。
 - 调用方用它做：日志 / 指标（`timings`、`outputBytes`）、把 `warnings` 抛给运维、把 `unknownModifiers` 报警、缓存 key（`version`）。
-- 现状：只有 record 定义（P0）；P4 由 `compile` 填充。**stub 不会返回 report**。
+- 现状：`compile` 已实现并返回 `CompileReport`（字段由 `compile` 填充）。
 
 ### 1.3 `ShipDataException`（错误类别 `Kind`）
 
@@ -149,12 +149,12 @@ public class ShipDataException extends Exception {
 | `Kind` | 触发（P4 约定） | 调用方处置 |
 |---|---|---|
 | `INPUT` | `file` 为 null / 不存在 / 不是普通文件 / 空 / 反转或 inflate 失败 / pickle 非法 / 顶层不支持 / 实体非 dict / 基础字典为空；`GameParamsFormatException`、`PickleException` 都包装成 `INPUT` | 报参数 / 数据源错（HTTP 4xx、任务失败）；可让用户换文件 |
-| `COMPILE` | 契约自检失败、枚举越界、引用断裂、必须的数据关系不满足；**以及当前未实现的 stub** | 视为 bug / 数据不兼容；打日志、报警；不要重试同一输入 |
+| `COMPILE` | 契约自检失败、枚举越界、引用断裂、必须的数据关系不满足 | 视为 bug / 数据不兼容；打日志、报警；不要重试同一输入 |
 | `OUTPUT` | `out` 创建失败 / 写入失败 / rename 失败 / 磁盘或权限错误 / staging 冲突 | 运维类错误（磁盘 / 权限）；可重试或换目录 |
 
 - **库的失败分类只有 `Kind`（`INPUT` / `COMPILE` / `OUTPUT`），没有进程退出码概念**：调用方按 `kind()` 决定自己的行为（HTTP 状态、告警、重试）。
 - 约定：`compile` 把**可预期失败**都转成 `ShipDataException`（带 `cause`）；不吞未预期 `RuntimeException`（那是 bug，应暴露）。`message` 是人读文本，不应作为结构化数据解析。
-- 现状：P4 已实现——`compile` 按上表把可预期失败转成 `ShipDataException(Kind.INPUT/COMPILE/OUTPUT)`（P0 stub 已移除）。
+- 现状：`compile` 按上表把可预期失败转成 `ShipDataException(Kind.INPUT/COMPILE/OUTPUT)`。
 - 低层入口（§2）不包装异常：`GameParamsFile.read` / `GameParamsRoot.baseDict` / `GameParamsIndex.build` 抛受检 `GameParamsFormatException`；`GameParamsPickleReader` 抛 `PickleException`（带 offset / opcode）。
 
 ### 1.4 `ShipDataCompiler`
@@ -218,7 +218,7 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 | `ttx.ShipStats.toBlueprint` | `ShipVo.Blueprint` | 零单位翻译的字段拷贝（P2 ✅） |
 | `derived.DerivedRow.toShipVo` | `ShipVo.DerivedRow` | `Count` → long、`unit` → wire（P2 ✅） |
 | `ttx.Selection.stock` | `Selection` | 取 5 槽 baseline（`UpgradeSlot.baseline()`） |
-| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；**折叠由外部实现填**（原 `BuildEffects` 2026-12-25 已删） |
+| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；折叠由外部实现填 |
 
 - **P2 的边界**：`ShipStats` 只有 9 个数值分区 + `fireControl`（恒 null）+ `consumables`（null）；derived 只有核心 9 项。其余 42 项、AA、consumables、特殊能力、`View` 都是 P5 / P4。
 - `Orchestrator.shipStats` 每次 build 一次 `Components`，`Derived.core` 也 build 一次 —— 实测不需要缓存（10 §5）。无共享可变状态，适合在服务端按请求调用（P6）。
@@ -226,7 +226,7 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 
 ---
 
-## 3. `ShipDataCompiler.compile` 的 P4 设计（⬜ 未实现）
+## 3. `ShipDataCompiler.compile` 的端到端流程（已实现）
 
 ### 3.1 端到端步骤
 
@@ -234,7 +234,7 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 2. **读 + 解码**（计时 `decode`）：`GameParamsFile.read` → `GameParamsPickleReader.read` → `GameParamsRoot.baseDict`；同时算 `sha256` / `bytes` / `modifiedAt` / `protocol`。`INPUT` 错误在此收敛。
 3. **索引**（`index`）：`GameParamsIndex.build(baseDict, warnings)`；`typeCounts()` / `unmappedTypeCounts()` → `manifest.report.unknownEntityTypes`。
 4. **选船**：全量 = `ParamType.SHIP` 的 `Param`，按 shipId 升序；`only` 非空 → 按 `shipId` 数字或 `index` 字符串过滤（未匹配的 selector 记 warning，不失败）。`ShipMapper.toShip(param, index, new Fields(warnings))`。
-5. **逐船**（`ships`）：`Orchestrator.shipStats` → `Derived.core` →（P4 `ViewBuilder`）→ 组装 `ShipVo`（顶层 / `cost` / `nextShips` / `modules` / `stats` / `view` / `extras`）；`stats.stock.rows` 若届时未实现可缺省（形状见 05 §3.3）。单船缺失字段 → 告警 + null（省略字段）；单船代码级异常 → 失败（不跳过整船）。
+5. **逐船**（`ships`）：`Orchestrator.shipStats` → `Derived.core` → `ViewBuilder` → 组装 `ShipVo`（顶层 / `cost` / `nextShips` / `modules` / `stats` / `view` / `extras`）。单船缺失字段 → 告警 + null（省略字段）；单船代码级异常 → 失败（不跳过整船）。
 6. **全局表**（`meta`）：P3 的 `equipment` / `signals` / `talents` / `commanders` / `skill-grid` / `tech-tree` / `modifier-meta` + P4 的 `ships-index`；只写已产出的表并在 `manifest.meta` 填路径。
 7. **契约自检**（05 §7）—— 在写 manifest 前；失败 → `ShipDataException(Kind.COMPILE)`。
 8. **写盘**（`write`，§3.2）：staging 全部写完 → 切换 → 最后原子提交 `manifest.json`。
@@ -338,12 +338,12 @@ out/
 | 能力 | 状态 | 位置 |
 |---|---|---|
 | `api` record / 枚举 / 异常类（`CompileOptions` 等） | ✅ P0 | `api/` |
-| `ShipDataCompiler.compile` | ⬜ P4 stub（抛 `COMPILE`） | `api/ShipDataCompiler.java` |
+| `ShipDataCompiler.compile` | ✅ 已实现（解码 → 逐船 → meta → 自检 → 原子写） | `api/ShipDataCompiler.java` |
 | 解码 / 索引 / 实体（`GameParamsFile` … `ShipMapper`） | ✅ P1 | `pickle/`、`gameparams/`、`model/` |
 | 组件快照、TTX 核心、9 项核心 derived、`toBlueprint` / `toShipVo` | ✅ P2（26 个 P2 新测试；总 101 单测 / 15 类 / 8 船 golden） | `ttx/`、`derived/` |
-| `ModifierCatalog` / `OptionExtractor` / `SkillGrid` / `TechTree`（数据源） | ✅ P3 → 2026-12-25 删计算层（`Build` / `BuildEffects` / `EffectiveModifiers`） | `build/` |
-| `view` 生成、VO 装配、manifest、meta 写出、契约自检、原子写 | ⬜ P4（meta 提取 P3 ✅） | 未写 |
-| 消耗品 / 其余 42 项 derived | ⬜ P5 | 未写 |
+| `ModifierCatalog` / `OptionExtractor` / `SkillGrid` / `TechTree`（数据源） | ✅ P3 | `build/` |
+| `view` 生成、VO 装配、manifest、meta 写出、契约自检、原子写 | ✅ P4 | `view/ViewBuilder`、`compile/*` |
+| 消耗品 / 其余 42 项 derived | ✅ P5 | `ttx/ConsumablesBuilder`、`derived/Derived` |
 | `WowsToolsService` 引 jar 加载 `out/` 并暴露 `calc` | ⬜ P6 | 07 §5 |
 
 - 旧的 `cli` 包与 main 模块里的命令行入口已删除；现在只有 `api` 包（`CompileOptions` / `CompileReport` / `ShipDataException` / `ShipDataCompiler`）。
@@ -353,9 +353,9 @@ out/
 
 ## 6. 测试与验收
 
-**现状（2026-12-21；2026-12-25 更新）**：与 06 直接相关的只有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；P3 的 `build/*` 5 类 48 个测试曾覆盖 `BuildEffects` 与选项 / 全局表（08 §3.1）；2026-12-25 起 `BuildEffectsTest` / `SkillTraitsTest` / `P5BuildGoldenTest` 已删（09 §10.19）。**`ShipDataCompiler.compile` 没有任何单测（stub）**；总 101 单测 / 15 类 / 8 船 golden。
+**现状**：与 06 直接相关的有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；`build/*` 4 类覆盖 catalog 与选项 / 全局表（08 §3.1）；全库 145 单测 / 24 测试类。
 
-**P4 要补的验收（⬜ 未实现）**：
+**P4 验收（已由 `ShipDataCompilerTest` 10 条覆盖）**：
 
 1. **端到端**：真实 15.10 文件 → `compile(new CompileOptions(file, out))` 返回 `CompileReport`：`counts.ships == 1246`、`shipFiles == 1246`；`manifest.json` 可读，`source.sha256` / `pickleProtocol` 正确；抽 `ships/3540956368.json` 结构完整（可被 `JsonMapper` 反序列化回 `ShipVo`）；`blueprint` 与 `Derived.core` 对拍 8 船 golden。
 2. **失败不破坏旧产物**：先成功一次 → 用空 / 损坏 `file` 再 compile：抛 `ShipDataException(Kind.INPUT)`；旧 `manifest.json`、旧 `ships/` 内容不变；无 `.staging-*` / `.old-*` 残留。

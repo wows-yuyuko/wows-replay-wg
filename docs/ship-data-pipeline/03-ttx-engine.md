@@ -333,7 +333,7 @@ visibility   = VisibilityFactory.visibility(hull, hasBigGun, artillery?.range, s
 | `ttx/orchestration.rs` 143-324、100-113 | 装配顺序、射程/σ/散布 helper | `Orchestrator`（无 provenance `ship_stats_with` 重载；+artilleryDispersion/Sigma） |
 | `wows-ship-stats/src/derived.rs` 885-980、1288-1365 | 9 项核心派生语义与行序 | `derived/Derived`、`DerivedRow` |
 | `wows-ship-stats/src/{fires,torpedoes,bearing,resistance,anti_air,stat,mounts}.rs` | P5 派生参考（未搬） | P5 |
-| `ttx/modifiers.rs` / `effects.rs` | modifier 折叠语义（P3 参考） | P3 曾实现 `BuildEffects` 折叠（2026-12-25 已删，计算交外部）；保留 `build.ModifierCatalog` 数据源（见 04 文首、09 §10.19） |
+| `ttx/modifiers.rs` / `effects.rs` | modifier 折叠语义（参考） | 折叠由外部实现；shipdata 保留 `build.ModifierCatalog` 数据源（见 04、09） |
 
 **有意没照搬的**（详见 10）：newtype 单位包装、`Option` 类型、`Recorder`/provenance、`MountPoint` 全量图、`EffectCoeff`/`ReloadCoeffs`、
 51 项派生、parse-time `Vehicle.ttx_components`。

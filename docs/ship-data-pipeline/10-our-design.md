@@ -27,7 +27,7 @@ Java 侧按 `wows-replay-wg` 的需要自己设计：**依赖库优先（无 CLI
 | 组件快照 | parse 时把 `ShipTtxComponents` 挂到 `Vehicle` 上，配 `MountPoint`/`ArmorMap`/anti-air/aircraft 等全量结构 | `Ship` 只保留 P1 的 `ComponentUnit` 原始字段；`ComponentsFactory.build(ship)` **按需**构建 6 张快照表 | 解耦 P1/P2；P2 只存卡面用得到的字段；不建全量模型 |
 | Gun 的附加数据 | `ArtilleryGunStats` 之外还有 `MountPoint.traverse()`、`mount_armor()` 等 | `Gun.hasTraverse`（由 `horizSector` 合法二元组判定）+ `Gun.armor` 直接折进 `Gun` | P2 只需「能否瞄准」「硬点装甲」两个事实，不引入 MountPoint 图 |
 | Selection | `ShipUpgradeSelection`（5 个 Option<String>，stock 取 parse 时的 stock_selection） | `ttx.Selection` record + `Selection.stock(ship)`（取自 `UpgradeSlot.baseline()`） | 复用 P1 已有 5 槽模型，不再存一份 selection |
-| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ P3 `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`（数据源）；（2026-12-25）`BuildEffects` 折叠已删、交外部实现 | 按 04 自行设计（不搬 Rust 的状态机）；P3 已实现并锁手算锚点 |
+| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`、`SkillGrid`、`TechTree`（数据源）；折叠由外部实现 | 按 04 自行设计（不搬 Rust 的状态机）；已实现并锁手算锚点 |
 | Provenance | 每个 factory 泛型 `R: Recorder`，传 `sources`/`rec`，记录每一处 modifier 来源 | **完全不搬**；用 `FormulaLedger`（33 条：id/摘要/modifier/出处行号）做文档级追溯 | 运行期 provenance 是调试设施；P2 不需要。需要时以后再加 |
 | Factories | 每分区一个 pub fn，带 `sources`/`rec`/`reload_coeff`/`spotter_range`/`fc_name` 等 | `ttx/factories/*`：按分区拆类，静态纯函数；入参 = 组件快照 + `level` + `GameParamsIndex` + `ModifierBundle` | 短签名、可直接单测；P2 不做 reload_coeff/spotter |
 | 派生 | `wows-ship-stats` 51 项 + bearing/coverage 依赖 | `derived/Derived` 9 个核心（Barrels/Salvo/DPM/主炮 H+V 散布/Sigma/副炮 H+V 散布/TorpedoTubes）+ `DerivedRow` | 对齐 P2 目标；其余 42 项留 P5 |
@@ -49,12 +49,12 @@ ttx/            26 个：ShipStats、Components、ComponentsFactory、Selection�
 derived/         5 个：Derived、DerivedRow、DerivedStat、DerivedUnit (+package-info)
 api/             5 个：CompileOptions、CompileReport、ShipDataException(Kind)、ShipDataCompiler（**库入口，无 CLI**）
 build/           7 个（6 类 + package-info）：ModifierOp、ModifierMeta、ModifierCatalog、OptionExtractor、
-                 SkillGrid、TechTree（Build / BuildEffects / EffectiveModifiers 2026-12-25 已删，计算交外部）；资源 3 个（modifier-settings.json、
+                 SkillGrid、TechTree（数据源）；资源 3 个（modifier-settings.json、
                  skill-grids.json、skill-grids.LICENSE.txt）
 emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个（P0/P1/P2 既有）
 ```
 
-测试：`src/test/java` 24 个测试类 / 145 个测试（2026-12-25 移除 build 计算层后；BuildEffectsTest / SkillTraitsTest / P5BuildGoldenTest 已删）；`src/test/resources/golden/` 8 船 JSON + `p5-derived/stats/details` 3 个 gz；`src/main/resources/.../build/` 3 个资源。
+测试：`src/test/java` 24 个测试类 / 145 个测试；`src/test/resources/golden/` 8 船 JSON + `p5-derived/stats/details` 3 个 gz；`src/main/resources/.../build/` 3 个资源。
 
 入口（P2 / P3 的稳定表面）：
 - `ComponentsFactory.build(Ship)` → `Components`（含 `Hull/Engine/Gun/Artillery/Secondaries/TorpedoLauncher/FireControl`）
@@ -63,12 +63,11 @@ emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个�
 - `Derived.core(Ship, Selection, ShipStats, ModifierBundle[, StockRanges])` → `List<DerivedRow>`
 - `OptionExtractor.extract(index[, catalog[, warnings]])` → `Result`（equipment / signals / talents / commanders + `unknownModifiers` + 4 张 key 查找表）
 - `ModifierCatalog.standard()` / `meta(name)` / `toTable(names)` / `toTableAll()`
-- ~~`Build.stock(ship)`；`BuildEffects.resolve(ship, build, index[, catalog])` → `bundle()` / `unknownModifiers()`~~ —— **2026-12-25 已删**（计算交外部；见 09 §10.19）
 - `SkillGrid.table()` / `layoutFor(build)` / `skillTierBySpecies(...)`；`TechTree.build(index[, warnings])`
 - `ShipStats.toBlueprint()` → `emit.ShipVo.Blueprint`
 - `api.ShipDataCompiler.compile(CompileOptions)` → `CompileReport`（P4 实现；库入口，无 CLI）
 
-**P3 实测（15.10，2026-12-21）**：`ModifierCatalog` 565 个 known 名；`OptionExtractor` 136 modernizations / 82 skills / 14 signals / 33 talents / 670 commanders、全量 `unknownModifiers` 17；`SkillGrid` 5 个布局（15.10 → 15.2.0）；`TechTree` 1246 ships / 66 (nation,species) / 14 nation + 1 warning；`BuildEffects` 锁 PCM013 / DefenseHp / 混合 build 锚点与 8 船 stock 恒等。详见 09 §8。
+**P3 实测（15.10，2026-12-21）**：`ModifierCatalog` 565 个 known 名；`OptionExtractor` 136 modernizations / 82 skills / 14 signals / 33 talents / 670 commanders、全量 `unknownModifiers` 17；`SkillGrid` 5 个布局（15.10 → 15.2.0）；`TechTree` 1246 ships / 66 (nation,species) / 14 nation + 1 warning。详见 09 §8。
 
 > 2026-12-21 晚：按用户「不需要 CLI，本模块是作依赖给其他项目引入的」——已删 `ShipDataMain`（main 模块不再依赖 shipdata）、`cli/` 改名 `api/`、删 `ExitCode`；文档 `06` 相应改为「库 API 与文件 I/O」。
 
