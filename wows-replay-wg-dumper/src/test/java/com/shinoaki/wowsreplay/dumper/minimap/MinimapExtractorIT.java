@@ -4,6 +4,7 @@ import com.shinoaki.wowsreplay.core.JsonMapper;
 import com.shinoaki.wowsreplay.core.ReplayFile;
 import com.shinoaki.wowsreplay.core.spec.GameDataCache;
 import com.shinoaki.wowsreplay.core.spi.EntitySpecProvider;
+import com.shinoaki.wowsreplay.merge.ReplayMerger;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.DisplayName;
@@ -45,6 +46,20 @@ class MinimapExtractorIT {
         java.nio.file.Files.writeString(out,
             JsonMapper.getMapper().writerWithDefaultPrettyPrinter().writeValueAsString(value));
         log.info("已写入 {}", out);
+    }
+
+    @Test
+    @DisplayName("齐射事件：回放里的每一发炮弹都导出且只导出一次")
+    void everyShellIsExportedOnce() {
+        var constants = GameDataCache.withMaxSize(4).gameData(replay).constants();
+        var expected = new ReplayMerger(specProvider, constants).parse(replay).world().firedSalvos().stream()
+            .mapToInt(s -> s.salvo().shots().size()).sum();
+        var events = new MinimapExtractor(specProvider, constants, replay).extractCompressed().firingEvents();
+
+        assertEquals(expected, events.stream().mapToInt(e -> e.shots().size()).sum(), "炮弹总数");
+        assertEquals(expected, events.stream()
+            .flatMap(e -> e.shots().stream().map(shot -> e.ownerMetaId() + "|" + shot.shotId())).distinct().count(),
+            "每发只出现一次");
     }
 
     @Test

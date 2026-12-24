@@ -139,7 +139,6 @@ public final class MinimapExtractor {
         private final List<MinimapOutput.ShotEntry> firingEvents = new ArrayList<>(128);
         private final List<MinimapOutput.DamageEntry> damageEvents = new ArrayList<>(512);
         private final List<MinimapOutput.ShotHitEntry> shotHits = new ArrayList<>(1024);
-        private final Set<Long> seenSalvos = new HashSet<>();
         private int lastDamageCount = 0;
         private int lastHitCount = 0;
         /** 已处理过的 salvo 数量（增量游标，避免每边界全量重扫 firedSalvos）。 */
@@ -166,13 +165,12 @@ public final class MinimapExtractor {
             }
             lastDamageCount = dmg.size();
 
-            // 增量处理新增 salvo：seenSalvos 去重 + firedAtByShot 追加合并为同一趟（O(新增) 而非 O(全量)）。
-            // 去重键用射击者 ownerId（而非接收方 avatarId）：receiveArtilleryShots 是广播给录制玩家
-            // 的，avatarId 恒为录制者；salvoId 是每射击者计数器，跨玩家同号齐射会被误判重复丢掉。
+            // 增量处理新增 salvo（游标保证每条只处理一次），同一趟追加 firedAtByShot。
+            // 不能按 salvoId 去重：一个 (ownerId, salvoId) 对应多条记录，且编号整场会复用，去重会丢掉
+            // 一半多的炮弹；单视角内每发炮弹（ownerId+shotId）本来就只下发一次（21 份回放核对过）。
             for (int i = lastSalvoCount; i < world.firedSalvos().size(); i++) {
                 var s = world.firedSalvos().get(i);
-                long key = ((long) s.salvo().ownerId().value() << 32) | (s.salvo().salvoId() & 0xFFFFFFFFL);
-                if (seenSalvos.add(key)) firingEvents.add(toShotEntry(s, world));
+                firingEvents.add(toShotEntry(s, world));
                 int owner = s.salvo().ownerId().value();
                 for (var sh : s.salvo().shots()) {
                     firedAtByShot.put(((long) owner << 32) | (sh.shotId() & 0xFFFFFFFFL), s.clock());
