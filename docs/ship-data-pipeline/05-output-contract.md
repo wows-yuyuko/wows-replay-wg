@@ -1,9 +1,9 @@
 # 05 · 产物契约（`out/`）
 
 > 归属：`wows-replay-wg-shipdata` 的 `emit/`（契约 record / 枚举）与 `view/`（`ViewFormat`；`ViewBuilder` 属 P4）。
-> 消费方：`wows-replays-web` 的 `src/services/shipdata/types.ts`（P6 迁移；当前草案 = 本目录 [shipdata-contract.d.ts](./shipdata-contract.d.ts)）。
+> 消费方：`wows-replays-web` 的 `src/services/shipdata/types.ts`（类型声明见本目录 [shipdata-contract.d.ts](./shipdata-contract.d.ts)）。
 > 契约源：**本文件 + Java record + TS interface 三处同步**。字段名、枚举值、JSON 形状按 P0 冻结；改字段要三处一起改并递增 `schema`。
-> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 数据源 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）；**P6 ⬜**。收尾 145 单测 / 24 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
+> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 数据源 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）。收尾 145 单测 / 24 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
 
 ---
 
@@ -213,7 +213,7 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
 
 #### `blueprint` — `ttx.ShipStats.toBlueprint()`
 
-`Blueprint` 是 `ttx.ShipStats` 的逐字段拷贝：同名字段、同单位，**无单位换算、不补默认值**；`null` = 该分区/字段不可算 → 序列化省略。**它是 stock 卡与 `calc` 响应的共同数值形状**，也是 8 船金样本对拍的对象。
+`Blueprint` 是 `ttx.ShipStats` 的逐字段拷贝：同名字段、同单位，**无单位换算、不补默认值**；`null` = 该分区/字段不可算 → 序列化省略。**它是 stock 卡的数值形状**，也是 8 船金样本对拍的对象。
 
 ```java
 public record Blueprint(Durability durability, Mobility mobility, UnderwaterMobility underwaterMobility,
@@ -290,7 +290,7 @@ public record Option(String key, String name, Cost cost) {}
 
 - 槽位名固定五种：`hull` / `engine` / `artillery` / `torpedoes` / `fireControl`；**只含有数据的槽位**（航母没有 artillery / torpedoes / fireControl → 不出现该 slot）。
 - `baseline` = stock 选项 key（P1 `UpgradeSlot.baseline()`，即 `prev == ""` 的项）；`options` 按升级链 `prev` 排好序（stock 在前）。
-- **只下发 `key` / `name` / `cost`，不下发组件 patch**：交互时前端只把选中的 `key` 发给 `POST /public/wows/ship/calc`，服务端用同一引擎重算并返回同构 `view`（D9 方案 B）。这既保留「可选项目录」，又不把引擎语义泄漏给前端。
+- **只下发 `key` / `name` / `cost`，不下发组件 patch**：只给出可选项目录（`options` 只有 key / name / cost）。
 - `name` = `IdsKeys.unit(optionKey)` = `IDS_<UPPER(optionKey)>`（如 `IDS_PZUH819_HULL_TIANJIN`）；`cost` 同 §3.1。
 - 缺槽 = 槽位不出现（不是空 options，也不是 5 槽占位）；前端按 `slots` 实际内容渲染。
 
@@ -314,7 +314,7 @@ public record DerivedRow(String stat, String qualifier, Number value, String uni
 
 ### 3.4 内部公式台账（`ttx.FormulaId` / `FormulaLedger`，不随产物下发）
 
-`view` 行不带 `formula` / `uses` / `path` 等调试字段：公式只在 Java 引擎（stock 卡与 `calc` 共用）里实现，用这份台账做登记与单测定位（D9 方案 B：前端不重算）。
+`view` 行不带 `formula` / `uses` / `path` 等调试字段：公式只在 Java 引擎里实现，用这份台账做登记与单测定位。
 
 ```java
 public enum FormulaId { ... }   // 33 个；id() 是短名
@@ -370,7 +370,7 @@ public record Row(String key, String labelKey, Map<String, Object> labelArgs, Ob
 | `key` | string | 行唯一键（如 `artillery.reload`）；同一 block 内唯一；用于稳定排序与前端测试定位。 |
 | `labelKey` | string | 界面 i18n key（**不是**游戏文本），如 `datatools.ship.labels.reload`。 |
 | `labelArgs` | object? | i18n 命名参数（如 `{"caliber":310}` 对应 `主炮 · {caliber} mm`）。 |
-| `value` | number / string | 后端算好的展示值（stock 来自本文件；交互时来自 `calc` 返回的同构 view）。 |
+| `value` | number / string | 后端算好的展示值。 |
 | `format` | string | `ViewFormat` 之一（下表 / §6.4）。 |
 | `unit` | string? | 单位标记（`s`/`km`/`hp`/`kn`/`%`/`mm`…）；`ttx.Unit` 是内部词表。 |
 | `positive` | bool? | `true` =「越大越好」（红绿着色）；缺省 = 中性。 |
@@ -379,7 +379,6 @@ public record Row(String key, String labelKey, Map<String, Object> labelArgs, Ob
 - **不认识的 `key` / `block` 原样渲染；不认识的 `format` 按 `raw` 输出**（`ViewFormat.RAW`）。
 - 调试字段（`path` / `formula` / `uses`）**不下发**；公式台账只在 Java 内部（§3.4）。排障若需额外信息，另设调试输出，不改 `view` 契约。
 - 不变量：`view.sections[].key` 唯一、`blocks[].key` 在 section 内唯一、`rows[].key` 在 block 内唯一；`value` 与 `format` 类型相符；`labelKey` / `titleKey` 不带 `@`。
-- **stock 与 `calc` 一致**：`ships/<id>.json` 的 `view` 与 `POST /public/wows/ship/calc` 空选择返回的 `view` 逐行一致（P6 断言，07 §5）。
 - `section.key` / `block.key` 可作前端图标 / 布局 hint（可选）：前端可以不认识，只按 rows 渲染。
 
 `format` 集合（`view.ViewFormat`，17 个；枚举顺序 = 下表顺序）：
@@ -569,7 +568,7 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 ```
 
 - `Modernization` = 升级品（`slot` / `unique` 传奇插件）；`Skill` = 舰长技能（`name` 主 key + `nameAlt` 旧拼写，§4.4；`species` 适用舰种；`points` 学习点数；`epic`）。
-- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5）。**技能 / 插件加成的「怎么算」（折叠 + 应用）由外部实现负责** —— shipdata 只给数据源：`modifiers` + `traits` + `modifier-meta` 的 op/base（04 §2）。
+- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5）。**技能 / 插件加成的「怎么算」（折叠 + 应用）本库不负责** —— 只给数据源：`modifiers` + `traits` + `modifier-meta` 的 op/base（04 §2）。
 - `triggers[]` 只描述条件 / 动态项（不参与 stock 计算）；**null 时省略，不写 `triggers: null`**。`appliesTo` 的 6 个数组可空（省略）。
 - `ModifierValue.value` 与 `speciesValues` 二选一：按舰种取值不同时用 `speciesValues`。
 - **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。
@@ -747,7 +746,7 @@ public record Ship(long id, String index, String name, int tier, String group, S
 
 ## 8. TS 契约草案与字段对齐（`shipdata-contract.d.ts`）
 
-- 当前草案：[shipdata-contract.d.ts](./shipdata-contract.d.ts)（仅类型声明，无运行时代码）；P6 迁到 `wows-replays-web/src/services/shipdata/types.ts`。
+- 类型声明：[shipdata-contract.d.ts](./shipdata-contract.d.ts)（仅类型声明，无运行时代码）。
 - 约定：TS 的 `?` = 产物中可能省略（= Java null + `@JsonInclude(NON_NULL)`）；**缺失一律省略，不输出 null**。`schema: 1` 是字面量类型。
 - 命名对应（容易混的地方）：
 
@@ -763,7 +762,7 @@ public record Ship(long id, String index, String name, int tier, String group, S
 | `Manifest` 嵌套 | `ManifestSource` / `ManifestCounts` / `ManifestMeta` / `ManifestReport` |
 | `emit.*Table` | 同名 `*Table` |
 
-- 已知小漂移（**以 Java record 为准**）：`Modernization.triggers` 在 TS 写成 `Trigger[] | null`，但 Java record 是 `List<Trigger>` + `NON_NULL`：null 会**省略**而不是输出 `null`。P6 迁 `types.ts` 时改成 `triggers?: Trigger[]`。`view` 的 `titleKey` / `labelArgs` / `unit` / `positive` 同理按 `?` 处理。
+- 已知小漂移（**以 Java record 为准**）：`Modernization.triggers` 在 TS 写成 `Trigger[] | null`，但 Java record 是 `List<Trigger>` + `NON_NULL`：null 会**省略**而不是输出 `null`（TS 应为 `triggers?: Trigger[]`）。`view` 的 `titleKey` / `labelArgs` / `unit` / `positive` 同理按 `?` 处理。
 
 ---
 

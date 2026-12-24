@@ -6,7 +6,7 @@
 ## 0. 边界：shipdata 只提供数据源
 
 - shipdata 产出的是**数据源**：选项（升级品 / 舰长技能 / 信号旗 / 战役天赋）+ 每个选项的 modifier（name / value 或 speciesValues）+ 折叠用的 op/base（`modifier-meta.json`）+ 技能的非数值控制项（`equipment.skills[].traits`）+ 其余全局表（skill-grid / tech-tree / commanders）。
-- **「某个选择 → 加成 → 卡面」怎么算由外部实现负责**：读上面的表折叠出每个 modifier 的生效值，再作用到公式 / 卡面。shipdata 不做 build 求解。
+- **「某个选择 → 加成 → 卡面」的计算本库不负责（不实现）**：本库只提供上面的数据源；折叠、应用与 build 求解都不做。
 - `out/ships/<id>.json` 是 **stock 卡**：`ttx.Orchestrator.shipStats(ship, index)` 全部走 `ModifierBundle.identity()`（无玩家选择）。引擎重载仍接受 `ModifierBundle`（`Orchestrator.shipStats(ship, selection, bundle, level, index)`、`Derived.core(...)`），外部算好 bundle 后可复用公式层。
 - `ttx.FormulaLedger`（33 条）是代码内台账：每条公式读哪些 modifier 名、摘要与参考实现位置。
 
@@ -28,7 +28,7 @@
 
 ---
 
-## 2. modifier 的形态与语义（外部实现折叠用）
+## 2. modifier 的形态与语义（供消费方折叠用）
 
 ### 2.1 `ModifierValue`：value / speciesValues
 
@@ -151,7 +151,7 @@ return shiplevel contains tier || inShips
 
 - 消耗品（`Ability` 209 个 + `ShipAbilities` 槽位）的 modifiers 不在选项表里；消耗品卡在 `blueprint.consumables[]`（05 §3.1）。
 - 15.10 没有 `Special` 这个 `ParamType`：特殊能力是组件内段（`hull.specials.RageMode` → `combatInstructions`；主炮 `SwitchableModeArtilleryModule` → `alternativeFireMode`），在 `ShipVo.specialAbilities`（05 §3.7）。
-- 天赋 / 条件触发 / 消耗品 / 特殊能力 的**加成计算**同样归外部实现；shipdata 只给结构描述（`triggers`、`specialAbilities`、`blueprint.consumables`）。
+- 天赋 / 条件触发 / 消耗品 / 特殊能力 的**加成计算**本库不负责；只给结构描述（`triggers`、`specialAbilities`、`blueprint.consumables`）。
 
 ---
 

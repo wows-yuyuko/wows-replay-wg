@@ -27,7 +27,7 @@ Java 侧按 `wows-replay-wg` 的需要自己设计：**依赖库优先（无 CLI
 | 组件快照 | parse 时把 `ShipTtxComponents` 挂到 `Vehicle` 上，配 `MountPoint`/`ArmorMap`/anti-air/aircraft 等全量结构 | `Ship` 只保留 P1 的 `ComponentUnit` 原始字段；`ComponentsFactory.build(ship)` **按需**构建 6 张快照表 | 解耦 P1/P2；P2 只存卡面用得到的字段；不建全量模型 |
 | Gun 的附加数据 | `ArtilleryGunStats` 之外还有 `MountPoint.traverse()`、`mount_armor()` 等 | `Gun.hasTraverse`（由 `horizSector` 合法二元组判定）+ `Gun.armor` 直接折进 `Gun` | P2 只需「能否瞄准」「硬点装甲」两个事实，不引入 MountPoint 图 |
 | Selection | `ShipUpgradeSelection`（5 个 Option<String>，stock 取 parse 时的 stock_selection） | `ttx.Selection` record + `Selection.stock(ship)`（取自 `UpgradeSlot.baseline()`） | 复用 P1 已有 5 槽模型，不再存一份 selection |
-| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`、`SkillGrid`、`TechTree`（数据源）；折叠由外部实现 | 按 04 自行设计（不搬 Rust 的状态机）；已实现并锁手算锚点 |
+| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`、`SkillGrid`、`TechTree`（数据源）；本库不负责折叠 | 按 04 自行设计（不搬 Rust 的状态机）；已实现并锁手算锚点 |
 | Provenance | 每个 factory 泛型 `R: Recorder`，传 `sources`/`rec`，记录每一处 modifier 来源 | **完全不搬**；用 `FormulaLedger`（33 条：id/摘要/modifier/出处行号）做文档级追溯 | 运行期 provenance 是调试设施；P2 不需要。需要时以后再加 |
 | Factories | 每分区一个 pub fn，带 `sources`/`rec`/`reload_coeff`/`spotter_range`/`fc_name` 等 | `ttx/factories/*`：按分区拆类，静态纯函数；入参 = 组件快照 + `level` + `GameParamsIndex` + `ModifierBundle` | 短签名、可直接单测；P2 不做 reload_coeff/spotter |
 | 派生 | `wows-ship-stats` 51 项 + bearing/coverage 依赖 | `derived/Derived` 9 个核心（Barrels/Salvo/DPM/主炮 H+V 散布/Sigma/副炮 H+V 散布/TorpedoTubes）+ `DerivedRow` | 对齐 P2 目标；其余 42 项留 P5 |
@@ -58,7 +58,7 @@ emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个�
 
 入口（P2 / P3 的稳定表面）：
 - `ComponentsFactory.build(Ship)` → `Components`（含 `Hull/Engine/Gun/Artillery/Secondaries/TorpedoLauncher/FireControl`）
-- `Orchestrator.shipStats(Ship, GameParamsIndex)` → stock 卡；`shipStats(Ship, Selection, ModifierBundle, int level, GameParamsIndex)` → 可带修正（bundle 折叠归外部实现）
+- `Orchestrator.shipStats(Ship, GameParamsIndex)` → stock 卡；`shipStats(Ship, Selection, ModifierBundle, int level, GameParamsIndex)` → 可带修正（bundle 由调用方提供）
 - `Orchestrator.artilleryDispersion(Ship, Selection, ModifierBundle)` / `Orchestrator.artillerySigma(...)`
 - `Derived.core(Ship, Selection, ShipStats, ModifierBundle[, StockRanges])` → `List<DerivedRow>`
 - `OptionExtractor.extract(index[, catalog[, warnings]])` → `Result`（equipment / signals / talents / commanders + `unknownModifiers` + 4 张 key 查找表）
@@ -87,7 +87,7 @@ emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个�
 
 **候选（不挡 P4，按需做）**：
 - **Components 缓存——实测不需要**：`Orchestrator.shipStats` 与 `Derived.core` 各自 build 一次 `Components`，但 15.10 全量 1,246 船实测：`shipMap` 0.12s、`ComponentsFactory.build` 0.16s、`Orchestrator.shipStats` 0.24s、`stats+derived` 0.19s（另 decode+index 1.75s）——合计约 2.3s，远低于 30s 目标。先不加缓存（不加全局状态）；等 P4 真正 batch 再决定。
-- **按需算分区**（P6 `calc`）：只重算被 selection 改到的分区；现在每次整卡重算（8 船 golden 总耗时 ~1.5s，含解码）。
+- 按需算分区（未来可选）：只重算被 selection 改到的分区；现在每次整卡重算（8 船 golden 总耗时 ~1.5s，含解码）。
 - **全量性能基线（已测，15.10 本机）**：decode+index 1.75s；shipMap 1,246 船 0.12s；Components 0.16s；`Orchestrator.shipStats` 0.24s；`stats+derived` 0.19s（11,008 条 derived 行）→ 合计 ~2.3s；30s 目标余量很大。内存峰值未测（P4）。
 - **f32 模拟**：目前 double；如某些边界需要与 f32 逐位一致，再在关键公式上局部对齐（目前 1e-4 相对容差已过）。
 

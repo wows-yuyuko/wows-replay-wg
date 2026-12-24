@@ -1,6 +1,6 @@
 # 03 · 卡面（TTX）引擎：Java 设计
 
-> 归属：`wows-replay-wg-shipdata/ttx/`、`derived/` · 状态：**P0–P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）· P6 ⬜
+> 归属：`wows-replay-wg-shipdata/ttx/`、`derived/` · 状态：**P0–P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）
 > 本文以 **Java 侧设计** 为主线；`wows-toolkit` 只是参考实现（不是规范），对照集中在文末「附录 A」。
 > 与参考实现的差异、优化记录见 [10-our-design.md](./10-our-design.md)。
 
@@ -19,7 +19,7 @@
   MainBatteryDispersionAtStockRange、MainBatteryVerticalDispersionAtStockRange、MainBatterySigma、
   SecondaryDispersionAtStockRange、SecondaryVerticalDispersionAtStockRange、TorpedoTubes。
 - stock 卡 = `Selection.stock(ship)` + `ModifierBundle.identity()`；同一条装配链接受任意
-  Selection / ModifierBundle（P3 / P6 复用）。
+  Selection / ModifierBundle。
 
 **还没做**：consumables（P5）、anti-air / 特殊能力 / 起火进水等其余 42 项 derived（P5）、
 `ShipStats.rows()` / `view`（P4）。
@@ -333,7 +333,7 @@ visibility   = VisibilityFactory.visibility(hull, hasBigGun, artillery?.range, s
 | `ttx/orchestration.rs` 143-324、100-113 | 装配顺序、射程/σ/散布 helper | `Orchestrator`（无 provenance `ship_stats_with` 重载；+artilleryDispersion/Sigma） |
 | `wows-ship-stats/src/derived.rs` 885-980、1288-1365 | 9 项核心派生语义与行序 | `derived/Derived`、`DerivedRow` |
 | `wows-ship-stats/src/{fires,torpedoes,bearing,resistance,anti_air,stat,mounts}.rs` | P5 派生参考（未搬） | P5 |
-| `ttx/modifiers.rs` / `effects.rs` | modifier 折叠语义（参考） | 折叠由外部实现；shipdata 保留 `build.ModifierCatalog` 数据源（见 04、09） |
+| `ttx/modifiers.rs` / `effects.rs` | modifier 折叠语义（参考） | 本库不负责折叠；保留 `build.ModifierCatalog` 数据源（见 04、09） |
 
 **有意没照搬的**（详见 10）：newtype 单位包装、`Option` 类型、`Recorder`/provenance、`MountPoint` 全量图、`EffectCoeff`/`ReloadCoeffs`、
 51 项派生、parse-time `Vehicle.ttx_components`。

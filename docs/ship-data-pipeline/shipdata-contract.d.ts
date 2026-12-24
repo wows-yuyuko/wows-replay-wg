@@ -1,6 +1,6 @@
 // shipdata-contract.d.ts — P0 契约草案（2026-12-21）
 // 与 Java `com.shinoaki.wowsreplay.shipdata.emit.*` record 逐字段对齐；契约源 = 05-output-contract.md。
-// 仅类型声明（无运行时代码）；P6 迁移到 wows-replays-web/src/services/shipdata/types.ts。
+// 仅类型声明（无运行时代码），对应 Java 侧 ShipVo / meta / view 契约。
 // 约定：`?` = 产物中省略（Java 侧 null + @JsonInclude(NON_NULL)）；缺失值一律省略，不输出 null。
 
 export type ViewFormat =

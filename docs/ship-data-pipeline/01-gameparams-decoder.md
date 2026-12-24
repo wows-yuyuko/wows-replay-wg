@@ -1,7 +1,7 @@
 # 01 · GameParams.data 解码器：Java 设计
 
 > 归属：`wows-replay-wg-shipdata` 的 `pickle/` 与 `gameparams/` · 状态：**P1 ✅ 已实现**（文件层、pickle 读取、顶层字典、索引；15.10 真实样本验证）
-> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）· **P6 ⬜**（详见 09 §11 收尾状态）
+> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）
 > 本文以 **Java 侧设计**为主线；`wows-toolkit` 只是参考实现（不是规范），对照集中在文末「附录 A」。
 > 实体建模见 [02-entity-model.md](./02-entity-model.md)；卡面引擎见 [03-ttx-engine.md](./03-ttx-engine.md)；与参考实现的差异取舍见 [10-our-design.md](./10-our-design.md)。
 
@@ -30,7 +30,7 @@ GameParamsIndex.build(baseDict, warnings)     → GameParamsIndex（byId / byInd
 | `gameparams.GameParamsIndex` | 三张索引表 + 类型计数审计（02 §3） |
 | `gameparams.GameParamsFormatException` | 文件/格式错误（checked） |
 
-**状态**：解码层 P1 ✅；P4 产物写出（emit / view / manifest）与库 API 包装、P5 扩展卡面已在后续阶段完成（收尾 145 tests，见 09 §11）。P6 接入方/接口未开始。解码层没有全局状态：每次调用新建 reader，线程内可重入。
+**状态**：解码层 P1 ✅；P4 产物写出（emit / view / manifest）与库 API 包装、P5 扩展卡面已在后续阶段完成（收尾 145 tests，见 09 §11）。解码层没有全局状态：每次调用新建 reader，线程内可重入。
 
 ---
 

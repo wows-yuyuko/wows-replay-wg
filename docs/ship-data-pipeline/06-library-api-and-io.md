@@ -2,7 +2,7 @@
 
 > 归属：`wows-replay-wg-shipdata` 的 `api/`（库门面）+ 可直接调用的引擎（`gameparams/`、`ttx/`、`derived/`）。
 > 定位：**`wows-replay-wg-shipdata` 是供其它项目 / 服务按 Maven 依赖引入的 jar**（直接 import 类）；**不提供 main、不提供 CLI**；错误用异常类别和报告表达，不涉及进程退出码。
-> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）· **P6 ⬜ 未开始**。收尾 145 单测 / 24 类（09 §11）。
+> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）。收尾 145 单测 / 24 类（09 §11）。
 > 相关：[05-output-contract.md](./05-output-contract.md)（JSON 契约）· [10-our-design.md](./10-our-design.md)（取舍）· [09-progress-and-handoff.md](./09-progress-and-handoff.md)（进度）
 
 ---
@@ -41,7 +41,7 @@
 ```
 
 - ① 是「把 `GameParams.data` 编成 `out/` 产物」的库门面（已实现）。
-- ② 是 P1/P2 已实现的引擎路径：宿主可把单船计算嵌进自己的服务（P6 的 `calc` 接口即复用整条链，见 07 §5）。**不走 `ShipDataCompiler` 也不需要 `out/`**。
+- ② 是 P1/P2 已实现的引擎路径：宿主可把单船计算嵌进自己的服务。**不走 `ShipDataCompiler` 也不需要 `out/`**。
 - 目录监听、定时、上传、HTTP 路由、鉴权、缓存、日志 —— 都归宿主；本库不提供也不替宿主决定。
 
 ### 0.3 包地图与稳定面
@@ -218,10 +218,10 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 | `ttx.ShipStats.toBlueprint` | `ShipVo.Blueprint` | 零单位翻译的字段拷贝（P2 ✅） |
 | `derived.DerivedRow.toShipVo` | `ShipVo.DerivedRow` | `Count` → long、`unit` → wire（P2 ✅） |
 | `ttx.Selection.stock` | `Selection` | 取 5 槽 baseline（`UpgradeSlot.baseline()`） |
-| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；折叠由外部实现填 |
+| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；本库不负责折叠 |
 
 - **P2 的边界**：`ShipStats` 只有 9 个数值分区 + `fireControl`（恒 null）+ `consumables`（null）；derived 只有核心 9 项。其余 42 项、AA、consumables、特殊能力、`View` 都是 P5 / P4。
-- `Orchestrator.shipStats` 每次 build 一次 `Components`，`Derived.core` 也 build 一次 —— 实测不需要缓存（10 §5）。无共享可变状态，适合在服务端按请求调用（P6）。
+- `Orchestrator.shipStats` 每次 build 一次 `Components`，`Derived.core` 也 build 一次 —— 实测不需要缓存（10 §5）。无共享可变状态。
 - `GameParamsIndex`、`Ship`、`ShipStats` 都是 record / 只读集合（构建后不再改）；跨线程共享 index 安全。
 
 ---
@@ -265,7 +265,7 @@ out/
 - 残留 `.old-*` 但没有 staging：若 `out/ships` / `out/meta` 缺失 → 把 `.old` 移回；否则按 manifest 校验后清掉 `.old`。
 - 拿不准就保留 `.old-*` 并在异常里说明（不静默删）；最坏重编。
 - **约定：同一 `out` 不并发 `compile`**，否则启动清理可能误删别人的 staging。调用方自己串行化（例如单实例锁）。
-- **读方（P6 服务）**：以 `manifest.json` 为提交点；读到新 manifest 就整体重载（不是边换边逐文件读）。跨 `ships` / `meta` 的目录切换不是单个原子操作——**切换窗口内旧 manifest 可能短暂指向新目录**。读方应在检测到 manifest 变化后重新加载，并按 `source.sha256` / `version` 判定是否同一版本。
+- **读方**：以 `manifest.json` 为提交点；读到新 manifest 就整体重载（不是边换边逐文件读）。跨 `ships` / `meta` 的目录切换不是单个原子操作——**切换窗口内旧 manifest 可能短暂指向新目录**。读方应在检测到 manifest 变化后重新加载，并按 `source.sha256` / `version` 判定是否同一版本。
 
 - `out/` 里只应有 `manifest.json` / `ships/` / `meta/`；不写日志、临时文件（staging / 备份为编译期内部，成功后必须消失）。
 - staging 放在 `out/` 内：与目标同一文件系统，`rename` 才能原子 / 近原子。
@@ -328,8 +328,8 @@ out/
 
 - P2 的实测只覆盖到 `derived`（未含 `view` / 写盘）；P4 完成后用 `CompileReport.timings` 补齐。
 - 先单线程写通；若全量超预算再考虑按船并行（船间只共享只读 index，天然易并行）。**现在不需要 Components 缓存**：P2 实测余量很大，且无全局状态更干净（10 §5）。
-- 内存：`GameParamsFile.Content` 同时持有 `fileBytes` 与 inflate 后的字节；`GameParamsPickleReader` 的 memo 最大下标 1,306,729；`GameParamsIndex` 保留 24,496 个 `Param`。索引建完即可丢原始树；`compile` 别把 `Content` / `decoded` 长期留在静态字段里。服务端建议 `-Xmx2g` 起步。
-- 调用姿势：`compile` 是阻塞的同步调用，放后台 / 工作线程，不要放在对延迟敏感的请求线程首屏路径。P6 的 `calc` 只走内存计算路径（不重跑 `compile`）。
+- 内存：`GameParamsFile.Content` 同时持有 `fileBytes` 与 inflate 后的字节；`GameParamsPickleReader` 的 memo 最大下标 1,306,729；`GameParamsIndex` 保留 24,496 个 `Param`。**已实现**：索引建完立刻把 `content / decoded / base / rawBytes` 置 null 释放（实测 peak ~1.0–1.4GB、`-Xmx1g` 可跑，见 08 §5 内存）。服务端建议 `-Xmx2g` 起步。
+- 调用姿势：`compile` 是阻塞的同步调用，放后台 / 工作线程，不要放在对延迟敏感的请求线程首屏路径。
 
 ---
 
@@ -344,7 +344,7 @@ out/
 | `ModifierCatalog` / `OptionExtractor` / `SkillGrid` / `TechTree`（数据源） | ✅ P3 | `build/` |
 | `view` 生成、VO 装配、manifest、meta 写出、契约自检、原子写 | ✅ P4 | `view/ViewBuilder`、`compile/*` |
 | 消耗品 / 其余 42 项 derived | ✅ P5 | `ttx/ConsumablesBuilder`、`derived/Derived` |
-| `WowsToolsService` 引 jar 加载 `out/` 并暴露 `calc` | ⬜ P6 | 07 §5 |
+| 
 
 - 旧的 `cli` 包与 main 模块里的命令行入口已删除；现在只有 `api` 包（`CompileOptions` / `CompileReport` / `ShipDataException` / `ShipDataCompiler`）。
 - P4 若要调整 `CompileOptions` 字段（例如加 `strict` / `force`），先改 record + 本文；不要把它做成隐式全局配置。

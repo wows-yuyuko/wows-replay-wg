@@ -1,6 +1,6 @@
 # 08 · 验证与回归（当前实现）
 
-> 状态：**P0–P5 ✅ · P6 ⬜ 未开始**；**24 个测试类 / 145 个单测全绿**；8 船 golden + 1246 船全量 golden
+> 状态：**P0–P5 ✅ 未开始**；**24 个测试类 / 145 个单测全绿**；8 船 golden + 1246 船全量 golden
 > 配套：[03 TTX 引擎](./03-ttx-engine.md) · [04 modifier 数据源](./04-modifiers-and-effects.md) · [05 产物契约](./05-output-contract.md) · [09 进度与交接](./09-progress-and-handoff.md)
 > 验证主线是 **Java 单测 + 金样本**；`wows-toolkit` 只是参考实现，对拍是回归手段，不是规范。
 
@@ -117,7 +117,14 @@ mvn -o -pl wows-replay-wg-shipdata -am test
 | 全套单测 | ≈15s |
 
 - 未加缓存：`Orchestrator.shipStats` 与 `Derived.core` 各自 `ComponentsFactory.build` 一次（全量 0.16s），无全局可变状态。
-- 内存峰值未测（全量用 `-Xmx2g` 跑通）。
+
+**内存（全量 1246 船，Java 25 实测）**
+
+- 峰值堆约 **1.0–1.4GB**（G1 used 采样；`-Xmx2g` 下 phase max：decode 962 → index 1006 → ships 1130 → meta 1309 → write 1424MB）。
+- 最小可用堆：**`-Xmx1g` 能跑完（≈7.5s，peak ≈1018MB）**；`-Xmx768m` 在 pickle 解码阶段 OOM。
+- 阶段（live，`System.gc` 后）：读+解压 212MB → pickle 解码 934MB（原始对象树 ~700MB，最大头）→ index 989MB → 丢 content/decoded/base 后 424MB → allShips 445 → all ShipVo 659 → meta 629 → GC 475MB。
+- **已做**：`GameParamsIndex.build` 之后立刻释放 `content / decoded / base / rawBytes`（约 550MB live）——后续阶段峰值明显下降（1g 下 ships/meta 781/835MB）；但整体峰值仍在 decode（~1GB）。
+- **未做**（可继续降峰值）：流式 pickle 解码（顶层 `''` 字典逐条 → Param → index，不必物化 700MB 原始树）；逐船写盘（不攒全量 ShipVo，~200MB）。
 
 ---
 
@@ -131,9 +138,6 @@ mvn -o -pl wows-replay-wg-shipdata -am test
 
 ---
 
-## 7. 未完成（详见 09 §11.4）
+## 7. 遗留（SPI）
 
-- **SPI by-bearing 真实 facings**：`spi.HullHardpointFacings` 无实现 → 10 项 by-bearing 派生缺失（默认 41/51）。
-- **P6**：`calc` 接口 / 旧前端切换 —— 已 re-scope，未开始；技能 / 升级品加成的折叠由**外部实现**（shipdata 只给数据源）。
-- 信号旗 / talents / 条件触发的 golden（可选加深）。
-- preview 无真浏览器截图验证、无 CI（可选项）。
+- **SPI by-bearing 真实 facings**（留 SPI，不做）：`spi.HullHardpointFacings` 无实现 → 10 项 by-bearing 派生缺失（默认 41/51 项）；只有 `BearingTest` 的假 SPI 结构测试。

@@ -1,7 +1,7 @@
 # 09 · 进展与交接
 
 > 更新：2026-12-25 · 模块：`wows-replay-wg-shipdata` · 新接手先读本文件再看 01~08、10。
-> 状态：**P0–P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）** · **P6 ⬜ 未开始（已 re-scope）**。
+> 状态：**P0–P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）** 。
 > §1–§10 是各阶段实现记录（含当时时点的数字），**当前状态与 TODO 以 §11 为准**。
 >
 > **版本政策（2026-12-23）：只向前兼容，不考虑向后兼容（05 §9）—— 不为旧 out / 旧字段 / 旧 schema 留兼容分支。**
@@ -20,7 +20,6 @@
 | P3 数据源与全局表 | ✅ | `build/`：ModifierCatalog + OptionExtractor + SkillGrid + TechTree（数据源；+48 新单测）|
 | P4 产物与库入口 | ✅ | `compile` 写出 out/（manifest + 1246 ship 文件 + 8 meta）；ViewBuilder / rows() / 契约自检 / staging 原子写 |
 | P5 扩展卡面 | ✅ | 消耗品 / AA + prioritySector / 51 derived（by-bearing 10 项走 SPI，TODO）/ view 51 项 / 特殊能力 / 机组·空袭·深弹 / 全量 golden 对拍（40650 derived 行、1246 船 ShipStats、aircraft/CI/alt）|
-| P6 calc 接口与前端切换 | ⬜ | — |
 
 ---
 
@@ -71,7 +70,7 @@ MVN="$HOME/.m2/wrapper/dists/apache-maven-3.9.9/977a63e90f436cd6ade95b4c0e10c20c
 | `derived/DerivedStat`(51) `derived/DerivedUnit`(11) | 派生枚举清单（声明顺序 = 输出顺序；用 `values()`，没有 `ALL`） |
 | `view/ViewFormat`(17) | `format` 合法集合 |
 | `api/CompileOptions` `CompileReport` `ShipDataException`(Kind) `ShipDataCompiler` | 库入口（**无 CLI**） |
-| `docs/ship-data-pipeline/shipdata-contract.d.ts` | TS 契约草案（P6 移到 `wows-replays-web/src/services/shipdata/types.ts`） |
+| `docs/ship-data-pipeline/shipdata-contract.d.ts` | TS 类型声明 |
 
 ### P1 · 解码与实体
 
@@ -279,7 +278,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
   - 新增 `wows-replay-wg-shipdata/**`（其中 `api/` 是库入口；**无 CLI**；`wows-replay-wg-main` 未挂依赖）
   - 删除 `wows-replay-wg-ship/**`（含 `temp/ship_cp.txt`）
 - **文档**：`docs/` 在 `.gitignore` 第 564 行 → `docs/ship-data-pipeline/**` 不进 git；交接给别的环境时要单独传。
-- **任务看板**：P0/P1/P2/P3 completed（P2 核心完成；消耗品/防空等扩展未做）；P4~P6 pending。
+- **任务看板**：P0/P1/P2/P3 completed（P2 核心完成；消耗品/防空等扩展未做）；P4~P5 pending。
 - 本地 scratch 新增：`temp/golden-gen/` + `temp/wt-min/`（Rust 金样本生成 + 离线最小 toolkit 副本）、`temp/p2-golden/`（8 份 golden，副本在 shipdata/src/test/resources/golden）。
 - 本地 scratch：`temp/p2-inspect/` 为 P2 探查脚本（可删，事实已收录 §4.1）；真实样本 `temp/wows-data/data-15.10.*` 未入 git。
 
@@ -326,7 +325,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 
 - `OptionExtractor.extract(index)` → `equipment.json` / `signals.json` / `talents.json` / `commanders.json`；`SkillGrid.table()` → `skill-grid.json`；`TechTree.build(index, warnings)` → `tech-tree.json`；`ModifierCatalog.toTable(names)` → `modifier-meta.json`。
 - `equipment.skills[].traits`：`reloadExcludedConsumables`（`excludedConsumables`）/ `mergesFireZones`（`fireResistanceEnabled`）。
-- 折叠 / 应用由外部实现；引擎重载 `Orchestrator.shipStats(ship, selection, ModifierBundle, level, index)` / `Derived.core(...)` 保留（stock → identity）。
+- 本库不负责折叠 / 应用；引擎重载 `Orchestrator.shipStats(ship, selection, ModifierBundle, level, index)` / `Derived.core(...)` 保留（stock → identity）。
 
 
 ## 9. P4 已实现（2026-12-23）
@@ -337,7 +336,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 
 | 类 | 作用 |
 |---|---|
-| `view/ViewBuilder` | `build(ShipStats, List<DerivedRow>) → View`：sections/blocks/rows（stock 与 P6 calc 共用）。9 个 section；block = main/gun/shells/mounts/derived；row key = TtxStat 名（带 qualifier 时 `.<qualifier>`；derived 前缀 `derived.`）；labelKey = `datatools.ship.labels.<camel>`；titleKey = `datatools.ship.blocks.<...>`；带 qualifier 的行 `labelArgs = {"qualifier": ...}`。 |
+| `view/ViewBuilder` | `build(ShipStats, List<DerivedRow>) → View`：sections/blocks/rows。9 个 section；block = main/gun/shells/mounts/derived；row key = TtxStat 名（带 qualifier 时 `.<qualifier>`；derived 前缀 `derived.`）；labelKey = `datatools.ship.labels.<camel>`；titleKey = `datatools.ship.blocks.<...>`；带 qualifier 的行 `labelArgs = {"qualifier": ...}`。 |
 | `ttx/ShipStats.rows()` | 81 个 TtxStat 展平（按枚举声明顺序稳定排序）；布尔 1/0（StatRow.value 是 Number）；consumables 为空时不出 consumable 行。 |
 | `compile/ShipVoAssembler` | Ship + ShipStats + Derived → ShipVo：cost / nextShips / modules / stats / view / extras（hull：tonnage + size[3] → length/width/height）。 |
 | `compile/MetaBundle` | P3 的 7 张内存表 + unknownModifiers。 |
@@ -364,11 +363,10 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 | `api/ShipDataCompilerTest` | 10 | 全量 compile 契约/计数/manifest、抽样 ShipVo（blueprint/modules/stats/view/extras）、幂等（除 compiledAt）、only 局部产物、未匹配 selector、pretty、缺/坏输入 → INPUT、out 是文件 → OUTPUT、崩溃残留清理 |
 | `compile/ContractCheckTest` | 6 | 合法样本通过；坏文本（空 / `@` 前缀）、坏 format、NaN、重复 view key、重复 derived key → Violation |
 
-### 9.4 剩余（P5 / P6）
+### 9.4 后续（P5 已完成）
 
 - P5：consumables（ShipStats.consumables 仍 null → view 不出 consumables section）、AA / 其余 42 derived、机组。
-- P6：`WowsToolsModule` calc 接口 + 前端；ViewBuilder 共用（`ViewBuilder.build(stats, derived)`）。
-- view 的 labelKey/titleKey 是新命名的 `datatools.ship.labels.*` / `datatools.ship.blocks.*`（P6 前端需补 i18n key）；`labelArgs.qualifier` 约定同理。
+- view 的 labelKey/titleKey 命名 `datatools.ship.labels.*` / `datatools.ship.blocks.*`；`labelArgs.qualifier` 约定同理。
 
 
 ---
@@ -477,7 +475,7 @@ by-bearing 派生仍未做——需要 hull model 的 hardpoint facing（GamePar
 
 **按设计不出（非缺陷）**
 - 10 个 by-bearing derived：FiresPerMinuteTotal / MainBattery / Secondary / SecondaryGroup，TorpedoesPerMinute、WithReloadBooster、WithReloadBuff，TorpedoDamagePerMinute、WithReloadBooster、WithReloadBuff。
-  需要 hull model 的 hardpoint facing（来自装甲/模型导出，GameParams 无此数据）；Rust golden 生成时 `coverage: None` 同样跳过这 10 项。等 P6 接入模型数据后再开 `MountCoverage`。
+  需要 hull model 的 hardpoint facing（来自装甲/模型导出，GameParams 无此数据）；Rust golden 生成时 `coverage: None` 同样跳过这 10 项。`spi.HullHardpointFacings` 留口（TODO，本库不实现）。
 
 **延后（05 契约未定义输出形状，不能凭空造字段）**
 - 机组 / 空袭 / 深弹明细（wows-query aircraft.rs 风格）：数据已在 AircraftFires 用到起火；明细分区未定契约。
@@ -516,7 +514,7 @@ by-bearing 派生仍未做——需要 hull model 的 hardpoint facing（GamePar
 
 ### 10.9 简单预览界面（preview/）+ 可用版（2026-12-23）
 
-范围调整（用户）：**WowsToolsModule / 旧前端 wows-replays-web 不再管**；本项目交付「可用的解析数据 + 简单本地 web 查看页」。
+范围：本项目交付「可用的解析数据 + 简单本地 web 查看页」。
 special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后续可选，不阻塞。
 
 - 新目录 `preview/`（纯静态，无 npm/无构建）：
@@ -604,7 +602,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 
 ## 11. 收尾状态（2026-12-23，以本节为准）
 
-- **阶段**：P0–P5 ✅；P6 ⬜ 未开始（已 re-scope，不做）。
+- **阶段**：P0–P5 ✅ 完成。
 - **测试**：**145 单测全绿 / 24 个测试类**；`out/` 已按 15.10 重编译（1246 船，36.9 MB）。
 - **版本政策**：**只向前兼容，不考虑向后兼容**（05 §9、docs README D12、根 README）。
 - **提交**：P5 全部已提交（§11.3）；`docs/` / `out/` / `temp/` 按 .gitignore 不入库。
@@ -641,57 +639,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 | `5f33046` | 换船体读错主炮/鱼雷、三个技能不生效、展示层单位方向 |
 
 
-### 11.4 仍 TODO（当前未完成）
+### 11.4 仍 TODO
 
-1. **SPI by-bearing 真实 facings**（用户：留 TODO，未来再说）—— 10 项 by-bearing + 真实数值对拍（`spi.HullHardpointFacings` 无实现 → 默认 41/51）。
-2. **技能 / 插件加成的计算（外部实现）**：shipdata 只提供数据源（`equipment.json` modifiers / traits、`modifier-meta.json` op/base 等）；折叠与应用不在本仓库内。
-3. P6（`calc` 接口 / 旧前端切换）—— 已 re-scope，未开始。
-4. 信号旗 / talents / 条件触发的 golden（可选加深）。
-5. preview 无真浏览器截图验证 / 无 CI（可选项）。
+1. **SPI by-bearing 真实 facings**（留 SPI，不做）—— 10 项 by-bearing 派生需要 hull model 的 hardpoint facing（GameParams 无此数据）；`spi.HullHardpointFacings` 无实现 → 默认 41/51 项；`BearingTest` 有假 SPI 结构测试。
 
-
-### 10.16 预览页界面按「船体 → 主炮 → 鱼雷 → 飞机 → 副炮 → 空袭 → 防空 → 声纳 → 消耗品」分组（2026-12-23）
-
-- 用户要求：界面数据显示按 9 组重排（顺序固定）：**船体 · 主炮 · 鱼雷 · 飞机 · 副炮 · 空袭(含反潜空袭) · 防空 · 声纳 · 消耗品(含替代设计 / 战斗指令)**。
-- 只改 preview（展示层）；数据契约 / view.sections / 145 tests 不变。
-- preview 默认 tab 从 `view` 改为 `hull`；tab 栏 = 9 个分组 + 「数据源 / 原始 JSON」。
-  - 分组内聚合：view 行（按 section 归属）+ 相关 derived 行（`derivedGroupOf`）+ 结构数据：
-    - 船体：extras.hull + durability/mobility/underwaterMobility/armor/battery/visibility + Fire*/Flood*/BatteryRechargeTime
-    - 主炮 / 鱼雷 / 副炮：对应 view section + derived（MainBattery* / Torpedo* / Secondary* + FiresPerMinuteTotalAllMounts / SecondaryAllMounts）
-    - 飞机：aircraft.squadrons + 机队飞机起火派生；空袭：airStrikes（`*_ASW_*` 标「反潜空袭」）+ depthCharges（深弹）+ 空袭飞机起火派生
-    - 防空：view.antiAir + Aa* + prioritySector
-    - 声纳：检测类消耗品 sonar / hydrophone / rls / submarineLocator（detectionRadius、work/reload/charges）+ ConsumableDetectionRadius view 行 + 该类 ConsumableAllChargesTime
-    - 消耗品：view.consumables + blueprint.consumables 全字段卡 + alternativeFireMode（替代设计）+ combatInstructions（战斗指令）+ 消耗品派生
-  - 旧数据源视图（view 行 / 派生 / 统计行 / 机组·空袭·深弹 / 特殊能力 / 防空扇区 / 蓝图 / 模块·扩展 / 原始 JSON）收进「数据源 / 原始 JSON」tab。
-- 新增 CSS `.datalinks` / `.dlink`；DOM-stub 烟测：9 船 × 9 组 + 9 个旧 tab 全渲染无错。
-
-
-### 10.17 替代射击的替代弹药参数（ship 契约）+ 「特殊指令」独立 tab（2026-12-23）
-
-**问题**：替代射击（SwitchableModeArtilleryModule）会改主炮参数（例 Victoria：AP 12000→9000、HE 5100→3825），但原输出只有 secondaryAmmo 的 name/limit，界面看不到替代弹的伤害/穿深等。
-
-**数据（契约扩展）**
-- `ShipVo.AlternativeAmmo` 从 `(name, limit)` → **`(name, limit, Shell shell)`**（Shell 同 blueprint.artillery.shells）。
-- `SpecialAbilitiesBuilder.alternativeFire(ship, index)`：对 secondaryAmmoList 里每个替代弹名 → `index.byName` → `Projectile.of` → `ShellStatsFactory.shellStats(name, proj, ship.tier(), false, identity)` → `ShipStats.toVoShell`（改 public）。
-- `SpecialAbilitiesBuilder.build(ship)` → `build(ship, index)`；ShipVoAssembler / 测试同步改。
-- 实测：36 艘有替代射击，17 艘带 secondaryAmmo（共 35 条）全部解析出 Shell；Victoria 的 AP 9000 / HE 3825、口径 381、初速 850/880、HE 穿深 64、起火 24（标准 AP 12000 / HE 5100）。
-- 测试：SpecialAbilitiesTest +2（Victoria 替代弹字段 + 36/17/35 全局覆盖）→ **145 tests**。
-
-**界面（preview）**
-- 新增独立 tab **「特殊指令」**（分组顺序最后，key=`special`）：替代射击（burst 参数 + 替代弹药表：类型/伤害/口径/初速/穿深/起火率/进水率/备弹，带「对比标准弹：伤害 12000 → 9000」列 + 标准弹折叠表）+ 作战指令（Combat Instructions）。
-- 「消耗品」分组不再含替代射击/作战指令（只留 pointer 提示）；主炮分组在有替代射击时提示「→ 见特殊指令」。
-- DOM-stub 烟测：Victoria 特殊指令 tab 显示 9000/3825 与对比列；PVSD010 显示作战指令；Gearing 显示「无特殊指令」。
-
-
-### 10.18 换船体与展示层的修正（2026-12-24）
-
-| 问题 | 例子 | 修正 |
-|---|---|---|
-| 主炮 / 鱼雷卡面取升级列表第一个组件，换船体后读错 | Udaloy B 船体鱼雷 77 秒，应为 134 秒 | `ComponentsFactory.build(ship, selection)` 取选中船体挂的组件 |
-| 同一问题影响 stock 卡 | Phoenix 鱼雷 66 秒 6 管，应为 44 秒 4 管 | 同上；其它船的 stock 卡不变 |
-| 飞机起火率技能加成路径 | Langley 火箭弹 7%，应为 8% | `AircraftFires` 走 `WeaponTables.calculateBurnChance` |
-| 展示层单位、精度、方向 | 烟雾半径 0.45 km 显示成 `0 m` | `ViewBuilder.specOf`；回血速度改为百分数（0.005 → 0.5，`%/s`） |
-
-- **`view` 的值有变化**：`ConsumableRegenerationHpSpeed` 从比例变成百分数，单位 `%/s`；`stats` / `blueprint` 里仍是比例。
-- 装不上该船体的升级项仍退回列表第一个组件。
-- 全量 golden 按 `UpstreamFirstComponent` 规则排除参考实现读错组件的船。

@@ -124,6 +124,15 @@ public final class ShipDataCompiler {
         List<Param> shipParams = sortedShips(index);
         timings.put("index", ms(t));
 
+        // 原始解码树（~700MB）是最大的一块内存：索引建好后立刻释放，不再留到 compile 结束。
+        // 只保留后续还要用的两个标量（source 长度 / pickle 协议）。
+        int rawSize = rawBytes.length;
+        int pickleProtocol = decoded.protocol();
+        content = null;
+        decoded = null;
+        base = null;
+        rawBytes = null;
+
         // ── 选船 ──────────────────────────────────────────────────────────
         var selected = new LinkedHashSet<Long>();
         if (!partial) {
@@ -207,8 +216,8 @@ public final class ShipDataCompiler {
                 Manifest.SCHEMA,
                 version,
                 Instant.now().truncatedTo(ChronoUnit.SECONDS).toString(),
-                new Manifest.Source(file.getFileName().toString(), rawBytes.length, sha256, modifiedAt,
-                        decoded.protocol()),
+                new Manifest.Source(file.getFileName().toString(), rawSize, sha256, modifiedAt,
+                        pickleProtocol),
                 counts,
                 metaPaths,
                 warnings.size() <= 50 ? List.copyOf(warnings) : List.copyOf(warnings.subList(0, 50)),
