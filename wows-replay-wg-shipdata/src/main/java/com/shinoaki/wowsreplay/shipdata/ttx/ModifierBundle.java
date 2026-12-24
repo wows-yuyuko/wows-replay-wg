@@ -5,7 +5,7 @@ import java.util.Map;
 /**
  * 修饰符折叠结果：{@code coef}（乘性，恒等 1.0）/ {@code bonus}（加性，恒等 0.0）/ {@code cap}（极值，可空）。
  *
- * <p>P2 stock 卡只用 {@link #identity()}；P3 由 BuildEffects 填入真实折叠值。</p>
+ * <p>P2 stock 卡只用 {@link #identity()}；真实折叠值由外部实现（读 equipment.json + modifier-meta.json）自行填入。</p>
  */
 public final class ModifierBundle {
 

@@ -1,7 +1,7 @@
 # 01 · GameParams.data 解码器：Java 设计
 
 > 归属：`wows-replay-wg-shipdata` 的 `pickle/` 与 `gameparams/` · 状态：**P1 ✅ 已实现**（文件层、pickle 读取、顶层字典、索引；15.10 真实样本验证）
-> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 23 测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden）· **P6 ⬜**（详见 09 §11 收尾状态）
+> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）· **P6 ⬜**（详见 09 §11 收尾状态）
 > 本文以 **Java 侧设计**为主线；`wows-toolkit` 只是参考实现（不是规范），对照集中在文末「附录 A」。
 > 实体建模见 [02-entity-model.md](./02-entity-model.md)；卡面引擎见 [03-ttx-engine.md](./03-ttx-engine.md)；与参考实现的差异取舍见 [10-our-design.md](./10-our-design.md)。
 
@@ -298,7 +298,7 @@ GLOBAL 2                PROTO 1                 STOP 1
 
 ## 7. 单测锚点
 
-全库 **101 个单测 / 15 个测试类 / 8 船 golden** 全绿（2026-12-21 实跑 `mvn -o -pl wows-replay-wg-shipdata test`；**P5 收尾后：145 个单测 / 23 个测试类 / 全量 golden**）。解码层直接相关 20 个（P3 新增的 48 个测试见 08 §3.1 / 09 §8.3）；`FieldsAndIdsKeysTest` 3 个覆盖 `RawParamMapper` / `GameParamsIndex`（02 §9）。
+全库 **101 个单测 / 15 个测试类 / 8 船 golden** 全绿（2026-12-21 实跑 `mvn -o -pl wows-replay-wg-shipdata test`；**P5 收尾后：145 个单测 / 24 个测试类 / 全量 golden**）。解码层直接相关 20 个（P3 新增的 48 个测试见 08 §3.1 / 09 §8.3）；`FieldsAndIdsKeysTest` 3 个覆盖 `RawParamMapper` / `GameParamsIndex`（02 §9）。
 
 | 测试类 | 数 | 锚点 |
 |---|---:|---|

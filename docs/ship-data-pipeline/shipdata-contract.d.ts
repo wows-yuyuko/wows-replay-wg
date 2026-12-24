@@ -321,11 +321,19 @@ export interface Modernization {
   triggers?: Trigger[] | null;
 }
 
+export interface SkillTraits {
+  /** 技能 excludedConsumables：reloadFactor 不作用的消耗品类型 */
+  reloadExcludedConsumables?: string[];
+  /** 技能 fireResistanceEnabled：防火专家，起火点减 1 */
+  mergesFireZones?: boolean;
+}
+
 export interface Skill {
   key: string; name?: string; nameAlt?: string; description?: string; icon?: string;
   tier?: number; species?: string[]; points?: number; epic?: boolean;
   modifiers?: ModifierValue[];
   triggers?: Trigger[];
+  traits?: SkillTraits;
 }
 
 export interface EquipmentTable { schema: 1; modernizations: Modernization[]; skills: Skill[] }

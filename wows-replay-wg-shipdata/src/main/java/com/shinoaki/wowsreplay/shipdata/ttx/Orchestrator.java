@@ -28,7 +28,7 @@ import java.util.Map;
  * 构建组件快照，再按分区调用 factories，得到 {@link ShipStats}。缺失组件 → 该分段 null（不编造值）。</p>
  *
  * <p>P2 仅 stock 卡（{@link ModifierBundle#identity()} + {@link Selection#stock(Ship)}）；P3 的
- * BuildEffects 只要传入非 identity 的 bundle 即可复用同一条装配链；consumables 走 {@link ConsumablesBuilder}。</p>
+ * 传入非 identity 的 bundle 即可复用同一条装配链（折叠加成由外部实现）；consumables 走 {@link ConsumablesBuilder}。</p>
  */
 public final class Orchestrator {
 

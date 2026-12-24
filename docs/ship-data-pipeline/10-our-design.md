@@ -48,17 +48,17 @@ ttx/            26 个：ShipStats、Components、ComponentsFactory、Selection�
                    Artillery/ShellStats/WeaponTables/Secondaries/Torpedoes）
 derived/         5 个：Derived、DerivedRow、DerivedStat、DerivedUnit (+package-info)
 api/             5 个：CompileOptions、CompileReport、ShipDataException(Kind)、ShipDataCompiler（**库入口，无 CLI**）
-build/           10 个（9 类 + package-info）：ModifierOp、ModifierMeta、ModifierCatalog、OptionExtractor、
-                 Build、BuildEffects、EffectiveModifiers、SkillGrid、TechTree；资源 3 个（modifier-settings.json、
+build/           7 个（6 类 + package-info）：ModifierOp、ModifierMeta、ModifierCatalog、OptionExtractor、
+                 SkillGrid、TechTree（Build / BuildEffects / EffectiveModifiers 2026-12-25 已删，计算交外部）；资源 3 个（modifier-settings.json、
                  skill-grids.json、skill-grids.LICENSE.txt）
 emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个（P0/P1/P2 既有）
 ```
 
-测试：`src/test/java` 23 个测试类 / 143 个测试（P0/P1 27 + P2 26 + P3 48 + P4/P5 42）；`src/test/resources/golden/` 8 船 JSON + `p5-derived/stats/details/builds` 4 个 gz；`src/main/resources/.../build/` 3 个资源。
+测试：`src/test/java` 24 个测试类 / 145 个测试（2026-12-25 移除 build 计算层后；BuildEffectsTest / SkillTraitsTest / P5BuildGoldenTest 已删）；`src/test/resources/golden/` 8 船 JSON + `p5-derived/stats/details` 3 个 gz；`src/main/resources/.../build/` 3 个资源。
 
 入口（P2 / P3 的稳定表面）：
 - `ComponentsFactory.build(Ship)` → `Components`（含 `Hull/Engine/Gun/Artillery/Secondaries/TorpedoLauncher/FireControl`）
-- `Orchestrator.shipStats(Ship, GameParamsIndex)` → stock 卡；`shipStats(Ship, Selection, ModifierBundle, int level, GameParamsIndex)` → 可带修正
+- `Orchestrator.shipStats(Ship, GameParamsIndex)` → stock 卡；`shipStats(Ship, Selection, ModifierBundle, int level, GameParamsIndex)` → 可带修正（bundle 折叠归外部实现）
 - `Orchestrator.artilleryDispersion(Ship, Selection, ModifierBundle)` / `Orchestrator.artillerySigma(...)`
 - `Derived.core(Ship, Selection, ShipStats, ModifierBundle[, StockRanges])` → `List<DerivedRow>`
 - `OptionExtractor.extract(index[, catalog[, warnings]])` → `Result`（equipment / signals / talents / commanders + `unknownModifiers` + 4 张 key 查找表）

@@ -1,8 +1,8 @@
 # 09 · 实施进度与交接（P0~P3 已完成）
 
 > 更新：2026-12-23 · 模块：`wows-replay-wg-shipdata` · 接手上一位的人/AI 先读本文件再看 01~10。
-> **收尾状态以 §11 为准**（145 单测 / 23 类 / 全量 golden），之后的修正见 §10.18（2026-12-24，163 用例 / 26 类）；§1–§10 是按阶段的历史记录，里面「未做 / 101 测」等字样是当时时点。
-> 状态：**P0 ✅ P1 ✅ P2 ✅ P3 ✅ P4 ✅ P5 ✅（145 单测全绿 / 23 个测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden；P5 = 消耗品 / AA / 51 derived（by-bearing 10 项走 SPI，留 TODO）/ view 51 项 / 特殊能力 / 机组明细 / priority sector / modifier 折叠 / mergesFireZones）** · P6 未开始。
+> **收尾状态以 §11 为准**（145 单测 / 23 类 / 全量 golden），之后的修正见 §10.18（2026-12-24）、§10.19（2026-12-25，删计算层 → **145 用例 / 24 类**）；§1–§10 是按阶段的历史记录，里面「未做 / 101 测」等字样是当时时点。
+> 状态：**P0 ✅ P1 ✅ P2 ✅ P3 ✅ P4 ✅ P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden；P5 = 消耗品 / AA / 51 derived（by-bearing 10 项走 SPI，留 TODO）/ view 51 项 / 特殊能力 / 机组明细 / priority sector / modifier 折叠 / mergesFireZones）** · P6 未开始。
 > P2 仅剩「消耗品 / 防空 / 特殊能力」等扩展卡面（原计划 P2 末或 P5），不挡 P5 主链。
 >
 > **版本政策（2026-12-23）：只向前兼容，不考虑向后兼容（05 §9）—— 不为旧 out / 旧字段 / 旧 schema 留兼容分支。**
@@ -609,7 +609,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 - 新增 `GoldenSamplesTest.noShipCarriesDefensiveAaFireIn1510` 锁定（0 艘）→ **142 tests**。未来版本若挂上会失败提醒，再补。
 
 
-### 10.15 补「带 modifier 的完整卡」golden（P3 缺口，2026-12-23）
+### 10.15 补「带 modifier 的完整卡」golden（P3 缺口，2026-12-23；2026-12-25 已删，见 §10.19）
 
 **版本政策（重点，用户明确）**：本项目**不考虑版本兼容性 —— 只向前兼容，不向后兼容**。已写入 05 §9（总则）、docs README D12、09 顶部；golden 一律绑定 15.10 快照，换版本重生成覆盖。
 
@@ -628,7 +628,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 ## 11. 收尾状态（2026-12-23，以本节为准）
 
 - **阶段**：P0–P5 ✅；P6 ⬜ 未开始（已 re-scope，不做）。
-- **测试**：**145 单测全绿 / 23 个测试类**（P0/P1 27 + P2 26 + P3 48 + P4/P5 42）；`out/` 已按 15.10 重编译（1246 船，36.9 MB）。
+- **测试**：**145 单测全绿 / 24 个测试类**（2026-12-25 移出 build 计算层后：删 BuildEffectsTest 14 / SkillTraitsTest 4 / P5BuildGoldenTest 1，OptionExtractorTest +1）；`out/` 已按 15.10 重编译（1246 船，36.9 MB）。
 - **版本政策**：**只向前兼容，不考虑向后兼容**（05 §9、docs README D12、根 README）。
 - **提交**：P5 全部已提交（§11.3）；`docs/` / `out/` / `temp/` 按 .gitignore 不入库。
 
@@ -640,7 +640,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 | `golden/p5-derived.json.gz`（158 KB gz） | 1246 船 × 40650 行 derived + 1131 船 prioritySector | `P5DerivedGoldenTest` 2 |
 | `golden/p5-stats.json.gz`（244 KB gz） | 1246 船完整 ShipStats；1246 船全部 consumable 卡 | `P5FullStatsGoldenTest` 2 |
 | `golden/p5-details.json.gz`（50 KB gz） | aircraft 结构 1246 船 + 399 架飞机明细 + CI 48 / alt 36 | `P5DetailsGoldenTest` 2 |
-| `golden/p5-builds.json.gz`（5 KB gz） | 8 个真实 build（modernization + skill）全卡 + derived + consumables | `P5BuildGoldenTest` 1 |
+| ~~`golden/p5-builds.json.gz`~~ | **2026-12-25 已删**：build 计算层移出 shipdata（`P5BuildGoldenTest` 一并删） | — |
 
 ### 11.2 已知偏差 / 例外（全部有文档）
 
@@ -661,6 +661,10 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 | `8cee456` | Defensive AA Fire 无数据锁定 |
 | `d4b336f` | 8 个 build 全卡 golden（带 modifier 的完整卡） |
 | `65da881` | README 版本兼容政策 |
+| `74ecfb4` | 替代射击替代弹药参数 + 特殊指令 tab |
+| `5f33046` | 换船体读错主炮/鱼雷、三个技能不生效、展示层单位方向 |
+
+> 2026-12-25 的变更（删计算层）见 §10.19。
 
 ### 11.4 仍 TODO
 
@@ -718,3 +722,16 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 - 对拍（15.6 / 15.7 / 15.8）：把参考实现改成同样按船体取组件后，换模块的卡只剩两类差异：3 艘测试船的 armor，和装不上该船体的炮 / 鱼雷组合（游戏里选不出来）。带技能 / 升级件的卡除测试船 armor 外只剩 f32 / f64 舍入差：全部技能三个版本都比了，单个技能 / 升级件只比了 15.8，全部升级件只比了 15.6（参考实现在 15.7 / 15.8 不认识 `auxTorpBoosterReloadCoeff`，直接报错）。
 - 装不上该船体的升级项仍退回列表第一个组件，行为没有变。
 - 15.10 样本不在这台机器上，真实样本测试没有在 15.10 上重跑。
+
+
+### 10.19 shipdata 只提供数据源：技能 / 插件加成计算移出（2026-12-25）
+
+- **用户要求**：shipdata 关于技能和插件加成的「怎么计算」交给外部实现，**shipdata 仅提供数据源**。
+- **删除（计算层）**：`build.Build` / `build.BuildEffects` / `build.EffectiveModifiers` 三个类；测试 `build/BuildEffectsTest`(14) / `build/SkillTraitsTest`(4) / `ttx/P5BuildGoldenTest`(1)；golden `p5-builds.json.gz`。
+- **保留（数据源）**：`equipment.json`（skills / modernizations 的 modifiers）、`modifier-meta.json`（op/base 折叠规则 + 展示字段）、`signals.json` / `talents.json` / `commanders.json` / `skill-grid.json` / `tech-tree.json`；stock `ships/<id>.json` 不变（仍为 identity modifier 的 1246 船卡面）。
+- **新增数据源字段 `equipment.skills[].traits`**（`EquipmentTable.SkillTraits(reloadExcludedConsumables, mergesFireZones)`）：
+  - 原 `excludedConsumables` → `reloadExcludedConsumables`（`reloadFactor` 不作用的消耗品类型）；原 `fireResistanceEnabled` → `mergesFireZones`（防火专家：起火点减 1）。以前只在 `OptionExtractor.SkillTraits` 内部给 `BuildEffects` 用、不下发；现在写进数据源。
+  - 15.10 仅 2 个技能带 traits：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`；其余 80 个省略。
+  - `OptionExtractor.Result.skillTraitsByKey` 删除（不再需要）；`OptionExtractorTest` +1（`skillTraitsExposeTheNonNumericControlFields`）→ **145 tests / 24 测试类**。
+- **API**：`ttx.Orchestrator.shipStats(ship, selection, ModifierBundle, tier, index)`、`Derived.core(..., modifiers, ...)` 等「带 bundle 的引擎重载」保留（stock 仍用 identity）；**选项 → ModifierBundle 的折叠与「加成 → 卡面」的应用归外部实现**。`MiniGameParams` 去掉 BuildEffects 便捷方法。
+- **文档**：04 文首加「计算移出」变更框（§5 类已删，折叠算法留作外部实现参考）；05 §5.2 补 `Skill.traits`；`shipdata-contract.d.ts` 补 `SkillTraits`；08 §0 / §3.1 / §3.2.3 标删；01–04/README 状态行去掉「8 build golden」、测试类 24。

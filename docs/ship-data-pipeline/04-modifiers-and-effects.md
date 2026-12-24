@@ -1,10 +1,18 @@
 # 04 · 修正规则：modifier 折叠、来源与 BuildEffects（Java 设计）
 
 > 归属：`wows-replay-wg-shipdata/build/`、`ttx/ModifierBundle`、`emit/` 的 meta 契约 · 状态：**P3 ✅ 已实现（2026-12-21）**
-> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 23 个测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden；P2 核心 = durability、mobility、underwater、battery、armor、artillery、secondaries、torpedoes、visibility + 9 个 derived 核心；P3 = 修正规则折叠 + 选项/全局表；P4 = out/ + view + 契约自检；P5 = consumables、AA、51 derived、特殊能力、机组明细、priority sector、全量 golden）；**P6 ⬜**。
-> 已落码、本文依赖的地基：`ttx.ModifierBundle`（P2 ✅）、`emit.*` 的 meta / `ModifierValue` / `Trigger` / `AppliesTo` 契约 record（P0 ✅）、`ttx.FormulaLedger` 33 条（P2 ✅）。P3 已实现：`build/` 9 个类 + 3 个资源、48 个新测试（5 类）。（P3 时点总 101 → 收尾后总 143 / 23 类。）**实现结果与偏差见 [09 §8](./09-progress-and-handoff.md)**。
+> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 24 个测试类 / 8 船 golden + 1246 船全量 golden；P2 核心 = durability、mobility、underwater、battery、armor、artillery、secondaries、torpedoes、visibility + 9 个 derived 核心；P3 = 修正规则折叠 + 选项/全局表；P4 = out/ + view + 契约自检；P5 = consumables、AA、51 derived、特殊能力、机组明细、priority sector、全量 golden）；**P6 ⬜**。
+> 已落码、本文依赖的地基：`ttx.ModifierBundle`（P2 ✅）、`emit.*` 的 meta / `ModifierValue` / `Trigger` / `AppliesTo` 契约 record（P0 ✅）、`ttx.FormulaLedger` 33 条（P2 ✅）。P3 当时实现：`build/` 9 个类 + 3 个资源、48 个新测试（5 类）。**2026-12-25 起计算层（Build / BuildEffects / EffectiveModifiers）已删，见文首变更框与 09 §10.19**。**实现结果与偏差见 [09 §8](./09-progress-and-handoff.md)**。
 > 本文以 **Java 侧设计** 为主线；`wows-toolkit` 只作参考实现（不是规范），对照集中在文末「附录 A」。
 > 相关：[05 产物契约](./05-output-contract.md) · [03 卡面引擎](./03-ttx-engine.md) · [06 库 API 与文件 I/O](./06-library-api-and-io.md) · [10 我们自己的设计](./10-our-design.md)
+
+> ## ⚠ 2026-12-25 变更：技能 / 插件加成计算已移出 shipdata
+>
+> 按用户要求：**「怎么计算」（技能 / 插件加成的折叠与应用）交给外部实现，shipdata 仅提供数据源**。
+> - **已删除**（计算层）：`build.Build`、`build.BuildEffects`、`build.EffectiveModifiers`；测试 `build/BuildEffectsTest`、`build/SkillTraitsTest`、`ttx/P5BuildGoldenTest`；golden `golden/p5-builds.json.gz`。
+> - **保留（数据源）**：`equipment.json`（skills / modernizations 的 `modifiers`，skills 另有 `traits`）、`modifier-meta.json`（`op` / `base` 折叠规则 + 展示字段）、`signals.json`、`talents.json`、`commanders.json`、`skill-grid.json`、`tech-tree.json`，以及 stock `ships/<id>.json`（identity modifier 的 1246 船卡面）。
+> - **新增数据源字段**：`equipment.skills[].traits` = `{reloadExcludedConsumables?, mergesFireZones?}`（原 `excludedConsumables` / `fireResistanceEnabled`，以前只供 `BuildEffects` 用、不下发，现在写进数据）。15.10 只有 2 个技能有：`ConsumablesReload` / `DefenceFireProbability`。
+> - **下文 §0–§6 的折叠算法与 `Build` / `BuildEffects` 设计**是 P3 当时的设计记录（**已不再对应当前代码**），保留供外部实现参考；§5 所列类已删除。现状见 09 §10.19。
 
 ---
 
@@ -36,8 +44,8 @@ P3 要把「选择 → 生效 modifier → 现有卡面公式」这条链接上�
 | `ttx.FormulaLedger`（33 条） | ✅ P2 | id / summary / modifiers / reference；见 03 §7、§2.4 |
 | `emit.ModifierMetaTable`、`ModifierValue`、`Trigger`、`AppliesTo`、`EquipmentTable`、`SignalsTable`、`TalentsTable`、`CommandersTable`、`SkillGridTable`、`TechTreeTable` | ✅ P0 契约 record / ✅ P3 生产者 | P3 的 `build/` 已产出 7 张内存表（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta）；`meta/*.json` 写出属 P4。`ContractSerializationTest` 仍验序列化 |
 | `api.CompileReport.unknownModifiers` / `Manifest.Report.unknownModifiers` | ✅ P0 字段 / ✅ P3 有数据源（P4 接入） | P3 的 `OptionExtractor.Result.unknownModifiers`（全量审计 17）与 `BuildEffects.unknownModifiers`（本次选择）已产出；P4 写进报告 / manifest |
-| `build/` 包 | ✅ P3（9 个类 + 3 个资源 + 5 个测试类） | `ModifierOp`、`ModifierMeta`、`ModifierCatalog`、`OptionExtractor`、`Build`、`BuildEffects`、`EffectiveModifiers`、`SkillGrid`、`TechTree`；48 个新测试（09 §8.1） |
-| modifier 分类表、折叠、`Build` / `BuildEffects`、选项提取、`meta` 产出 | ✅ P3（内存表） | `build/` 已实现；`meta/*.json` 写出属 P4 |
+| `build/` 包 | ✅ P3 → 2026-12-25 删计算层 | **现存**：`ModifierOp`、`ModifierMeta`、`ModifierCatalog`、`OptionExtractor`、`SkillGrid`、`TechTree`（数据源）；**已删**：`Build`、`BuildEffects`、`EffectiveModifiers` |
+| modifier 分类表、选项提取、`meta` 产出 | ✅ P3 → 保留 | `build/` 数据源部分保留；`meta/*.json` 已由 P4 写出（含 `modifier-meta`）。**折叠 / 加成计算已移出** |
 | 条件 / 动态效果、消耗品 / 特殊能力 | ⬜ P5 | §2.5、§4.5 |
 
 > **类名约定**：`ttx.ModifierBundle`、`ttx.Selection`、`ttx.Orchestrator`、`ttx.FormulaLedger`、`emit.*`、`api.CompileReport` 是已落码现状；`build.*` 已按本文设计落码（9 个类，见 09 §8.1）。与设计原案的出入（如 `ModifierSpec` 未单列、`OptionExtractor.Result` 的 key 查找表等）以 **09 §8 与代码**为准。
@@ -431,7 +439,7 @@ ModifierBundle bundle = ModifierBundle.of(coef, bonus, caps);   // 无贡献可�
 
 ## 6. 测试与验收（P3 ✅ 已实现：48 个新测试 / 5 类；总 101 tests / 15 类全绿）
 
-P3 已新增 48 个测试（5 类）：`build/ModifierCatalogTest` 4、`build/OptionExtractorTest` 18、`build/BuildEffectsTest` 14、`build/SkillGridTest` 6、`build/TechTreeTest` 6（实际覆盖见 09 §8.3）。以下是设计时的用例清单（均已落地）：
+P3 已新增 48 个测试（5 类）：`build/ModifierCatalogTest` 4、`build/OptionExtractorTest` 18→19、`build/BuildEffectsTest` 14（2026-12-25 删）、`build/SkillGridTest` 6、`build/TechTreeTest` 6（实际覆盖见 09 §8.3）。以下是设计时的用例清单（均已落地）：
 
 1. **Catalog 覆盖**：63 个已接线的名字全部可分类（其中 `GMSigmaCount` 补 mul）；`FormulaLedger.ENTRIES[].modifiers` 的 **64 个名字**全部可分类；每个 `op/base` 不变式；`GMMaxDistAbsoluteCap` min/base 9999999；未知名字 → `meta(name)==null`。
 2. **折叠**：`mul` 1.1×0.9 → 0.99；`add` 0.1+0.05 → 0.15；`min` 取小；空列表 → identity；同来源 / 多来源同名按 op 折；重复 + 排序 → 结果稳定。

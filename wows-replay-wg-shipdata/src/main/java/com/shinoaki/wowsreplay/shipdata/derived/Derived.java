@@ -99,7 +99,7 @@ public final class Derived {
     }
 
     /**
-     * P5 重载：{@code mergesFireZones} = Fire Prevention Expert（{@code BuildEffects.mergesFireZones()}），
+     * P5 重载：{@code mergesFireZones} = Fire Prevention Expert（技能 {@code fireResistanceEnabled}；数据源见 equipment.skills[].traits），
      * 会把 BurnNodes 从 &gt;2 减 1（resistance.rs:36-54）。
      */
     public static List<DerivedRow> core(Ship ship, Selection selection, ShipStats stats,

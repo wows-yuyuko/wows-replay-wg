@@ -1,6 +1,6 @@
 # 08 · 验证、回归与迁移
 
-> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅（23 个测试类 / 145 个单测 / 8 船 golden + 1246 船全量 golden + 8 build golden）**；**P6 ⬜ 未开始** · 2026-12-23（SPI 的 by-bearing 真实 facings 留 TODO，见 09 §11；版本政策 05 §9）
+> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅（24 个测试类 / 145 个单测 / 8 船 golden + 1246 船全量 golden）**；**P6 ⬜ 未开始** · 2026-12-23（SPI 的 by-bearing 真实 facings 留 TODO，见 09 §11；版本政策 05 §9）
 > 配套：[03 TTX 引擎](./03-ttx-engine.md) · [04 修正规则](./04-modifiers-and-effects.md) · [05 产物契约](./05-output-contract.md) · [06 库 API 与文件 I/O](./06-library-api-and-io.md) · [07 前端改造](./07-frontend-refactor.md)
 > 验证主线是 **Java 单测 + 金样本**；`wows-toolkit` 只是参考实现，对拍是回归手段，不是规范（见文末附录）。
 
@@ -15,11 +15,12 @@ Tests run: 101, Failures: 0, Errors: 0, Skipped: 0
 BUILD SUCCESS
 ```
 
-- 2026-12-24 起 **26 个测试类 / 163 个用例**：新增 `ttx/MountedComponentTest`（3）、`build/SkillTraitsTest`（4）、`view/ViewBuilderTest`（11），用手写的 `MiniGameParams`，不需要真实样本，缺 15.10 数据时也会跑。
+- **2026-12-25（当前）**：**24 个测试类 / 145 个用例**。技能 / 插件加成计算层已删：去 `build/BuildEffectsTest`（14）、`build/SkillTraitsTest`（4）、`ttx/P5BuildGoldenTest`（1）及 `golden/p5-builds.json.gz`；`build/OptionExtractorTest` 18→19（+`skillTraitsExposeTheNonNumericControlFields`）。见 09 §10.19。
+- 2026-12-24 历史状态 **26 个测试类 / 163 个用例**：新增 `ttx/MountedComponentTest`（3）、`build/SkillTraitsTest`（4）、`view/ViewBuilderTest`（11），用手写的 `MiniGameParams`，不需要真实样本，缺 15.10 数据时也会跑。
 - **23 个测试类 / 145 个 `@Test`**（2026-12-23 收尾）：P0/P1 27（6 类）+ P2 26（4 类）+ P3 48（5 类）+ P4/P5 42（8 类；新增 `ShipDataCompilerTest` 10、`ContractCheckTest` 6、`BearingTest` 6、`AircraftDetailsTest` 2、`SpecialAbilitiesTest` 3、`P5DerivedGoldenTest` 2、`P5FullStatsGoldenTest` 2、`P5DetailsGoldenTest` 2、`P5BuildGoldenTest` 1；另有 P2 类在 P5 补充的用例）。全量清单见 §3.1 表。
 - **8 船 golden**：`src/test/resources/golden/*.json`；`GoldenSamplesTest` 8/8 通过（除 consumables 的全字段 + derived 核心 9 项）。
 - **真实样本**：`temp/wows-data/data-15.10.0.0.13533378/live/GameParams.data` → 24,496 实体 / 1,246 Ship；`ship map warnings: 0`。
-- 测试总耗时约 23.1s（surefire 各类耗时合计，含真实样本解码；其中 `BuildEffectsTest` ≈9.9s、`OptionExtractorTest` ≈2.2s）。
+- 测试总耗时约 15s（surefire 各类耗时合计，含真实样本解码；`OptionExtractorTest` ≈2.9s）。
 - **已全部完成**：P4 产物 / ViewBuilder / 契约自检 / 库 API E2E、P5 扩展卡面（含全量 golden）。**还没开始**：P6 `calc` / 前端。
 - 真实样本相关测试用 `Assumptions.assumeTrue(...)`：样本不在时被 **skip**、不 fail。「145 全绿」= **Tests run 145 / Failures 0 / Errors 0 / Skipped 0**；看到 Skipped > 0 先补样本，别把 skip 当通过。
 
@@ -96,8 +97,8 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 | `ttx/GoldenSamplesTest` | 8 | P2/P5 | 8 船 golden：`ShipStats` 全字段、derived 核心 9 项、consumables、modifier 折叠、mergesFireZones、结构锚点、15.10 无 Defensive AA Fire 锁定 |
 | `derived/DerivedCoreTest` | 6 | P2 | Gearing 派生行序 / 手算值 / `toShipVo()`；modifier 缩放 σ 与散布；Bogue 只有副炮散布；Balao / Hindenburg 锚点；`mountSalvo` 语义；`StockRanges` 与无主炮边界 |
 | `build/ModifierCatalogTest` | 4 | P3 | 565 名、op/base、gap/cap、unknown/toTable 排序、63 代码名 + 64 ledger 名全可分类 |
-| `build/OptionExtractorTest` | 18 | P3 | 15.10 计数与稳定排序、PCM013 字段、skills 去重/points/triggers、signals、talents 归并、commanders、parseModifiers 归一、unknown 17、isModApplicable |
-| `build/BuildEffectsTest` | 14 | P3 | stock 恒等（8 船）、PCM013/DefenseHp 手算、fold 四 op、缺列/坏值 skip、cap、lastChance 跳过、确定性、未知 key 忽略 |
+| `build/OptionExtractorTest` | 19 | P3 | 15.10 计数与稳定排序、PCM013 字段、skills 去重/points/triggers、signals、talents 归并、commanders、parseModifiers 归一、unknown 17、isModApplicable、**`skills[].traits` 数据源** |
+| ~~`build/BuildEffectsTest`~~ | 14 | P3 | **2026-12-25 已删**（加成计算移出 shipdata） |
 | `build/SkillGridTest` | 6 | P3 | 5 布局、6 舰种 4 行、15.2.0 抽查、minBuild 选择、跨舰种 tier 冲突、序列化形状 |
 | `build/TechTreeTest` | 6 | P3 | 1246/66/14、Montana、多前任/缺失 next warning、cost、确定性、空 index |
 | `api/ShipDataCompilerTest` | 10 | P4 | 真实 15.10 全量编译 E2E、契约、幂等/确定性、only、错误分类、崩溃恢复 |
@@ -186,7 +187,9 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 - 这轮抓到的 2 处偏差（已修，09 §10.13）：CI 的「扫所有组件」fallback（3 艘多 stock 候选船多出 CI）→ 去掉，只认 stock hull 的 specials[0]；armor 的 artillery mount armor 改用 hull 级 mount 表（hull option `components.artillery[0]` 里带 `model` 的 HP_* 的 armor）→ PXSB015 的 min 50 → 25。
 - **已知偏差（3 艘测试船，测试里排除 armor 子树）**：PXSA001 / PXSA002 / PXSX033_Dyck 的 hull detection=0 且无 mounts → Rust `hull_upgrades` 为空 → `vehicle.armor()` 回退不存在的 "A_Hull" → armor=null；Java 用选中 hull 的 armor 表（全 0）→ 默认 6/6。保留 Java 值。
 
-**3.2.3 build golden —— 带 modifier 的完整卡（2026-12-23）**
+**3.2.3 build golden —— 带 modifier 的完整卡（2026-12-23；2026-12-25 已删）**
+
+> ⚠ 2026-12-25：build 计算层移出 shipdata，`golden/p5-builds.json.gz` 与 `ttx/P5BuildGoldenTest` 已删除。以下仅作历史记录。
 
 - `p5-builds.json.gz`（≈5 KB gz / 47 KB）：8 个真实 build 场景（golden 里带 `ship / modernizations / skills`）：
   - `gearing-pcm013`（PCM013_MainGun_Mod_III）、`gearing-defensehp`、`hindenburg-defensehp`（species 差）、`gearing-mixed`（PCM013 + DefenseHp + GmReloadAaDamageConstant）
@@ -271,7 +274,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 
 - 这些数字是「decode → index → 建模 → Components → ShipStats → Derived」的合计；**不含** P4 的 JSON 写出 / `ViewBuilder` / meta 表，不含 P3 `OptionExtractor.extract`（≈1.3s）与 P5 扩展。
 - 测量口径：一次全量运行（记录在 10 §5 / 03 §9）；`CompileReport.timings`（P4）实现后由库 API 报阶段耗时。
-- 全量 101 个单测约 23.1s（surefire 各类耗时合计，含各类 `@BeforeAll` 解码真实样本；`BuildEffectsTest` ≈9.9s）。
+- 全量 145 个单测约 15s（surefire 各类耗时合计，含各类 `@BeforeAll` 解码真实样本；2026-12-25 起无 BuildEffectsTest）。
 - 缓存：**没加**。`Orchestrator.shipStats` 与 `Derived.core` 各自 `ComponentsFactory.build` 一次（全量 0.16s），成本可接受 → 不加全局缓存、保持无状态；P4 真 batch 时再评估。
 - `calc`：每次整卡重算（不做分区增量）。按全量均值单船 <1ms 估，加 JSON 往返应远低于 50ms；P6 实测。
 - 内存峰值：**未测**（P4 用 `-Xmx2g` 跑全量确认）。单船算力不是瓶颈。

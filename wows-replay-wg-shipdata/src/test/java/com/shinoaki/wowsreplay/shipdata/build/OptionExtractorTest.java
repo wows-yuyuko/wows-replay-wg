@@ -664,7 +664,7 @@ class OptionExtractorTest {
         assertEquals(0.8, differing.speciesValues().get("Cruiser"), 1e-12);
         assertEquals(0.9, differing.speciesValues().get("Submarine"), 1e-12);
 
-        // 缺列：不归一成标量、不补 1.0；只写存在的列（该船缺列 → BuildEffects 跳过）。
+        // 缺列：不归一成标量、不补 1.0；只写存在的列（该船缺列 → 外部折叠时跳过）。
         LinkedHashMap<String, Object> missing = new LinkedHashMap<>(speciesMap(0.9, 0.9, 0.8, 0.8, 0.8, 0.9));
         missing.remove("AirCarrier");
         List<ModifierValue> missMods = OptionExtractor.parseModifiers(Map.of("GMSigmaCount", missing), catalog, null);
@@ -888,6 +888,23 @@ class OptionExtractorTest {
         assertThrows(UnsupportedOperationException.class, () -> aura.speciesValues().remove("Cruiser"));
         assertThrows(UnsupportedOperationException.class, () ->
                 result.modernizationByKey().get("PCM013_MainGun_Mod_III").modifiers().clear());
+    }
+
+    @Test
+    void skillTraitsExposeTheNonNumericControlFields() {
+        EquipmentTable.Skill reload = result.skillByKey().get("ConsumablesReload");
+        assertNotNull(reload.traits());
+        assertEquals(List.of("crashCrew", "regenCrew"), reload.traits().reloadExcludedConsumables());
+        assertNull(reload.traits().mergesFireZones());
+        assertEquals(List.of("reloadFactor"), names(reload.modifiers()));
+
+        EquipmentTable.Skill fire = result.skillByKey().get("DefenceFireProbability");
+        assertNotNull(fire.traits());
+        assertEquals(Boolean.TRUE, fire.traits().mergesFireZones());
+        assertNull(fire.traits().reloadExcludedConsumables());
+
+        // 只有这两个技能带 traits；其余省略（null）。
+        assertEquals(2, result.equipment().skills().stream().filter(s -> s.traits() != null).count());
     }
 
     // ────────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 # 02 · 实体模型：从 `Param` 到 `Ship`（Java 设计）
 
 > 归属：`wows-replay-wg-shipdata` 的 `model/` 与 `gameparams/`（`ParamType`、`RawParamMapper`、`GameParamsIndex`）· 状态：**P1 ✅ 已实现**
-> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 23 测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden）· **P6 ⬜**（详见 09 §11 收尾状态）
+> 全库进度：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测 / 24 测试类 / 8 船 golden + 1246 船全量 golden）· **P6 ⬜**（详见 09 §11 收尾状态）
 > 本文以 **Java 侧模型**为主线；`wows-toolkit` 只是参考实现（不是规范），对照集中在文末「附录 A」。
 > 解码层见 [01-gameparams-decoder.md](./01-gameparams-decoder.md)，卡面引擎见 [03-ttx-engine.md](./03-ttx-engine.md)，与参考实现的差异取舍见 [10-our-design.md](./10-our-design.md)。
 

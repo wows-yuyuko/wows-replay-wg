@@ -533,7 +533,8 @@ public record Modernization(String key, String name, String description, String 
                             List<Trigger> triggers) {}
 public record Skill(String key, String name, String nameAlt, String description, String icon,
                     Integer tier, List<String> species, Integer points, Boolean epic,
-                    List<ModifierValue> modifiers, List<Trigger> triggers) {}
+                    List<ModifierValue> modifiers, List<Trigger> triggers, SkillTraits traits) {}
+public record SkillTraits(List<String> reloadExcludedConsumables, Boolean mergesFireZones) {}
 ```
 
 共用值类型（也在 `emit/`）：
@@ -569,10 +570,12 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 ```
 
 - `Modernization` = 升级品（`slot` / `unique` 传奇插件）；`Skill` = 舰长技能（`name` 主 key + `nameAlt` 旧拼写，§4.4；`species` 适用舰种；`points` 学习点数；`epic`）。
-- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5），「怎么算」只在 Java 引擎里。
+- `modifiers[]` 是**静态可折叠数据**（`name + value` 或 `speciesValues`），不是公式；「怎么显示」查 `modifier-meta`（§5.5）。**2026-12-25 起：技能 / 插件加成的「怎么算」（折叠 + 应用）不在 shipdata，由外部实现负责** —— shipdata 只给数据源：`modifiers` + `traits` + `modifier-meta` 的 op/base。
 - `triggers[]` 只描述条件 / 动态项（不参与 stock 计算）；**null 时省略，不写 `triggers: null`**。`appliesTo` 的 6 个数组可空（省略）。
 - `ModifierValue.value` 与 `speciesValues` 二选一：按舰种取值不同时用 `speciesValues`。
-- **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。`excludedConsumables` 不进 emit：装填由后端算好，名单只在内部使用（`OptionExtractor.SkillTraits`）。见 04 §7.2。
+- **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。
+- **2026-12-25**：`Skill.traits` 是技能的非数值控制项（数据源）：`reloadExcludedConsumables`（原 `excludedConsumables`，`reloadFactor` 不作用的消耗品类型）、`mergesFireZones`（原 `fireResistanceEnabled`，防火专家：起火点减 1）。都没有 → `traits` 省略。15.10 仅 2 个技能带：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`。
+- **2026-12-25**：技能 / 插件加成的折叠与应用已经移出 shipdata（`Build` / `BuildEffects` / `EffectiveModifiers` 已删）；shipdata 只提供数据源（本表 modifiers / traits、`modifier-meta.json` 的 op/base、`signals` / `talents` / `commanders` / `skill-grid` / `tech-tree`）。见 04 文首 · 09 §10.19。
 
 ### 5.3 `signals.json` / `talents.json` / `commanders.json`
 

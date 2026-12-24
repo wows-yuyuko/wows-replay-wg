@@ -1,6 +1,6 @@
 # 战舰数据编译管线设计（GameParams.data → 结构化产物）
 
-> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测全绿 / 23 个测试类 / 8 船 golden + 1246 船全量 golden + 8 build golden）· **P6 ⬜**；进度与交接见 [09-progress-and-handoff.md](./09-progress-and-handoff.md) · 日期：2026-12-23 · 版本政策：**只向前兼容，不考虑向后兼容**（05 §9）
+> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）· **P6 ⬜**；进度与交接见 [09-progress-and-handoff.md](./09-progress-and-handoff.md) · 日期：2026-12-23 · 版本政策：**只向前兼容，不考虑向后兼容**（05 §9）
 > 目标仓库：`wows-replay-wg`（Java 25 / Maven / Jackson 3） · 消费方：`wows-replays-web`
 > 文档位置：`wows-replay-wg/docs/ship-data-pipeline/`（已从 `wows-replays-web/doc/` 迁入；`docs/` 在 `.gitignore` 内）
 

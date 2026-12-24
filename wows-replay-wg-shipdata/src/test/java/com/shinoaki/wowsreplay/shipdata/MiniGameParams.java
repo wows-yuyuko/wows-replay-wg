@@ -1,17 +1,11 @@
 package com.shinoaki.wowsreplay.shipdata;
 
-import com.shinoaki.wowsreplay.shipdata.build.Build;
-import com.shinoaki.wowsreplay.shipdata.build.BuildEffects;
-import com.shinoaki.wowsreplay.shipdata.derived.Derived;
-import com.shinoaki.wowsreplay.shipdata.derived.DerivedRow;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsFormatException;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.Fields;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.ShipMapper;
-import com.shinoaki.wowsreplay.shipdata.ttx.Orchestrator;
 import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
-import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -75,21 +69,6 @@ public final class MiniGameParams {
     public static Selection withHull(Ship ship, String hull) {
         Selection stock = Selection.stock(ship);
         return new Selection(hull, stock.engine(), stock.artillery(), stock.torpedoes(), stock.fireControl());
-    }
-
-    public static BuildEffects skills(Ship ship, GameParamsIndex index, String... skills) {
-        return BuildEffects.resolve(ship, new Build(Selection.stock(ship), List.of(), List.of(skills), List.of(),
-                List.of(), false, 100), index);
-    }
-
-    public static ShipStats card(Ship ship, GameParamsIndex index, BuildEffects effects) {
-        return Orchestrator.shipStats(ship, Selection.stock(ship), effects.bundle(), ship.tier(), index);
-    }
-
-    public static List<DerivedRow> derived(Ship ship, GameParamsIndex index, BuildEffects effects) {
-        ShipStats stock = Orchestrator.shipStats(ship, index);
-        return Derived.core(ship, Selection.stock(ship), card(ship, index, effects), effects.bundle(),
-                Derived.StockRanges.fromStockCard(stock), index, effects.mergesFireZones(), null);
     }
 
     // ── 原始字段 ─────────────────────────────────────────────────────────

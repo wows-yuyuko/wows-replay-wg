@@ -123,15 +123,13 @@ public final class OptionExtractor {
      * @param skillByKey          key → Skill（与 {@code equipment.skills()} 同序）
      * @param signalByKey         key → Signal（与 {@code signals.signals()} 同序）
      * @param talentByKey         key → Talent（与 {@code talents.talents()} 同序）
-     * @param skillTraitsByKey    key → {@link SkillTraits}（只供 {@link BuildEffects} 折叠，不下发）
      */
     public record Result(EquipmentTable equipment, SignalsTable signals, TalentsTable talents,
                          CommandersTable commanders, List<String> unknownModifiers,
                          Map<String, EquipmentTable.Modernization> modernizationByKey,
                          Map<String, EquipmentTable.Skill> skillByKey,
                          Map<String, SignalsTable.Signal> signalByKey,
-                         Map<String, TalentsTable.Talent> talentByKey,
-                         Map<String, SkillTraits> skillTraitsByKey) {
+                         Map<String, TalentsTable.Talent> talentByKey) {
 
         public Result {
             equipment = Objects.requireNonNull(equipment, "equipment");
@@ -149,35 +147,26 @@ public final class OptionExtractor {
             skillByKey = immutableMap(skillByKey);
             signalByKey = immutableMap(signalByKey);
             talentByKey = immutableMap(talentByKey);
-            skillTraitsByKey = immutableMap(skillTraitsByKey);
         }
     }
 
     /**
-     * 技能 {@code modifiers} 里不是数值、因此进不了 {@code Skill.modifiers} 的两项。
-     *
-     * @param reloadExcludedConsumables {@code excludedConsumables}：{@code reloadFactor} 不作用的消耗品类型
-     * @param mergesFireZones           {@code fireResistanceEnabled}：防火专家，起火点减 1
+     * 技能的非数值控制项（数据源 → {@code equipment.skills[].traits}）：
+     * {@code excludedConsumables}（{@code reloadFactor} 不作用的消耗品类型）与
+     * {@code fireResistanceEnabled}（防火专家：起火点减 1）。都没有 → null（字段省略）。
      */
-    public record SkillTraits(Set<String> reloadExcludedConsumables, boolean mergesFireZones) {
-
-        static final SkillTraits NONE = new SkillTraits(Set.of(), false);
-
-        public SkillTraits {
-            reloadExcludedConsumables = reloadExcludedConsumables == null ? Set.of()
-                    : Set.copyOf(reloadExcludedConsumables);
+    static EquipmentTable.SkillTraits skillTraits(Map<String, Object> skill) {
+        Map<String, Object> modifiers = Fields.asMap(skill.get("modifiers"));
+        if (modifiers == null) return null;
+        Set<String> excluded = new TreeSet<>();
+        List<Object> raw = Fields.asList(modifiers.get(EXCLUDED_CONSUMABLES));
+        if (raw != null) {
+            for (Object o : raw) if (o instanceof String s) excluded.add(s);
         }
-
-        static SkillTraits of(Map<String, Object> skill) {
-            Map<String, Object> modifiers = Fields.asMap(skill.get("modifiers"));
-            if (modifiers == null) return NONE;
-            Set<String> excluded = new TreeSet<>();
-            List<Object> raw = Fields.asList(modifiers.get(EXCLUDED_CONSUMABLES));
-            if (raw != null) {
-                for (Object o : raw) if (o instanceof String s) excluded.add(s);
-            }
-            return new SkillTraits(excluded, Boolean.TRUE.equals(modifiers.get("fireResistanceEnabled")));
-        }
+        boolean merges = Boolean.TRUE.equals(modifiers.get("fireResistanceEnabled"));
+        if (excluded.isEmpty() && !merges) return null;
+        return new EquipmentTable.SkillTraits(excluded.isEmpty() ? null : List.copyOf(excluded),
+                merges ? Boolean.TRUE : null);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -274,11 +263,9 @@ public final class OptionExtractor {
         }
 
         List<EquipmentTable.Skill> skillList = new ArrayList<>(skillReps.size());
-        Map<String, SkillTraits> skillTraits = new LinkedHashMap<>();
         for (Map.Entry<String, SkillCandidate> e : skillReps.entrySet()) {
             try {
                 skillList.add(skill(e.getKey(), e.getValue().skill(), cat, unknown));
-                skillTraits.put(e.getKey(), SkillTraits.of(e.getValue().skill()));
             } catch (RuntimeException ex) {
                 warn(warnings, "skill build skipped: " + e.getKey() + " (" + ex + ")");
             }
@@ -328,11 +315,11 @@ public final class OptionExtractor {
                 byKey(modernizationList, EquipmentTable.Modernization::key),
                 byKey(skillList, EquipmentTable.Skill::key),
                 byKey(signalList, SignalsTable.Signal::key),
-                byKey(talentList, TalentsTable.Talent::key), skillTraits);
+                byKey(talentList, TalentsTable.Talent::key));
     }
 
     // ─────────────────────────────────────────────────────────────────────
-    // parseModifiers（公开工具：BuildEffects / 测试直接可用）
+    // parseModifiers（公开工具：测试直接可用）
     // ─────────────────────────────────────────────────────────────────────
 
     /**
@@ -506,7 +493,7 @@ public final class OptionExtractor {
                 key, null, species.isEmpty() ? List.of() : List.copyOf(species), points,
                 Boolean.TRUE.equals(sk.get("isEpic")),
                 parseModifiers(sk.get("modifiers"), catalog, unknown),
-                skillTriggers(key, sk));
+                skillTriggers(key, sk), skillTraits(sk));
     }
 
     /**
