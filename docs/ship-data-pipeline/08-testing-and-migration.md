@@ -120,11 +120,13 @@ mvn -o -pl wows-replay-wg-shipdata -am test
 
 **内存（全量 1246 船，Java 25 实测）**
 
-- 峰值堆约 **1.0–1.4GB**（G1 used 采样；`-Xmx2g` 下 phase max：decode 962 → index 1006 → ships 1130 → meta 1309 → write 1424MB）。
+- 峰值堆约 **1.0–1.3GB**（G1 used 采样；`-Xmx2g` 下 phase max：decode 951 → index 996 → ships 1236 → meta 1196 → write 1231MB）。
 - 最小可用堆：**`-Xmx1g` 能跑完（≈7.5s，peak ≈1018MB）**；`-Xmx768m` 在 pickle 解码阶段 OOM。
 - 阶段（live，`System.gc` 后）：读+解压 212MB → pickle 解码 934MB（原始对象树 ~700MB，最大头）→ index 989MB → 丢 content/decoded/base 后 424MB → allShips 445 → all ShipVo 659 → meta 629 → GC 475MB。
-- **已做**：`GameParamsIndex.build` 之后立刻释放 `content / decoded / base / rawBytes`（约 550MB live）——后续阶段峰值明显下降（1g 下 ships/meta 781/835MB）；但整体峰值仍在 decode（~1GB）。
-- **未做**（可继续降峰值）：流式 pickle 解码（顶层 `''` 字典逐条 → Param → index，不必物化 700MB 原始树）；逐船写盘（不攒全量 ShipVo，~200MB）。
+- **已做 ①**：`GameParamsIndex.build` 之后立刻释放 `content / decoded / base / rawBytes`（约 550MB live）。
+- **已做 ② 逐船流式写**：不再把 1246 个 ShipVo 全攒着 → 校验 → 写盘；改为「算一艘 → `ContractCheck.checkShip` → `OutputWriter.Stage.writeShip`（序列化写 staging）→ 丢弃」。`ContractCheck` 拆成 `checkManifest` / `checkShip` / `checkMeta(meta, shipIds, …)`；`OutputWriter.Stage` 提供 `open / writeShip / writeMeta / commit / close`（`write(...)` 保留为便捷入口）。1g 下 phase max：decode 963 → index 1018 → ships 896 → meta 772 → write 808MB。
+- **未做（可继续降峰值）**：**流式 pickle 解码**（顶层 `''` 字典逐条 → Param → index，不必物化 700MB 原始树；理论峰值 ~450–500MB）；`only` 分片多批跑；大堆兜底（建议 `-Xmx1g` 起步，留余量 1.5g）。
+- **当前结论**：`-Xmx1g` 可跑完（peak ≈1018MB）；`-Xmx896m/768m` 在 pickle 解码阶段 OOM —— **峰值瓶颈仍在 pickle 解码**。
 
 ---
 

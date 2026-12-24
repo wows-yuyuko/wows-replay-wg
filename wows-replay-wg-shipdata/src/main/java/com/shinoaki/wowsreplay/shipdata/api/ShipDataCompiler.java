@@ -38,11 +38,13 @@ import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.TreeMap;
 
 /**
@@ -156,25 +158,13 @@ public final class ShipDataCompiler {
             }
         }
 
-        // ── ships：实体 → stock 卡 → derived → ShipVo ─────────────────────
-        t = System.nanoTime();
+        // ── ships：实体 → stock 卡 → derived → ShipVo（逐船流式：算完即校验、写盘、丢弃）──
         var fields = new Fields(warnings);
         List<Ship> allShips = new ArrayList<>(shipParams.size());
         for (Param p : shipParams) allShips.add(ShipMapper.toShip(p, index, fields));
 
-        var vos = new ArrayList<ShipVo>(selected.size());
-        for (Ship ship : allShips) {
-            if (!selected.contains(ship.id())) continue;
-            ShipStats stats = Orchestrator.shipStats(ship, index);
-            Selection stock = Selection.stock(ship);
-            List<DerivedRow> derived = Derived.core(ship, stock, stats, ModifierBundle.identity(),
-                    Derived.StockRanges.fromStockCard(stats), index, false, options.hardpointFacings());
-            vos.add(ShipVoAssembler.assemble(ship, stats, derived, index));
-        }
-        timings.put("ships", ms(t));
-
         // ── meta 表 ──────────────────────────────────────────────────────
-        t = System.nanoTime();
+        long tMeta = System.nanoTime();
         ModifierCatalog catalog = ModifierCatalog.standard();
         OptionExtractor.Result extracted = OptionExtractor.extract(index, catalog, warnings);
         var skillGrid = SkillGrid.table();
@@ -198,7 +188,7 @@ public final class ShipDataCompiler {
         metaFiles.put("skill-grid.json", skillGrid);
         metaFiles.put("modifier-meta.json", modifierMeta);
         metaFiles.put("tech-tree.json", techTree);
-        timings.put("meta", ms(t));
+        long metaMs = ms(tMeta);
 
         // ── manifest ─────────────────────────────────────────────────────
         int stockFallbacks = 0, missingComponents = 0;
@@ -209,7 +199,7 @@ public final class ShipDataCompiler {
         var unknownEntityTypes = new TreeMap<String, Integer>(index.unmappedTypeCounts());
         var report = new Manifest.Report(unknownEntityTypes, extracted.unknownModifiers(),
                 stockFallbacks, missingComponents);
-        var counts = new Manifest.Counts(index.size(), shipParams.size(), vos.size(), 8, warnings.size());
+        var counts = new Manifest.Counts(index.size(), shipParams.size(), selected.size(), 8, warnings.size());
         var metaPaths = new Manifest.Meta(META_SHIPS_INDEX, META_EQUIPMENT, META_SIGNALS, META_TALENTS,
                 META_COMMANDERS, META_SKILL_GRID, META_MODIFIER_META, META_TECH_TREE);
         var manifest = new Manifest(
@@ -225,24 +215,53 @@ public final class ShipDataCompiler {
                 partial ? Boolean.TRUE : null,
                 partial ? List.copyOf(only) : null);
 
-        // ── 契约自检（写 manifest 之前）─────────────────────────────────
         try {
-            ContractCheck.check(vos, meta, manifest, partial);
+            ContractCheck.checkManifest(manifest, selected.size());
         } catch (ContractCheck.Violation e) {
             throw new ShipDataException(ShipDataException.Kind.COMPILE, "契约自检失败: " + e.getMessage(), e);
         }
 
-        // ── 写盘 ─────────────────────────────────────────────────────────
-        t = System.nanoTime();
+        // ── 写盘（逐船流式：不再把 1246 个 ShipVo 全攒在内存里）──────────────
         Path target = partial ? out.resolve(".partial-" + partialDirName(only)) : out;
+        t = System.nanoTime();
         try {
             Files.createDirectories(out);
             OutputWriter.recover(out);
             if (partial) OutputWriter.recover(target);
-            var written = OutputWriter.write(target, vos, metaFiles, manifest, options.pretty());
-            timings.put("write", ms(t));
-            return new CompileReport(version, counts, List.copyOf(warnings),
-                    extracted.unknownModifiers(), timings, written.bytes());
+            try (var stage = OutputWriter.Stage.open(target)) {
+                Set<Long> shipIds = new HashSet<>();
+                long shipWriteNanos = 0;
+                for (Ship ship : allShips) {
+                    if (!selected.contains(ship.id())) continue;
+                    ShipStats stats = Orchestrator.shipStats(ship, index);
+                    Selection stock = Selection.stock(ship);
+                    List<DerivedRow> derived = Derived.core(ship, stock, stats, ModifierBundle.identity(),
+                            Derived.StockRanges.fromStockCard(stats), index, false, options.hardpointFacings());
+                    ShipVo vo = ShipVoAssembler.assemble(ship, stats, derived, index);
+                    try {
+                        ContractCheck.checkShip(vo);
+                    } catch (ContractCheck.Violation e) {
+                        throw new ShipDataException(ShipDataException.Kind.COMPILE, "契约自检失败: " + e.getMessage(), e);
+                    }
+                    long tw = System.nanoTime();
+                    stage.writeShip(vo, options.pretty());
+                    shipWriteNanos += System.nanoTime() - tw;
+                    shipIds.add(vo.id());
+                }
+                timings.put("ships", ms(t));
+                timings.put("meta", metaMs);
+                try {
+                    ContractCheck.checkMeta(meta, shipIds, manifest, partial);
+                } catch (ContractCheck.Violation e) {
+                    throw new ShipDataException(ShipDataException.Kind.COMPILE, "契约自检失败: " + e.getMessage(), e);
+                }
+                long tWrite = System.nanoTime();
+                stage.writeMeta(metaFiles, options.pretty());
+                var written = stage.commit(manifest, options.pretty());
+                timings.put("write", ms(tWrite) + shipWriteNanos / 1_000_000);
+                return new CompileReport(version, counts, List.copyOf(warnings),
+                        extracted.unknownModifiers(), timings, written.bytes());
+            }
         } catch (IOException e) {
             throw new ShipDataException(ShipDataException.Kind.OUTPUT, "写入输出目录失败: " + target + " (" + e.getMessage() + ")", e);
         }

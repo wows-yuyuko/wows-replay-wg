@@ -32,7 +32,7 @@ public final class OutputWriter {
     }
 
     /**
-     * 写一份完整（或局部）产物到 {@code targetDir}。
+     * 写一份完整（或局部）产物到 {@code targetDir}（一次性给定全部 ShipVo 的便捷入口）。
      *
      * @param targetDir 目标目录（正式 out，或 {@code <out>/.partial-<selector>}）
      * @param ships     待写出的 ShipVo（文件名 = id.json）
@@ -43,38 +43,87 @@ public final class OutputWriter {
     public static Written write(Path targetDir, List<com.shinoaki.wowsreplay.shipdata.emit.ShipVo> ships,
                                 Map<String, Object> meta, com.shinoaki.wowsreplay.shipdata.emit.Manifest manifest,
                                 boolean pretty) throws IOException {
-        Files.createDirectories(targetDir);
-        String id = ProcessHandle.current().pid() + "-" + Long.toString(System.nanoTime(), 36);
-        Path staging = targetDir.resolve(".staging-" + id);
-        Path old = targetDir.resolve(".old-" + id);
-        Path stagingShips = staging.resolve("ships");
-        Path stagingMeta = staging.resolve("meta");
-        Files.createDirectories(stagingShips);
-        Files.createDirectories(stagingMeta);
+        try (Stage stage = Stage.open(targetDir)) {
+            for (var vo : ships) stage.writeShip(vo, pretty);
+            stage.writeMeta(meta, pretty);
+            return stage.commit(manifest, pretty);
+        }
+    }
 
-        long bytes = 0;
-        boolean keepBackup = false;
-        try {
-            for (var vo : ships) {
-                byte[] json = jsonBytes(vo, pretty);
-                Files.write(stagingShips.resolve(vo.id() + ".json"), json);
-                bytes += json.length;
-            }
+    /**
+     * 流式写盘阶段：先建 staging；逐船 {@link #writeShip}（算一艘、写一艘，不攒全量 ShipVo）→
+     * {@link #writeMeta} → {@link #commit}。try-with-resources 保证清理：未 commit 就 close 时
+     * staging 被删、旧产物保持可读；已 commit 则清理 .old 备份。
+     */
+    public static final class Stage implements AutoCloseable {
+
+        private final Path targetDir;
+        private final Path staging;
+        private final Path old;
+        private final Path stagingShips;
+        private final Path stagingMeta;
+        private long bytes;
+        private int shipFiles;
+        private int metaTables;
+        private boolean committed;
+        private boolean keepBackup;
+
+        private Stage(Path targetDir, Path staging, Path old, Path stagingShips, Path stagingMeta) {
+            this.targetDir = targetDir;
+            this.staging = staging;
+            this.old = old;
+            this.stagingShips = stagingShips;
+            this.stagingMeta = stagingMeta;
+        }
+
+        /** 建 staging 目录（targetDir 不存在则创建）。 */
+        public static Stage open(Path targetDir) throws IOException {
+            Files.createDirectories(targetDir);
+            String id = ProcessHandle.current().pid() + "-" + Long.toString(System.nanoTime(), 36);
+            Path staging = targetDir.resolve(".staging-" + id);
+            Path old = targetDir.resolve(".old-" + id);
+            Path stagingShips = staging.resolve("ships");
+            Path stagingMeta = staging.resolve("meta");
+            Files.createDirectories(stagingShips);
+            Files.createDirectories(stagingMeta);
+            return new Stage(targetDir, staging, old, stagingShips, stagingMeta);
+        }
+
+        /** 写一条 ShipVo（文件名 = id.json）；写完后该对象可被回收。 */
+        public void writeShip(com.shinoaki.wowsreplay.shipdata.emit.ShipVo vo, boolean pretty) throws IOException {
+            byte[] json = jsonBytes(vo, pretty);
+            Files.write(stagingShips.resolve(vo.id() + ".json"), json);
+            bytes += json.length;
+            shipFiles++;
+        }
+
+        /** 写 8 张 meta 表（文件名来自 key）。 */
+        public void writeMeta(Map<String, Object> meta, boolean pretty) throws IOException {
             for (var e : meta.entrySet()) {
                 byte[] json = jsonBytes(e.getValue(), pretty);
                 Files.write(stagingMeta.resolve(e.getKey()), json);
                 bytes += json.length;
+                metaTables++;
             }
+        }
+
+        /** 写候选 manifest → 目录切换 → 原子提交 manifest；返回写出统计。 */
+        public Written commit(com.shinoaki.wowsreplay.shipdata.emit.Manifest manifest, boolean pretty) throws IOException {
             byte[] manifestBytes = jsonBytes(manifest, pretty);
             Files.write(staging.resolve("manifest.json"), manifestBytes);
             bytes += manifestBytes.length;
+            try {
+                switchIn(targetDir, staging, old);
+                committed = true;
+            } catch (RollbackFailedException e) {
+                keepBackup = true;
+                throw e;
+            }
+            return new Written(bytes, shipFiles, metaTables);
+        }
 
-            switchIn(targetDir, staging, old);
-            return new Written(bytes, ships.size(), meta.size());
-        } catch (RollbackFailedException e) {
-            keepBackup = true;
-            throw e;
-        } finally {
+        @Override
+        public void close() {
             try {
                 Files.deleteIfExists(targetDir.resolve("manifest.json.tmp"));
             } catch (IOException ignored) {

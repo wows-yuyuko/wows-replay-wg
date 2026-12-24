@@ -234,10 +234,10 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 2. **读 + 解码**（计时 `decode`）：`GameParamsFile.read` → `GameParamsPickleReader.read` → `GameParamsRoot.baseDict`；同时算 `sha256` / `bytes` / `modifiedAt` / `protocol`。`INPUT` 错误在此收敛。
 3. **索引**（`index`）：`GameParamsIndex.build(baseDict, warnings)`；`typeCounts()` / `unmappedTypeCounts()` → `manifest.report.unknownEntityTypes`。
 4. **选船**：全量 = `ParamType.SHIP` 的 `Param`，按 shipId 升序；`only` 非空 → 按 `shipId` 数字或 `index` 字符串过滤（未匹配的 selector 记 warning，不失败）。`ShipMapper.toShip(param, index, new Fields(warnings))`。
-5. **逐船**（`ships`）：`Orchestrator.shipStats` → `Derived.core` → `ViewBuilder` → 组装 `ShipVo`（顶层 / `cost` / `nextShips` / `modules` / `stats` / `view` / `extras`）。单船缺失字段 → 告警 + null（省略字段）；单船代码级异常 → 失败（不跳过整船）。
+5. **逐船流式**（`ships`）：`Orchestrator.shipStats` → `Derived.core` → `ViewBuilder` → 组装 `ShipVo` → `ContractCheck.checkShip` → `OutputWriter.Stage.writeShip`（序列化写 staging）→ **丢弃该 `ShipVo`**（不再攒全量 `List<ShipVo>`）。单船缺失字段 → 告警 + null（省略字段）；单船代码级异常 → 失败（不跳过整船）。
 6. **全局表**（`meta`）：P3 的 `equipment` / `signals` / `talents` / `commanders` / `skill-grid` / `tech-tree` / `modifier-meta` + P4 的 `ships-index`；只写已产出的表并在 `manifest.meta` 填路径。
-7. **契约自检**（05 §7）—— 在写 manifest 前；失败 → `ShipDataException(Kind.COMPILE)`。
-8. **写盘**（`write`，§3.2）：staging 全部写完 → 切换 → 最后原子提交 `manifest.json`。
+7. **契约自检**（05 §7）—— 逐船 `checkShip`；全部写完后 `checkMeta(meta, shipIds, manifest, partial)`；失败 → `ShipDataException(Kind.COMPILE)`（staging 丢弃，旧产物不动）。
+8. **写盘**（`OutputWriter.Stage`，§3.2）：`Stage.open` 建 staging → 逐船 `writeShip` → `writeMeta` → `commit`（切换 + 最后原子提交 `manifest.json`）。
 9. **返回 `CompileReport`**（version / counts / warnings / unknownModifiers / timings / outputBytes）。
 
 ### 3.2 输出目录与原子写（staging → 切换 → manifest 提交）
@@ -252,7 +252,7 @@ out/
 
 **成功路径**：
 
-1. `Files.createDirectories(out)`；在 `out/` 下建唯一的 `.staging-<pid>-<n>/`（同盘，之后 rename 才原子）；把 `ships/*.json`、`meta/*.json` 与**候选 `manifest.json`** 全部写进 staging（并算 `outputBytes`）。
+1. `Files.createDirectories(out)`；`OutputWriter.Stage.open(target)` 在 `out/` 下建唯一的 `.staging-<pid>-<n>/`（同盘，之后 rename 才原子）；**逐船** `writeShip` 把 `ships/*.json` 写进 staging（算完即写、不攒全量 ShipVo），再 `writeMeta` 写 `meta/*.json`，最后 `commit` 写**候选 `manifest.json`**（并算 `outputBytes`）。
 2. **切换目录**（Windows 下不能把目录 rename 到已存在目录）：把旧 `out/ships` → `out/.old-<id>/ships`、旧 `out/meta` → `out/.old-<id>/meta`；再把 staging 的 `ships`、`meta` rename 进 `out/`。
 3. **提交 manifest**：把 staging 的候选 manifest 写到 `out/manifest.json.tmp`，再 `Files.move(tmp, manifest.json, ATOMIC_MOVE, REPLACE_EXISTING)`（同盘）。**这一步是唯一的提交点**：之前读到的仍是旧 manifest，之后是新版本。
 4. 清理 `.old-*` 与 `.staging-*`（含 staging 里的候选 manifest）。

@@ -64,22 +64,17 @@ public final class ContractCheck {
     }
 
     /**
-     * @param ships 打算写出的 ShipVo（全量 = 所有船，局部 = 选中船）
-     * @param meta  meta 表
+     * manifest 头部自检（逐船之前做；不依赖 ShipVo 列表）。
+     *
      * @param manifest 候选 manifest
-     * @param partial 是否局部产物
+     * @param shipCount 本次要写出的 ShipVo 数（全量 = 所有船，局部 = 选中船）
      */
-    public static void check(List<ShipVo> ships, MetaBundle meta, Manifest manifest, boolean partial)
-            throws Violation {
+    public static void checkManifest(Manifest manifest, int shipCount) throws Violation {
         require(manifest != null && manifest.schema() == Manifest.SCHEMA, "manifest.schema 必须是 1");
         require(manifest.counts() != null, "manifest.counts 缺失");
-        require(manifest.counts().shipFiles() == ships.size(),
-                "counts.shipFiles=" + manifest.counts().shipFiles() + " 与 ShipVo 数 " + ships.size() + " 不一致");
+        require(manifest.counts().shipFiles() == shipCount,
+                "counts.shipFiles=" + manifest.counts().shipFiles() + " 与 ShipVo 数 " + shipCount + " 不一致");
         require(manifest.warnings() == null || manifest.warnings().size() <= 50, "manifest.warnings 最多 50 条");
-
-        for (ShipVo vo : ships) checkShip(vo);
-
-        checkMeta(meta, ships, manifest, partial);
     }
 
     /** 单船 VO 的契约自检（@ 文本规则 / view 合规 / 枚举闭合 / 数值有限）。 */
@@ -251,7 +246,12 @@ public final class ContractCheck {
         }
     }
 
-    private static void checkMeta(MetaBundle meta, List<ShipVo> ships, Manifest manifest, boolean partial)
+    /**
+     * meta 表 / 引用完整性自检（全部船写出后调用）。
+     *
+     * @param shipIds 本次产出的 ShipVo id 集合（partial 时跳过「每艘船须在 tech-tree」的检查）
+     */
+    public static void checkMeta(MetaBundle meta, Set<Long> shipIds, Manifest manifest, boolean partial)
             throws Violation {
         if (meta == null) fail("meta 缺失");
         Set<String> skillKeys = new HashSet<>();
@@ -288,8 +288,6 @@ public final class ContractCheck {
                 }
             }
         }
-        Set<Long> shipIds = new HashSet<>();
-        for (ShipVo vo : ships) shipIds.add(vo.id());
         Set<Long> indexed = new HashSet<>();
         if (meta.techTree() != null) for (TechTreeTable.Nation n : meta.techTree().nations()) {
             for (TechTreeTable.Ship s : n.ships()) {
