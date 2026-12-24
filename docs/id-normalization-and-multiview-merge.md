@@ -81,7 +81,7 @@ eid ──entityToPlayer──> PlayerLink.metaId      （Avatar/玩家实体直
 | 元数据 | arena_id / version / map_name / game_mode / game_type / match_group / match_result / finish_type / winning_team / battle_*_clock / battle_results | 来自 report + world |
 | 玩家 | `players: List<NormalizedPlayer>` | metaId + **accountId** + username/teamId/relation/isBot |
 | 玩家事件流（metaId 主键） | kill_log / damage_events / chat_log / consumable_log / dead_ships / voice_line_log / ribbon_log | 见 §4 键策略 |
-| 稳定 id 流 | fired_salvos / torpedoes / shot_hits | 身份用全局唯一 salvoId/shotId |
+| 稳定 id 流 | fired_salvos / torpedoes / shot_hits | 身份用 ownerId + shotId（齐射逐发；salvoId 会复用，不能当身份） |
 | 非玩家实体状态（保留 entityId） | team_scores / capture_points / buff_zones / weather_zones / buildings | entityId 跨视角本就一致 |
 | 已捕获 Buff | captured_buffs | 由**队伍**捕获（paramsId + teamId + clock，无实体 id） |
 
@@ -91,7 +91,7 @@ eid ──entityToPlayer──> PlayerLink.metaId      （Avatar/玩家实体直
 |---|---|---|
 | 玩家身份（事件流） | **metaId** | kill/damage/chat/consumable/deadShip 全部用 metaId |
 | 玩家信息 | **metaId + accountId** | accountId 保留在 `NormalizedPlayer`（用户信息），不进事件流 |
-| 齐射/鱼雷/命中 | **salvoId / shotId** | 服务端全局唯一，天然跨视角一致 |
+| 齐射/鱼雷/命中 | **ownerId + shotId**（齐射逐发） | 编号是每射击者自己的计数器，必须带射击者；组合后跨视角一致 |
 | 非玩家实体 | **entityId** | 建筑/控制点/buff 区/天气区/烟幕/巡逻机本体；跨视角一致 |
 | 录制者自身船 | metaId | 经 `vehicleToOwner` 回退解析，规避 entity id ±1 |
 
@@ -123,20 +123,31 @@ eid ──entityToPlayer──> PlayerLink.metaId      （Avatar/玩家实体直
 
 **广播状态取主视角**（各视角一致，主视角为权威，不做并集/去重）：玩家、击杀、队伍比分、控制点、buff 掉落区、天气区域。
 
+**先对齐时钟**：回放时钟从各自客户端开始录制时计，起点不同（实测同场 18 份最多差约 25 秒），但差值整场固定。
+`ViewClock.align` 用两个视角共同看到的命中（ownerId + shotId）和击沉（victimMetaId）求时钟差的中位数，没有共同事件时
+退回开战时刻之差。所有事件换算到主视角时钟后再去重，**输出的事件时钟全部是主视角时钟**。
+
 **其余事件流跨视角并集 + 去重**（键全为全局一致 id）：
 
-| 流 | 去重键 |
+| 流 | 去重方式 |
 |---|---|
-| 聊天 | clock + metaId + channel + message |
-| 伤害 | aggressorMetaId + victimMetaId + clock + amount |
-| 消耗品 | clock + metaId + consumableId |
-| 沉船 | victimMetaId（首条） |
-| 语音 | clock + senderId + message |
-| 勋带 | clock + ribbonId |
-| 齐射 | salvoId |
-| 鱼雷 | shotId |
-| 命中 | shotId |
-| 已捕获 Buff | clock + paramsId + teamId |
+| 沉船 | 编号 victimMetaId（首条） |
+| 齐射 | **逐发** ownerId + shotId；一条记录里只有部分炮弹是新的时，只保留新的那几发 |
+| 鱼雷 | 编号 ownerId + shotId |
+| 命中 | 编号 ownerId + shotId |
+| 聊天 | 配对 metaId + channel + message |
+| 伤害 | 配对 aggressorMetaId + victimMetaId + amount |
+| 消耗品 | 配对 metaId + consumableId |
+| 语音 | 配对 senderId + message |
+| 已捕获 Buff | 配对 paramsId + teamId |
+| 勋带 | 不跨视角合并（只发给录制者本人，且不带玩家 id）；同一份录像传两次时去重 |
+
+- **配对**：事件本身没有编号，内容相同且对齐后时刻相差不超过 3 秒的，按时间顺序**一对一**配对，配不上的才追加。
+  同一视角内的重复是真实的多次事件（一轮齐射多发同伤害、火灾每秒一跳），不会互相合并。
+  3 秒的依据：18 视角合并在 2~5 秒之间结果一致，且没有玩家的伤害高于战报；1.5 秒以下开始重复计算。
+- **齐射不能按 salvoId 去重**：一个 (ownerId, salvoId) 对应多条记录，且编号整场会复用（实测同号记录最多相隔 280 秒）。
+  单视角 minimap 导出（`MinimapExtractor`）同样不去重。消费方识别一条 `firing_events` 要用
+  owner_meta_id + salvo_id + clock + **params_id**：同一时刻可能有两条只有弹种不同的记录。
 
 事件流按 clock 升序输出。
 
@@ -182,7 +193,7 @@ eid ──entityToPlayer──> PlayerLink.metaId      （Avatar/玩家实体直
 
 `dumper/minimap/MinimapMerger.java`（dumper 依赖 merge 模块）：
 
-- **移动坐标（frames）只用主/副两份 replay**：主 replay（本方）+ 敌对玩家副 replay（其本方 = 主方敌方），每份只提取**本方**移动坐标（去掉敌方），按 safe_clock 锁步合并成完整双方移动数据。
+- **移动坐标（frames）只用主/副两份 replay**：主 replay（本方）+ 敌对玩家副 replay（其本方 = 主方敌方），每份只提取**本方**移动坐标（去掉敌方），按 safe_clock 锁步合并成完整双方移动数据。副 replay 的时钟先经 `ViewClock` 换算到主 replay 时钟，否则敌方船位会整体提前或滞后。
 - **其余流（firing/damage/shot_hits/dead_ships/captured_buffs）由全部 replay 去重**提取（复用 `ReplayMerger.mergeNormalized`）。输出形状与单 replay `MinimapOutput` 一致（数据更全面）。
 - **敌我分类 `side`**（相对主视角，避免"两视角主视角都是 0"）：`0`=主视角自己, `1`=主视角友军, `2`=敌方。分类表**优先从主 replay 提取**（`metaId → side`），副 replay 的实体按此表划分（查不到回退其自身 relation）。`MinimapEntity` 新增 `side` 字段（单视角为相对本视角录制者）。
 - **主/副选择 + battle_result 检测**：主 replay 为候选第一个，缺失 battle_result（0x22 战报 JSON）时在候选里找有战报的补位；副 replay 为敌对队伍、优先有战报的。全部候选都无 battle_result 或无法配对敌对副 replay → 仅输出警告（数据不完整），不中断。

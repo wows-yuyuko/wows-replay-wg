@@ -1,7 +1,9 @@
 package com.shinoaki.wowsreplay.merge;
 
 import com.shinoaki.wowsreplay.core.ReplayFile;
+import com.shinoaki.wowsreplay.core.decode.DecodedPayload;
 import com.shinoaki.wowsreplay.core.decode.PacketDecoder;
+import com.shinoaki.wowsreplay.core.model.EntityId;
 import com.shinoaki.wowsreplay.core.packet.Packet;
 import com.shinoaki.wowsreplay.core.packet.Parser;
 import com.shinoaki.wowsreplay.core.spi.EntitySpecProvider;
@@ -11,6 +13,10 @@ import com.shinoaki.wowsreplay.ingest.mapped.*;
 import com.shinoaki.wowsreplay.ingest.report.BattleReportBuilder;
 
 import java.util.*;
+import java.util.function.BiFunction;
+import java.util.function.Function;
+import java.util.function.ToDoubleFunction;
+import java.util.function.ToIntFunction;
 
 /**
  * 同场次多视角回放的结果级合并去重器（docs/replay-parser-call-chain.md §10 的结果级部分）。
@@ -24,10 +30,17 @@ import java.util.*;
  * 玩家、击杀、队伍比分、控制点、buff 掉落区、天气区域。其余事件流（聊天/伤害/消耗品/沉船/
  * 语音/勋带/齐射/鱼雷/命中/已捕获 Buff）<b>跨视角并集 + 按事件身份去重</b>。</p>
  *
- * <p><b>去重键（全部基于全局一致 id）</b>：击杀=victimMetaId；聊天=clock+metaId+channel+message；
- * 伤害=aggressorMetaId+victimMetaId+clock+amount；消耗品=clock+metaId+consumableId；
- * 沉船=victimMetaId（首条）；语音=clock+senderId+message；勋带=clock+ribbonId；
- * 齐射=salvoId；鱼雷=shotId；命中=shotId；已捕获 Buff=clock+paramsId+teamId。</p>
+ * <p><b>时钟</b>：各视角的时钟起点不同，先由 {@link ViewClock} 换算到主视角时钟再比较；输出的事件时钟
+ * 全部是主视角时钟。</p>
+ *
+ * <p><b>自带编号的事件</b>按编号去重：击杀/沉船=victimMetaId；鱼雷、命中=ownerId+shotId；齐射<b>逐发</b>按
+ * ownerId+shotId（shotId 是每射击者自己的计数器，不带射击者会跨玩家撞号；一个 salvoId 对应多条记录，
+ * 且后续会复用，不能当去重键）。</p>
+ *
+ * <p><b>没有编号的事件</b>按"内容相同 + 时刻相近"<b>一对一</b>配对（{@link #matchEvents}）：
+ * 聊天=metaId+channel+message；伤害=aggressorMetaId+victimMetaId+amount；消耗品=metaId+consumableId；
+ * 语音=senderId+message；已捕获 Buff=paramsId+teamId。同一视角内的重复（一轮齐射多发同伤害、火灾每秒
+ * 一跳）是真实发生的多次事件，不会互相合并。勋带只发给录制者本人，不跨视角合并。</p>
  *
  * <p>校验：所有回放必须同版本（{@link MergeException#versionMismatch}）且同竞技场
  * （{@link MergeException#arenaMismatch}），否则无法合并。</p>
@@ -35,6 +48,12 @@ import java.util.*;
  * <p>流式合并（{@link MergedSession}）为后续预留；本类的归一与去重逻辑复用于流式收尾。</p>
  */
 public final class ReplayMerger {
+
+    /**
+     * 对齐时钟后，同一事件在两个视角里允许的时刻差（秒）。伤害按批下发，各客户端收到的时刻会差 1 秒多。
+     * 实测 18 视角合并：2~5 秒结果一致，且没有玩家的伤害高于战报；1.5 秒以下开始重复计算。
+     */
+    private static final float MATCH_TOLERANCE_SECONDS = 3f;
 
     private final EntitySpecProvider specProvider;
     private final GameConstantsProvider constants;
@@ -138,93 +157,78 @@ public final class ReplayMerger {
         var killLog = new ArrayList<>(primary.killLog());
         dedup.put("kills", 0);
 
-        // ── 事件流（跨视角并集 + 去重，键全为全局一致 id）──
-        var chatLog = new ArrayList<NormalizedChat>();
-        var chatSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var c : v.chatLog()) {
-                if (chatSeen.add(c.clock() + "|" + c.metaId() + "|" + c.channel() + "|" + c.message())) chatLog.add(c);
-            }
-        }
-        dedup.put("chat", totalChat(views) - chatLog.size());
+        // ── 事件流（先对齐到主视角时钟，再跨视角并集 + 去重，键全为全局一致 id）──
+        var aligned = new ArrayList<View>(views.size());
+        for (var v : views) aligned.add(new View(v, ViewClock.align(primary, v)));
 
-        var damageEvents = new ArrayList<NormalizedDamage>();
-        var dmgSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var d : v.damageEvents()) {
-                // 同一 (aggr,victim,clock) 可能对应同一视角内的多发并发伤害（amount 不同），
-                // 键必须含 amount，避免误并。
-                if (dmgSeen.add(d.clock() + "|" + d.aggressorMetaId() + "|" + d.victimMetaId() + "|" + d.amount())) {
-                    damageEvents.add(d);
-                }
-            }
-        }
-        dedup.put("damage", totalDamage(views) - damageEvents.size());
+        var chatLog = matchEvents(aligned, NormalizedReplay::chatLog, NormalizedChat::clock,
+            (c, clock) -> new NormalizedChat(clock, c.metaId(), c.username(), c.channel(), c.message()),
+            c -> c.metaId() + "|" + c.channel() + "|" + c.message());
+        dedup.put("chat", total(views, v -> v.chatLog().size()) - chatLog.size());
 
-        var consumableLog = new ArrayList<NormalizedConsumable>();
-        var consSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var c : v.consumableLog()) {
-                if (consSeen.add(c.clock() + "|" + c.metaId() + "|" + c.consumableId())) consumableLog.add(c);
-            }
-        }
-        dedup.put("consumables", totalConsumables(views) - consumableLog.size());
+        var damageEvents = matchEvents(aligned, NormalizedReplay::damageEvents, NormalizedDamage::clock,
+            (d, clock) -> new NormalizedDamage(clock, d.aggressorMetaId(), d.victimMetaId(), d.amount()),
+            d -> d.aggressorMetaId() + "|" + d.victimMetaId() + "|" + d.amount());
+        dedup.put("damage", total(views, v -> v.damageEvents().size()) - damageEvents.size());
 
-        var deadShips = new ArrayList<NormalizedDeadShip>();
-        var deadByVictim = new LinkedHashMap<Long, NormalizedDeadShip>();
-        for (var v : views) {
-            for (var d : v.deadShips()) {
-                if (deadByVictim.putIfAbsent(d.victimMetaId(), d) == null) deadShips.add(d);
-            }
-        }
-        dedup.put("deadShips", totalDeadShips(views) - deadShips.size());
+        var consumableLog = matchEvents(aligned, NormalizedReplay::consumableLog, NormalizedConsumable::clock,
+            (c, clock) -> new NormalizedConsumable(clock, c.metaId(), c.username(), c.consumableId(),
+                c.duration(), c.entityId(), c.type()),
+            c -> c.metaId() + "|" + c.consumableId());
+        dedup.put("consumables", total(views, v -> v.consumableLog().size()) - consumableLog.size());
 
-        var voiceLineLog = new ArrayList<VoiceLineEvent>();
-        var vlSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var vl : v.voiceLineLog()) {
-                if (vlSeen.add(vl.clock() + "|" + vl.senderId().value() + "|" + vl.voiceLine())) voiceLineLog.add(vl);
-            }
-        }
+        var deadShips = firstByKey(aligned, NormalizedReplay::deadShips, NormalizedDeadShip::victimMetaId,
+            (d, clock) -> new NormalizedDeadShip(clock.toPrimary(d.clock()), d.victimMetaId(), d.x(), d.z()));
+        dedup.put("deadShips", total(views, v -> v.deadShips().size()) - deadShips.size());
+
+        var voiceLineLog = matchEvents(aligned, NormalizedReplay::voiceLineLog, VoiceLineEvent::clock,
+            (vl, clock) -> new VoiceLineEvent(clock, vl.senderId(), vl.isGlobal(), vl.voiceLine()),
+            vl -> vl.senderId().value() + "|" + vl.voiceLine());
         dedup.put("voiceLines", total(views, v -> v.voiceLineLog().size()) - voiceLineLog.size());
 
+        // 勋带只发给录制者本人且不带玩家 id：不同视角里相近的同类勋带是不同玩家各自得的，不能配对。
+        // 只有同一份录像被传入两次时（同一玩家，时钟完全相同）才是重复。
         var ribbonLog = new ArrayList<RibbonEvent>();
-        var rbSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var rb : v.ribbonLog()) {
-                if (rbSeen.add(rb.clock() + "|" + rb.ribbonId())) ribbonLog.add(rb);
+        for (int i = 0; i < aligned.size(); i++) {
+            var ribbons = views.get(i).ribbonLog();
+            if (views.subList(0, i).stream().anyMatch(v -> v.ribbonLog().equals(ribbons))) continue;
+            var clock = aligned.get(i).clock();
+            for (var rb : ribbons) {
+                ribbonLog.add(new RibbonEvent(clock.toPrimary(rb.clock()), rb.ribbonId(), rb.name()));
             }
         }
         dedup.put("ribbons", total(views, v -> v.ribbonLog().size()) - ribbonLog.size());
 
-        // 齐射去重键 (ownerId, salvoId)：salvoId 是每射击者计数器，并非全局唯一，跨玩家同号会误并。
-        // 注：跨视角时 ownerId 可能有 ±1 漂移，理想键为 (ownerMetaId, salvoId)（需 salvo 归一化，见 docs）。
+        // 齐射逐发去重：一个 (ownerId, salvoId) 对应多条记录（各炮塔先后开火，且编号整场会复用），
+        // 按它去重会丢掉一半多的炮弹（实测两视角并集约 8000 发只剩约 3400）。
+        // 某视角只看到一轮里的部分炮弹时，其余的从别的视角补成单独一条记录。
         var salvos = new ArrayList<ArtillerySalvo>();
-        var salvoSeen = new HashSet<Long>();
-        for (var v : views) {
-            for (var s : v.firedSalvos()) {
-                long key = ((long) s.salvo().ownerId().value() << 32) | (s.salvo().salvoId() & 0xFFFFFFFFL);
-                if (salvoSeen.add(key)) salvos.add(s);
+        var shellSeen = new HashSet<Long>();
+        for (var v : aligned) {
+            for (var s : v.replay().firedSalvos()) {
+                var salvo = s.salvo();
+                var newShots = salvo.shots().stream()
+                    .filter(shot -> shellSeen.add(ownerKey(salvo.ownerId(), shot.shotId())))
+                    .toList();
+                if (newShots.isEmpty()) continue;
+                salvos.add(new ArtillerySalvo(v.clock().toPrimary(s.clock()),
+                    new DecodedPayload.ArtillerySalvo(salvo.ownerId(), salvo.paramsId(), salvo.salvoId(), newShots),
+                    s.avatarId()));
             }
         }
         dedup.put("salvos", total(views, v -> v.firedSalvos().size()) - salvos.size());
 
-        var torpedoes = new ArrayList<TorpedoRecord>();
-        var torpSeen = new HashSet<Integer>();
-        for (var v : views) {
-            for (var t : v.torpedoes()) {
-                if (torpSeen.add(t.data().shotId())) torpedoes.add(t);
-            }
-        }
+        // 鱼雷/命中用 (ownerId, shotId)：shotId 是每射击者计数器，只按 shotId 会把不同玩家的
+        // 同号炮弹并成一发（实测两视角 3199+3280 条命中，正确并集 3334，只按 shotId 只剩 905）。
+        var torpedoes = firstByKey(aligned, NormalizedReplay::torpedoes,
+            t -> ownerKey(t.data().ownerId(), t.data().shotId()),
+            (t, clock) -> new TorpedoRecord(clock.toPrimary(t.clock()), t.data(),
+                t.hasManeuver(), t.targetYaw(), t.speedCoef()));
         dedup.put("torpedoes", total(views, v -> v.torpedoes().size()) - torpedoes.size());
 
-        var shotHits = new ArrayList<ShotHitRecord>();
-        var hitSeen = new HashSet<Integer>();
-        for (var v : views) {
-            for (var h : v.shotHits()) {
-                if (hitSeen.add(h.hit().shotId())) shotHits.add(h);
-            }
-        }
+        var shotHits = firstByKey(aligned, NormalizedReplay::shotHits,
+            h -> ownerKey(h.hit().ownerId(), h.hit().shotId()),
+            (h, clock) -> new ShotHitRecord(clock.toPrimary(h.clock()), h.avatarId(), h.hit(), h.victimPosition()));
         dedup.put("shotHits", total(views, v -> v.shotHits().size()) - shotHits.size());
 
         // ── 广播状态：直接取主视角 ──
@@ -237,13 +241,9 @@ public final class ReplayMerger {
         var weatherZones = new ArrayList<>(primary.weatherZones());
         dedup.put("weatherZones", 0);
 
-        var capturedBuffs = new ArrayList<CapturedBuff>();
-        var cbSeen = new HashSet<String>();
-        for (var v : views) {
-            for (var c : v.capturedBuffs()) {
-                if (cbSeen.add(c.clock() + "|" + c.paramsId() + "|" + c.teamId())) capturedBuffs.add(c);
-            }
-        }
+        var capturedBuffs = matchEvents(aligned, NormalizedReplay::capturedBuffs, CapturedBuff::clock,
+            (c, clock) -> new CapturedBuff(c.paramsId(), c.teamId(), clock),
+            c -> c.paramsId() + "|" + c.teamId());
         dedup.put("capturedBuffs", total(views, v -> v.capturedBuffs().size()) - capturedBuffs.size());
 
         var bdById = new LinkedHashMap<Integer, BuildingState>();
@@ -297,16 +297,77 @@ public final class ReplayMerger {
         }
     }
 
+    // ── 去重辅助 ─────────────────────────────────────────────────────────
+
+    /** 一个视角及其时钟换算。 */
+    private record View(NormalizedReplay replay, ViewClock clock) {}
+
+    /** 射击者 + 其自增编号（shotId）拼成的去重键。 */
+    static long ownerKey(EntityId ownerId, int counter) {
+        return ((long) ownerId.value() << 32) | (counter & 0xFFFFFFFFL);
+    }
+
+    /** 自带编号的事件：同一编号只留第一个视角看到的那条。 */
+    private static <T> ArrayList<T> firstByKey(List<View> views, Function<NormalizedReplay, List<T>> stream,
+                                               Function<T, Long> key, BiFunction<T, ViewClock, T> toPrimary) {
+        var out = new ArrayList<T>();
+        var seen = new HashSet<Long>();
+        for (var v : views) {
+            for (var e : stream.apply(v.replay())) {
+                if (seen.add(key.apply(e))) out.add(toPrimary.apply(e, v.clock()));
+            }
+        }
+        return out;
+    }
+
+    /**
+     * 没有编号的事件：内容相同、时刻相差不超过 {@link #MATCH_TOLERANCE_SECONDS} 的视为同一事件。
+     *
+     * <p>每个视角按时间顺序与已合并的事件<b>一对一</b>配对，配不上的才追加。因此一个视角自己的 N 条相同
+     * 事件至少保留 N 条，两个视角各看到其中一部分时也不会重复计算。</p>
+     *
+     * @param withClock 换成主视角时钟后的事件副本
+     * @param content   事件内容（不含时钟）
+     */
+    private static <T> ArrayList<T> matchEvents(List<View> views, Function<NormalizedReplay, List<T>> stream,
+                                                ToDoubleFunction<T> clock, BiFunction<T, Float, T> withClock,
+                                                Function<T, String> content) {
+        var byClock = Comparator.comparingDouble(clock);
+        var out = new ArrayList<T>();
+        var known = new HashMap<String, List<T>>();
+        for (var v : views) {
+            var incoming = new LinkedHashMap<String, List<T>>();
+            for (var e : stream.apply(v.replay())) {
+                incoming.computeIfAbsent(content.apply(e), k -> new ArrayList<>())
+                    .add(withClock.apply(e, v.clock().toPrimary((float) clock.applyAsDouble(e))));
+            }
+            incoming.forEach((k, events) -> {
+                events.sort(byClock);
+                var same = known.computeIfAbsent(k, x -> new ArrayList<>());
+                var added = new ArrayList<T>();
+                int next = 0;
+                for (var e : events) {
+                    double at = clock.applyAsDouble(e);
+                    while (next < same.size() && clock.applyAsDouble(same.get(next)) < at - MATCH_TOLERANCE_SECONDS) next++;
+                    if (next < same.size() && clock.applyAsDouble(same.get(next)) <= at + MATCH_TOLERANCE_SECONDS) {
+                        next++;
+                    } else {
+                        added.add(e);
+                    }
+                }
+                same.addAll(added);
+                same.sort(byClock);
+                out.addAll(added);
+            });
+        }
+        return out;
+    }
+
     // ── 统计辅助 ─────────────────────────────────────────────────────────
 
-    private static int total(List<NormalizedReplay> views, java.util.function.ToIntFunction<NormalizedReplay> fn) {
+    private static int total(List<NormalizedReplay> views, ToIntFunction<NormalizedReplay> fn) {
         int n = 0;
         for (var v : views) n += fn.applyAsInt(v);
         return n;
     }
-
-    private static int totalChat(List<NormalizedReplay> views) { return total(views, v -> v.chatLog().size()); }
-    private static int totalDamage(List<NormalizedReplay> views) { return total(views, v -> v.damageEvents().size()); }
-    private static int totalConsumables(List<NormalizedReplay> views) { return total(views, v -> v.consumableLog().size()); }
-    private static int totalDeadShips(List<NormalizedReplay> views) { return total(views, v -> v.deadShips().size()); }
 }

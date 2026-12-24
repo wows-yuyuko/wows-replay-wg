@@ -18,6 +18,7 @@ import com.shinoaki.wowsreplay.ingest.mapped.NormalizedReplay;
 import com.shinoaki.wowsreplay.ingest.mapped.ReplayMapper;
 import com.shinoaki.wowsreplay.merge.ParsedReplay;
 import com.shinoaki.wowsreplay.merge.ReplayMerger;
+import com.shinoaki.wowsreplay.merge.ViewClock;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.ArrayList;
@@ -83,13 +84,22 @@ public final class MinimapMerger {
         int primaryTeam = primary.report().selfPlayer() != null ? primary.report().selfPlayer().teamId() : -1;
         var sideById = buildSideTable(primary, primaryTeam);
 
-        // 移动坐标：主/副锁步推进，各提本方，合并
-        var frames = mergeFrames(primary, secondary, sideById, primaryTeam);
-
-        // 其余流：全部用户去重（复用 ReplayMerger.mergeNormalized）
+        // 其余流：全部用户去重（复用 ReplayMerger.mergeNormalized）。主 replay 必须排第一：
+        // 合并后的事件时钟以第一份为准，要和下面 frames 的时钟一致。
+        var normalizedPrimary = ReplayMapper.map(primary.world(), primary.report());
         var normalized = new ArrayList<NormalizedReplay>(parsed.size());
-        for (var p : parsed) normalized.add(ReplayMapper.map(p.world(), p.report()));
+        normalized.add(normalizedPrimary);
+        var secondaryClock = ViewClock.PRIMARY;
+        for (var p : parsed) {
+            if (p == primary) continue;
+            var view = ReplayMapper.map(p.world(), p.report());
+            normalized.add(view);
+            if (p == secondary) secondaryClock = ViewClock.align(normalizedPrimary, view);
+        }
         var mm = merger.mergeNormalized(normalized).replay();
+
+        // 移动坐标：主/副锁步推进，各提本方，合并
+        var frames = mergeFrames(primary, secondary, secondaryClock, sideById, primaryTeam);
 
         var firedAtByShot = firedAtByShot(mm);
         var firing = toShotEntries(mm.firedSalvos(), primary.world());
@@ -177,9 +187,11 @@ public final class MinimapMerger {
 
     /**
      * 主 replay 只保留 side∈{0,1}（本方含自己）的船位；副 replay 只保留 side==2（其本方 = 主方敌方）。
-     * 双流按 safe_clock 锁步推进，每时钟边界抽一帧并集（全量帧）。
+     * 双流按 safe_clock 锁步推进，每时钟边界抽一帧并集（全量帧）。副 replay 的时钟起点不同，
+     * 先经 {@code secondaryClock} 换算到主 replay 时钟，否则敌方船位会整体提前或滞后。
      */
     private List<MinimapOutput.MinimapFrame> mergeFrames(ParsedReplay primary, ParsedReplay secondary,
+                                                         ViewClock secondaryClock,
                                                          Map<Long, Integer> sideById, int primaryTeam) {
         var frames = new ArrayList<MinimapOutput.MinimapFrame>(MinimapExtractor.FRAME_SIZE);
         var worldP = new BattleWorld(primary.replay().meta(), primary.replay().version(), constants);
@@ -205,13 +217,13 @@ public final class MinimapMerger {
         while (nextP != null || nextS != null) {
             float safe = Float.MAX_VALUE;
             if (nextP != null) safe = Math.min(safe, nextP.clock().seconds());
-            if (nextS != null) safe = Math.min(safe, nextS.clock().seconds());
+            if (nextS != null) safe = Math.min(safe, secondaryClock.toPrimary(nextS.clock().seconds()));
 
             while (nextP != null && nextP.clock().seconds() <= safe) {
                 feed(worldP, parserP, decoderP, nextP);
                 nextP = iterP.hasNext() ? iterP.next() : null;
             }
-            while (nextS != null && nextS.clock().seconds() <= safe) {
+            while (nextS != null && secondaryClock.toPrimary(nextS.clock().seconds()) <= safe) {
                 feed(worldS, parserS, decoderS, nextS);
                 nextS = iterS.hasNext() ? iterS.next() : null;
             }

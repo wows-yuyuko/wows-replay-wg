@@ -16,6 +16,7 @@ import java.io.IOException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -74,20 +75,13 @@ class ReplayMergerIT {
         assertEquals(singleChat, merged.replay().chatLog().size(), "聊天去重");
         assertEquals(singleConsumables, merged.replay().consumableLog().size(), "消耗品去重");
 
-        // 伤害：单视角内可能存在 (clock,aggrMetaId,victimMetaId,amount) 完全相同的并发条目（真实数据如此），
-        // 两视角合并后应等于单视角归一数据内的去重条数，而非单视角原始条数。
-        var p1Norm = ReplayMapper.map(p1.world(), p1.report());
-        java.util.Set<String> seen = new java.util.HashSet<>();
-        int uniqueDamage = (int) p1Norm.damageEvents().stream()
-            .filter(d -> seen.add(d.clock() + "|" + d.aggressorMetaId() + "|" + d.victimMetaId() + "|" + d.amount()))
-            .count();
-        assertEquals(uniqueDamage, merged.replay().damageEvents().size(), "伤害去重到单视角内唯一条数");
-        assertTrue(uniqueDamage <= singleDamage, "单视角内存在重复伤害元组");
+        // 单视角内同一时刻数值相同的多条伤害是真实的多次命中（与战报核对过），合并后一条都不能少
+        assertEquals(singleDamage, merged.replay().damageEvents().size(), "伤害去重回单视角条数");
 
         assertEquals(0, merged.dedupStats().get("players"), "玩家取主视角，不计去重");
         assertEquals(0, merged.dedupStats().get("kills"), "击杀取主视角，不计去重");
         assertEquals(singleChat, merged.dedupStats().get("chat"));
-        assertEquals(2 * singleDamage - merged.replay().damageEvents().size(), merged.dedupStats().get("damage"));
+        assertEquals(singleDamage, merged.dedupStats().get("damage"));
         assertEquals(singleConsumables, merged.dedupStats().get("consumables"));
 
         for (int i = 1; i < merged.replay().killLog().size(); i++) {
@@ -136,6 +130,26 @@ class ReplayMergerIT {
         // 伤害是视角特有事件（只在能看见受害者的视角触发）：并集应 ≥ 任一单视角
         assertTrue(merged.replay().damageEvents().size() >= maxDamage,
             "伤害并集应 ≥ 单视角最大条数: merged=" + merged.replay().damageEvents().size() + ", max=" + maxDamage);
+
+        // 每个玩家打出的伤害不能超过战报里的真实值（重复计算会超出）
+        var publicInfo = merged.replay().battleResultsJson().get("playersPublicInfo");
+        var dealt = new HashMap<Long, Double>();
+        for (var d : merged.replay().damageEvents()) dealt.merge(d.aggressorMetaId(), (double) d.amount(), Double::sum);
+        for (var p : merged.replay().players()) {
+            double real = publicInfo.path(String.valueOf(p.accountId())).path("damage").asDouble();
+            assertTrue(dealt.getOrDefault(p.metaId(), 0d) <= real * 1.001 + 5,
+                p.username() + " 合并伤害 " + dealt.get(p.metaId()) + " 高于战报 " + real);
+        }
+
+        // 炮弹：任一视角看到过的每一发恰好出现一次
+        var shells = new HashSet<String>();
+        for (var p : parsed) {
+            for (var s : p.world().firedSalvos()) {
+                for (var shot : s.salvo().shots()) shells.add(s.salvo().ownerId().value() + "|" + shot.shotId());
+            }
+        }
+        assertEquals(shells.size(), merged.replay().firedSalvos().stream().mapToInt(s -> s.salvo().shots().size()).sum(),
+            "炮弹总数应等于各视角并集");
 
         for (int i = 1; i < merged.replay().killLog().size(); i++) {
             assertTrue(merged.replay().killLog().get(i - 1).clock() <= merged.replay().killLog().get(i).clock(),

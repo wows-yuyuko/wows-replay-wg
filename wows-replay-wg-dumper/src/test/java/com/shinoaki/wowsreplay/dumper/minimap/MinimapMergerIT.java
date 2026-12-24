@@ -2,6 +2,7 @@ package com.shinoaki.wowsreplay.dumper.minimap;
 
 import com.shinoaki.wowsreplay.core.JsonMapper;
 import com.shinoaki.wowsreplay.core.ReplayFile;
+import com.shinoaki.wowsreplay.core.data.WowsInfo;
 import com.shinoaki.wowsreplay.core.spec.GameDataCache;
 import com.shinoaki.wowsreplay.core.spi.EntitySpecProvider;
 import com.shinoaki.wowsreplay.core.spi.GameConstantsProvider;
@@ -13,7 +14,10 @@ import org.junit.jupiter.api.Test;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -29,6 +33,7 @@ class MinimapMergerIT {
 
     private static EntitySpecProvider specProvider;
     private static GameConstantsProvider constants;
+    private static WowsInfo wowsInfo;
     private static List<Path> files;
 
     @BeforeAll
@@ -40,6 +45,7 @@ class MinimapMergerIT {
         var gd = cache.gameData(first);
         specProvider = gd.entitySpecs();
         constants = gd.constants();
+        wowsInfo = gd.wowsInfo();
     }
 
     private static Path resolve(String path) {
@@ -51,6 +57,40 @@ class MinimapMergerIT {
             .filter(p -> p.toString().endsWith(".wowsreplay"))
             .sorted()
             .toList();
+    }
+
+    @Test
+    @DisplayName("主副时钟起点差约 26 秒时，敌方船位仍与主视角亲眼看到的位置一致，齐射不重复")
+    void enemyPositionsFollowPrimaryClock() throws Exception {
+        var primary = ReplayFile.fromFile(files.get(16));
+        var secondary = ReplayFile.fromFile(files.get(4));
+
+        // 主视角自己看到的敌船位置：metaId → 时钟 → 位置
+        var seen = new HashMap<Long, Map<Float, MinimapOutput.MinimapEntity>>();
+        for (var f : new MinimapExtractor(specProvider, constants, primary).extractCompressed().frames()) {
+            for (var e : f.entities()) {
+                if (e.visible()) seen.computeIfAbsent(e.metaId(), k -> new HashMap<>()).put(f.clock(), e);
+            }
+        }
+
+        var out = new MinimapMerger(specProvider, constants, List.of(primary, secondary), wowsInfo).merge();
+        var distances = new ArrayList<Double>();
+        for (var f : out.frames()) {
+            for (var e : f.entities()) {
+                var own = e.side() == 2 ? seen.getOrDefault(e.metaId(), Map.of()).get(f.clock()) : null;
+                if (own != null) distances.add(Math.hypot(own.x() - e.x(), own.y() - e.y()));
+            }
+        }
+        distances.sort(null);
+        assertTrue(distances.size() > 1000, "对照点太少: " + distances.size());
+        // 坐标是地图比例；不对齐时钟时中位数约 0.042
+        double p99 = distances.get(distances.size() * 99 / 100);
+        assertTrue(p99 < 0.01, "敌方船位偏差 p99=" + p99);
+
+        // 合并后的齐射：每发只出现一次
+        var firing = out.firingEvents();
+        assertEquals(firing.stream().mapToInt(e -> e.shots().size()).sum(), firing.stream()
+            .flatMap(e -> e.shots().stream().map(shot -> e.ownerMetaId() + "|" + shot.shotId())).distinct().count());
     }
 
     @Test
