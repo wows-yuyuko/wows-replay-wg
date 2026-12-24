@@ -1039,6 +1039,9 @@ public class BattleWorld {
                     var pi = players.get(pl.metaId());
                     if (pi != null) pi.teamId = tid;
                 }
+                // 占领点易主：InteractiveZone 的 teamId 变更要同步到控制点状态，否则一直停在开局归属
+                var cp = capturePointOf(eid);
+                if (cp != null) cp.teamId = tid;
             }
             case IS_ALIVE -> getOrCreateEntity(eid, null).isAlive = intFromArg(val) != 0;
             case IS_INVISIBLE -> getOrCreateEntity(eid, null).isInvisible = intFromArg(val) != 0;
@@ -1413,13 +1416,7 @@ public class BattleWorld {
         // componentsState.captureLogic.{field} = v
         if (path.size() == 1 && path.getFirst().equals("captureLogic")
             && u instanceof NestedUpdate.SetKey(String key, ArgValue value)) {
-            CapturePointState target = null;
-            for (var cp : capturePoints) {
-                if (cp.entityId == entityId) {
-                    target = cp;
-                    break;
-                }
-            }
+            CapturePointState target = capturePointOf(entityId);
             if (target == null) {
                 log.debug("componentsState 更新找不到对应占领点: entity={} key={}", entityId, key);
                 return;
@@ -1903,6 +1900,14 @@ public class BattleWorld {
         while (teamScores.size() <= index) {
             teamScores.add(new TeamScore(teamScores.size(), 0));
         }
+    }
+
+    /** 按 InteractiveZone 实体 id 找控制点；不是控制点返回 null。 */
+    private CapturePointState capturePointOf(int entityId) {
+        for (var cp : capturePoints) {
+            if (cp.entityId == entityId) return cp;
+        }
+        return null;
     }
 
     private void ensureCpIndex(int index) {
