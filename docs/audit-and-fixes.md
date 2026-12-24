@@ -221,3 +221,20 @@ mvn test -pl wows-dumper -am \
     -Dtest=DumperIT \
     -Dsurefire.failIfNoSpecifiedTests=false   # dumper 全量对拍（需 temp/compare/rust_dump*.json）
 ```
+
+
+## 10. 近期提交与修复（2026-12-24 / 12-25）
+
+| commit | 模块 | 内容 | 文档 |
+|---|---|---|---|
+| `f1a1c60` | core | 回放解压加 32MB 上限（`MAX_PACKET_DATA_BYTES`）；`decompressed_size` 只作初始缓冲提示、不可信，防伪造文件头撑爆内存；测试 `ReplayFileInflateTest` | 本文 §10；`replay-parser-implementation-status.md` §2.1；`replay-parser-call-chain.md` §3 |
+| `5f33046` | shipdata | 换船体后主炮/鱼雷取选中船体挂的组件；三个技能（ConsumablesReload / 防火专家 / 飞机起火率）修正；ViewBuilder 单位/精度/方向 | `ship-data-pipeline/09` §10.18 |
+| `56eebd7` | ingest | 占领点易主后同步 `CapturePointState.teamId`；抽 `capturePointOf`；测试 `CapturePointOwnerTest` | `capture-point-audit.md` §2.4 |
+| `3756f93` | dumper/minimap | 单视角 firing 导出不再按 salvoId 去重（salvoId 复用会丢一半多炮弹） | `replay-dumper-minimap.md` §4.3 / §9 |
+| `5f95f2e` | merge/dumper | 多视角合并：`ViewClock` 先对齐时钟；伤害/聊天/消耗品/语音/已捕获 Buff 按内容一对一配对去重；命中/鱼雷/齐射按 ownerId+shotId 去重（齐射逐发） | `id-normalization-and-multiview-merge.md` |
+| `74ecfb4` | shipdata | `AlternativeAmmo.shell` 带替代弹参数（Victoria AP 12000→9000 / HE 5100→3825）；preview「特殊指令」tab | `ship-data-pipeline/09` §10.17 |
+| `8c614fe` | preview | 界面按船体→主炮→鱼雷→飞机→副炮→空袭→防空→声纳→消耗品分组 | `ship-data-pipeline/09` §10.16 |
+| `f79509a` | shipdata | **技能/插件加成计算移出**：删 `Build` / `BuildEffects` / `EffectiveModifiers` 及 3 个测试 + `p5-builds` golden；仅留数据源；新增 `equipment.skills[].traits` | `ship-data-pipeline/09` §10.19；04 文首；05 §5.2 |
+| `e7b207d` | shipdata | 文本字段去 `@` 前缀，直接输出原始 IDS key；ContractCheck 改为禁止 `@` | `ship-data-pipeline/09` §10.20；05 §4 |
+
+> 当前 shipdata：24 测试类 / 145 单测全绿（`mvn -o -pl wows-replay-wg-shipdata -am test`）；`out/` 由 `preview/compile.ps1` 重编译（无 `@` 前缀文本）。

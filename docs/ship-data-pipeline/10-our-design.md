@@ -15,7 +15,7 @@ Java 侧按 `wows-replay-wg` 的需要自己设计：**依赖库优先（无 CLI
 2. **语义优先、结构自由**：客户端公式与常量（反编译脚本出处）必须对；类怎么拆、几个层、是否用 Optional、怎么传参按 Java 可读性定。
 3. **缺省即 null**：`Double`/`Integer` 可空；`null` 就是「没有/不可算」，不造 0、`NaN` 或默认值；读字段出问题进 warnings。
 4. **不背不需要的复杂度**：P2 的 stock 卡不需要 provenance 记录、不需要 newtype、不需要 `MountPoint` 的完整图、不需要 `EffectCoeff`。
-5. **用测试守住数值**：8 船 golden（wows-toolkit 输出）逐字段 1e-4 相对 + 26 个 P2 手算/边界单测 + 48 个 P3 单测 + P4/P5 42 个（含全量 golden）；收尾共 143 / 23 类；有意偏离记录在本文。
+5. **用测试守住数值**：8 船 golden（wows-toolkit 输出）逐字段 1e-4 相对 + 26 个 P2 手算/边界单测 + 48 个 P3 单测 + P4/P5 42 个（含全量 golden）；收尾共 145 / 24 类；有意偏离记录在本文。
 6. **库优先，无 CLI**：本模块是 Maven 依赖 jar，给其他项目 import；**不提供命令行入口、不挂 `wows-replay-wg-main`**。对外入口是 `api.ShipDataCompiler`（编译产物）与 `ttx.Orchestrator` / `derived.Derived`（内存算单船）。
 
 ## 2. 与参考实现的逐项差异（Rust → Java）
@@ -27,7 +27,7 @@ Java 侧按 `wows-replay-wg` 的需要自己设计：**依赖库优先（无 CLI
 | 组件快照 | parse 时把 `ShipTtxComponents` 挂到 `Vehicle` 上，配 `MountPoint`/`ArmorMap`/anti-air/aircraft 等全量结构 | `Ship` 只保留 P1 的 `ComponentUnit` 原始字段；`ComponentsFactory.build(ship)` **按需**构建 6 张快照表 | 解耦 P1/P2；P2 只存卡面用得到的字段；不建全量模型 |
 | Gun 的附加数据 | `ArtilleryGunStats` 之外还有 `MountPoint.traverse()`、`mount_armor()` 等 | `Gun.hasTraverse`（由 `horizSector` 合法二元组判定）+ `Gun.armor` 直接折进 `Gun` | P2 只需「能否瞄准」「硬点装甲」两个事实，不引入 MountPoint 图 |
 | Selection | `ShipUpgradeSelection`（5 个 Option<String>，stock 取 parse 时的 stock_selection） | `ttx.Selection` record + `Selection.stock(ship)`（取自 `UpgradeSlot.baseline()`） | 复用 P1 已有 5 槽模型，不再存一份 selection |
-| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ P3 `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`、`BuildEffects`（常驻折叠；条件 / 动态留 P5） | 按 04 自行设计（不搬 Rust 的状态机）；P3 已实现并锁手算锚点 |
+| Modifier 折叠 | `modifiers.rs` ~640 行：按 species 取 modifier 值、按 `MODIFIER_SETTINGS` 分类折叠 | `ttx.ModifierBundle`（3 张 Map：coef/bonus/cap，恒等 `identity()`）+ P3 `build/`：`ModifierCatalog`（565 名）、`OptionExtractor`（数据源）；（2026-12-25）`BuildEffects` 折叠已删、交外部实现 | 按 04 自行设计（不搬 Rust 的状态机）；P3 已实现并锁手算锚点 |
 | Provenance | 每个 factory 泛型 `R: Recorder`，传 `sources`/`rec`，记录每一处 modifier 来源 | **完全不搬**；用 `FormulaLedger`（33 条：id/摘要/modifier/出处行号）做文档级追溯 | 运行期 provenance 是调试设施；P2 不需要。需要时以后再加 |
 | Factories | 每分区一个 pub fn，带 `sources`/`rec`/`reload_coeff`/`spotter_range`/`fc_name` 等 | `ttx/factories/*`：按分区拆类，静态纯函数；入参 = 组件快照 + `level` + `GameParamsIndex` + `ModifierBundle` | 短签名、可直接单测；P2 不做 reload_coeff/spotter |
 | 派生 | `wows-ship-stats` 51 项 + bearing/coverage 依赖 | `derived/Derived` 9 个核心（Barrels/Salvo/DPM/主炮 H+V 散布/Sigma/副炮 H+V 散布/TorpedoTubes）+ `DerivedRow` | 对齐 P2 目标；其余 42 项留 P5 |
@@ -63,7 +63,7 @@ emit/ 16 个；model/ 10 个；gameparams/ 7 个；pickle/ 5 个；view/ 2 个�
 - `Derived.core(Ship, Selection, ShipStats, ModifierBundle[, StockRanges])` → `List<DerivedRow>`
 - `OptionExtractor.extract(index[, catalog[, warnings]])` → `Result`（equipment / signals / talents / commanders + `unknownModifiers` + 4 张 key 查找表）
 - `ModifierCatalog.standard()` / `meta(name)` / `toTable(names)` / `toTableAll()`
-- `Build.stock(ship)`；`BuildEffects.resolve(ship, build, index[, catalog])` → `bundle()` / `unknownModifiers()`
+- ~~`Build.stock(ship)`；`BuildEffects.resolve(ship, build, index[, catalog])` → `bundle()` / `unknownModifiers()`~~ —— **2026-12-25 已删**（计算交外部；见 09 §10.19）
 - `SkillGrid.table()` / `layoutFor(build)` / `skillTierBySpecies(...)`；`TechTree.build(index[, warnings])`
 - `ShipStats.toBlueprint()` → `emit.ShipVo.Blueprint`
 - `api.ShipDataCompiler.compile(CompileOptions)` → `CompileReport`（P4 实现；库入口，无 CLI）

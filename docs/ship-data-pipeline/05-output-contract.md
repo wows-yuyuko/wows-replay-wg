@@ -3,7 +3,7 @@
 > 归属：`wows-replay-wg-shipdata` 的 `emit/`（契约 record / 枚举）与 `view/`（`ViewFormat`；`ViewBuilder` 属 P4）。
 > 消费方：`wows-replays-web` 的 `src/services/shipdata/types.ts`（P6 迁移；当前草案 = 本目录 [shipdata-contract.d.ts](./shipdata-contract.d.ts)）。
 > 契约源：**本文件 + Java record + TS interface 三处同步**。字段名、枚举值、JSON 形状按 P0 冻结；改字段要三处一起改并递增 `schema`。
-> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 折叠 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）；**P6 ⬜**。收尾 145 单测 / 23 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
+> 状态：**P0–P5 ✅**（P0 契约类型冻结 · P2 卡面类型 · P3 modifier 折叠 · P4 `view` / `manifest` / `meta` / 契约自检 · P5 消耗品 / AA + prioritySector / 51 derived / aircraft / specialAbilities / 全量 golden 对拍）；**P6 ⬜**。收尾 145 单测 / 24 类（09 §11）。版本政策见 §9：**只向前兼容，不考虑向后兼容**。
 
 ---
 

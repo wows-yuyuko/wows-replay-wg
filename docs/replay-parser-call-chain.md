@@ -117,6 +117,7 @@ replay.source_path = Some(path)
 - `from_bytes` (wowsreplay.rs:147) 是无文件系统依赖的构造入口（wasm/嵌入式用）：
   1. 解析头：`magic`、`block_count`、`meta_len + meta JSON`、`(block_count-1)` 个 extra block、`decompressed_size + compressed_size`；
   2. 剩余字节是 `encrypted_zlib_data`：先用固定 16 字节 key 做 **Blowfish-CBC 解密**（IV 全零），再 **zlib 解压**，得到 `packet_data`。
+     - **Java 注**：解压有 **32MB 上限**（`ReplayFile.MAX_PACKET_DATA_BYTES`）；`decompressed_size` 仅作初始缓冲提示、不可信，超过上限抛 `DataFormatException`（2026-12-24，见 implementation-status §2.1）。
 - `from_file` (wowsreplay.rs:176) 是 `from_bytes` 的文件包装。
 - `ReplayMeta` (wowsreplay.rs:35)：旧版本缺失的字段用 `Option` + `#[serde(default)]` 容错。`parse()` 会用到的关键字段：`clientVersionFromExe`、`mapName`、`scenario`、`gameType`、`matchGroup`、`duration`、`vehicles`、`playerName`。
 

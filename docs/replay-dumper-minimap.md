@@ -128,7 +128,7 @@ while let Some(safe_clock) = session.step() {
     pending_shot_hits.extend(session.world().shot_hits())        // ShotHitLog 每包清空，先攒
     if clock != last_elapsed {                                  // 时钟边界
         // 1. damage: damage_ledger 按 aggressor 计数 diff → 只推新事件
-        // 2. firing: for_each_active_shot + seen_salvos 去重 → 新齐射
+        // 2. firing: for_each_active_shot 的新增 salvo（游标）→ 逐条 ShotEntry（不按 salvoId 去重）
         // 3. shot_hit: drain pending → ShotHitEntry
         if tick % step == 0 {                                   // 帧快照（抽稀）
             frames.push(Frame { ... 见 4.2 ... })
@@ -159,7 +159,7 @@ session.finish()
 ### 4.3 事件流（不受 step 门控）
 
 - **damage**：每个时钟边界对 `damage_ledger` 做**按 aggressor 的累计条数 diff**，只输出新增事件。
-- **firing**：`seen_salvos: HashSet<(avatar_id, salvo_id)>` 去重，新齐射输出 `ShotEntry`（含每发炮弹 origin/pitch/speed/target/...）。
+- **firing**：**不按 salvoId 去重**（一个 `(ownerId, salvoId)` 可对应多条记录且编号整场复用）；`lastSalvoCount` 游标只处理新增 salvo，逐条输出 `ShotEntry`（含每发炮弹 origin/pitch/speed/target/...）。单视角内每发炮弹（ownerId + shotId）只下发一次（21 份回放核对过）。2026-12-24 修复（commit `3756f93`）。
 - **shot_hits**：`ShotHitLog` 每包清空，所以先攒到 `pending_shot_hits`，时钟边界 drain 成 `ShotHitEntry`（含命中位置、弹道、命中时受害者位置）。
 
 ### 4.4 烟雾（SmokeScreen）专项
@@ -344,7 +344,7 @@ Java 额外提供一种**移动数据压缩**输出（供外部程序分析，�
    （`visible = !sentinel && !is_minimap_ping`）。ECS 路径对不可见实体**保留最后已知位置**
    （ingest/positions.rs:84-94）；Fast 路径标记 `visible=false`。
 2. **帧抽稀 vs 事件完整**：Frame 每 `step` tick 一次；damage/firing/hit 每个时钟边界都记录。
-3. **齐射去重**：`(avatar_id, salvo_id)`，同一齐射不会被重复输出。
+3. **齐射不去重**（2026-12-24 修复）：salvoId 是每射击者计数器且整场复用，不能当去重键；单视角内由 `lastSalvoCount` 游标保证每条 salvo 只处理一次。
 4. **伤害去重（Fast）**：`(aggressor, victim, clock)` 位级去重，跨视角同一命中只留一次。
 5. **队伍过滤（Fast）**：alt 位置只保留录制玩家队伍，避免把 alt 视角自己的探测噪音混入。
 6. **主回放优先**：alt 属性只在主数据为 0/-1 时补齐，绝不覆盖主回放有效值。

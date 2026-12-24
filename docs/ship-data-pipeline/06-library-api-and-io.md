@@ -2,7 +2,7 @@
 
 > 归属：`wows-replay-wg-shipdata` 的 `api/`（库门面）+ 可直接调用的引擎（`gameparams/`、`ttx/`、`derived/`）。
 > 定位：**`wows-replay-wg-shipdata` 是供其它项目 / 服务按 Maven 依赖引入的 jar**（直接 import 类）；**不提供 main、不提供 CLI**；错误用异常类别和报告表达，不涉及进程退出码。
-> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）· **P6 ⬜ 未开始**。收尾 145 单测 / 23 类（09 §11）。
+> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）· **P6 ⬜ 未开始**。收尾 145 单测 / 24 类（09 §11）。
 > 相关：[05-output-contract.md](./05-output-contract.md)（JSON 契约）· [10-our-design.md](./10-our-design.md)（取舍）· [09-progress-and-handoff.md](./09-progress-and-handoff.md)（进度）
 
 ---
@@ -218,7 +218,7 @@ List<ShipVo.DerivedRow> derivedVo = rows.stream().map(DerivedRow::toShipVo).toLi
 | `ttx.ShipStats.toBlueprint` | `ShipVo.Blueprint` | 零单位翻译的字段拷贝（P2 ✅） |
 | `derived.DerivedRow.toShipVo` | `ShipVo.DerivedRow` | `Count` → long、`unit` → wire（P2 ✅） |
 | `ttx.Selection.stock` | `Selection` | 取 5 槽 baseline（`UpgradeSlot.baseline()`） |
-| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；P3 的 `BuildEffects` 填 |
+| `ttx.ModifierBundle.identity` / `ofCoef` | `ModifierBundle` | stock 用 identity；单测可 `ofCoef(Map.of("GMSigmaCount", 1.5))`；**折叠由外部实现填**（原 `BuildEffects` 2026-12-25 已删） |
 
 - **P2 的边界**：`ShipStats` 只有 9 个数值分区 + `fireControl`（恒 null）+ `consumables`（null）；derived 只有核心 9 项。其余 42 项、AA、consumables、特殊能力、`View` 都是 P5 / P4。
 - `Orchestrator.shipStats` 每次 build 一次 `Components`，`Derived.core` 也 build 一次 —— 实测不需要缓存（10 §5）。无共享可变状态，适合在服务端按请求调用（P6）。
@@ -341,7 +341,7 @@ out/
 | `ShipDataCompiler.compile` | ⬜ P4 stub（抛 `COMPILE`） | `api/ShipDataCompiler.java` |
 | 解码 / 索引 / 实体（`GameParamsFile` … `ShipMapper`） | ✅ P1 | `pickle/`、`gameparams/`、`model/` |
 | 组件快照、TTX 核心、9 项核心 derived、`toBlueprint` / `toShipVo` | ✅ P2（26 个 P2 新测试；总 101 单测 / 15 类 / 8 船 golden） | `ttx/`、`derived/` |
-| `ModifierCatalog` / `OptionExtractor` / `BuildEffects` / `SkillGrid` / `TechTree` | ✅ P3（48 个新测试 / 5 类） | `build/` |
+| `ModifierCatalog` / `OptionExtractor` / `SkillGrid` / `TechTree`（数据源） | ✅ P3 → 2026-12-25 删计算层（`Build` / `BuildEffects` / `EffectiveModifiers`） | `build/` |
 | `view` 生成、VO 装配、manifest、meta 写出、契约自检、原子写 | ⬜ P4（meta 提取 P3 ✅） | 未写 |
 | 消耗品 / 其余 42 项 derived | ⬜ P5 | 未写 |
 | `WowsToolsService` 引 jar 加载 `out/` 并暴露 `calc` | ⬜ P6 | 07 §5 |
@@ -353,7 +353,7 @@ out/
 
 ## 6. 测试与验收
 
-**现状（2026-12-21）**：与 06 直接相关的只有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；P3 的 `build/*` 5 类 48 个测试覆盖 `BuildEffects` 与选项 / 全局表（08 §3.1）。**`ShipDataCompiler.compile` 没有任何单测（stub）**；总 101 单测 / 15 类 / 8 船 golden。
+**现状（2026-12-21；2026-12-25 更新）**：与 06 直接相关的只有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；P3 的 `build/*` 5 类 48 个测试曾覆盖 `BuildEffects` 与选项 / 全局表（08 §3.1）；2026-12-25 起 `BuildEffectsTest` / `SkillTraitsTest` / `P5BuildGoldenTest` 已删（09 §10.19）。**`ShipDataCompiler.compile` 没有任何单测（stub）**；总 101 单测 / 15 类 / 8 船 golden。
 
 **P4 要补的验收（⬜ 未实现）**：
 

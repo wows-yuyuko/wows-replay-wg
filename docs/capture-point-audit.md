@@ -2,7 +2,7 @@
 
 > **范围**: Java 占领点实现 vs Rust 参考（`wows-replays/src/analyzer/battle_controller/state.rs` 的 `CapturePointState`、`wows-battle-world` 的 `CapturePointOrder`）。
 > **本地参考仓库**: Rust 基准实现在本地 `C:\Users\uuz\Documents\GitHub\wows-toolkit`（`crates/wows-replays`、`crates/wows-battle-world`）；本文引用的 `wows-replays/...`、`wows-battle-world/...` 均指该仓库下的相对路径。
-> **更新**: 2026-08
+> **更新**: 2026-08；2026-12-24（§2.4）
 > **关联文档**: `docs/replay-parser-java-port.md` §8.6（PropertyUpdate）、`docs/replay-parser-battle-report.md` §7.4/§437（CapturePointOrder）、`docs/replay-dumper-minimap.md` §4.2（帧内 capture_points）。
 
 ---
@@ -57,6 +57,14 @@ int bitWidth = numProps > 1
 ```
 
 **验证（真实 15.6.0 回放）**：修复前 `property='nested'`；修复后 `property='state'`（BattleLogic）、`'airDefenseTargetIds'`（Vehicle）等正确解析。
+
+### 2.4 占领点易主后归属队伍不更新（2026-12-24，commit `56eebd7`）
+
+`InteractiveZone` 的 `teamId` 变更原来只更新了玩家归属，没同步到 `CapturePointState.teamId` → 占领点易主后一直停在开局归属。
+
+- `BattleWorld.ingestPropertyChange` 的 `TEAM_ID` 分支：同步 `capturePointOf(eid).teamId = tid`（不是控制点则不动）。
+- 抽 `BattleWorld.capturePointOf(int entityId)`，`ingestComponentsStateUpdate` 的 `captureLogic` 查找也复用它。
+- 测试：`ingest/CapturePointOwnerTest`（新增，易主后 `teamId` 跟随）。
 
 ---
 

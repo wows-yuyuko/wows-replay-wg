@@ -53,6 +53,7 @@ ReplayFile.fromFile(path)                     Layer 0   解密+解压 → packet
 
 - `core/.../ReplayFile.java`
   - `fromBytes` (ReplayFile.java:147)：头解析、extra block 跳过、**Blowfish-CBC 解密**（`decryptBlowfishCbc`:284，硬编码 16 字节 key + 零 IV）、**zlib 解压**（`inflateZlib`:347，JDK `java.util.zip.Inflater`，原 jlibdeflate 已替换）。
+  - **解压上限（2026-12-24，commit `f1a1c60`）**：`MAX_PACKET_DATA_BYTES = 32MB`。头里的 `decompressed_size` 是由上传者控制的，只作初始缓冲提示（相对压缩长度封顶：`max(compressed*4, min(expected, compressed*8))`，夹在 `[64, 32MB+1]`），缓冲区按实际解压量增长；**实际解压超过 32MB 抛 `DataFormatException`**（防伪造文件头撑爆内存）。测试 `ReplayFileInflateTest`。
   - `fromFile` (:219)：文件包装；`metaFromFile/metaFromBytes` (:257/:232)：只读 meta、跳过解密。
   - `packetIterator()` (:106)：按回放 version 的 packet-ID 布局切帧。
 - 对应 Rust `wowsreplay.rs` 的 `from_bytes/from_file`。

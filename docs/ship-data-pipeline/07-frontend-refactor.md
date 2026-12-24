@@ -14,7 +14,7 @@
 | 契约 record / 枚举 | ✅ P0 | `emit.ShipVo`（`Blueprint` / `Modules` / `Stats` / `View` 全嵌套 record）、`emit.View`、`view.ViewFormat`（17 个 format）、`emit.Manifest`、`ttx.TtxStat`(81)、`derived.DerivedStat`(51)、`derived.DerivedUnit`(11) |
 | 单船计算引擎 | ✅ P2 | `ttx.Selection`、`ttx.ModifierBundle`、`ttx.Orchestrator.shipStats(...)`、`derived.Derived.core(...)`、`ttx.ShipStats.toBlueprint()`、`DerivedRow.toShipVo()` |
 | `view` 生成 / 产物写出 | ⬜ P4 | `view` 包只有 `ViewFormat`；没有 `ViewBuilder`；`api.ShipDataCompiler.compile(...)` 仍是 stub → **当前没有 `view` 的生产者** |
-| 选项 → modifier 折叠 / meta 表 | ✅ P3（内存表；meta 写出属 P4） | `build/` 9 类已实现：`ModifierCatalog` / `OptionExtractor` / `BuildEffects` / `SkillGrid` / `TechTree` 等；`meta/*.json` 写出属 P4（09 §8） |
+| 选项数据源 / meta 表 | ✅ P3 → 2026-12-25 只保留数据源 | `build/` 现存 `ModifierCatalog` / `OptionExtractor` / `SkillGrid` / `TechTree`；**`Build` / `BuildEffects` / `EffectiveModifiers` 已删，折叠交外部实现**；meta 已由 P4 写出（09 §8、§10.19） |
 | 消耗品 / AA / 特殊能力 / 其余 42 derived | ⬜ P5 | `ShipStats.consumables` 恒 null；`Derived` 只覆盖 9 个核心 |
 | `calc` 接口、`shipdata/` 前端服务层、两个新面板 | ⬜ P6 | 本文即其设计；`wows-replays-web` 旧 `ship-data.ts` 等仍在 |
 
@@ -188,7 +188,7 @@ selectedTalents: Set<string>
   - 给了 `selection` 对象 → 逐槽照用；缺省/null 就是该槽不选；要 stock 某槽就显式传 `baseline`。
   - 前端首屏总是拿 `modules.slots[].baseline` 组满 5 槽，所以「全部 baseline」与「`selection` 省略」都是 stock；两条路径必须返回同一 view。
 - `modernizations` / `skills` / `signals` / `talents`：**可选**，缺省 `[]`。字段名对齐 `meta/*` 与 04 的 `Build{ship, skills, modernizations, signals, …}`；旧稿的 `upgrades` 统一改叫 `modernizations`。
-- `talents`：P3 的 `Build` 已单列为 key 列表（P3 不折进 `BuildEffects`，只随 Build 传递）；P6 初版可以发空数组。
+- `talents`：P3 起单列为 key 列表（不折）；注：`Build` / `BuildEffects` 2026-12-25 已删，calc 折叠交外部实现。
 - `triggers` / `health`：P5 条件 / 层数型技能输入；P3 的 `Build` 已用 `allTriggersMet=false` / `healthPercent=100` 占位，形状未定，P6 初版不传。
 - 未知 **top-level** 字段忽略（前向兼容）；未知 **selection** 槽位/选项 key 是非法请求（400）。
 
@@ -262,8 +262,9 @@ calc(req):
   p = index.byId(req.shipId)                           // null 或 type != SHIP → 404
   ship = ShipMapper.toShip(p, index, new Fields(warnings))
   selection = req.selection == null ? Selection.stock(ship) : validate(req.selection, ship)  // 非法 → 400
-  build = new Build(selection, req.modernizations, req.skills, req.signals, req.talents, false, 100)   // P3 ✅
-  modifiers = BuildEffects.resolve(ship, build, index).bundle()  // P3 ✅（未知 key 忽略；ignored 由 P6 比对）
+  // ⚠ 2026-12-25：Build / BuildEffects 已从 shipdata 删除（shipdata 只提供数据源）
+  //   选项 → ModifierBundle 的折叠是「外部实现」：读 equipment.json（modifiers/traits）+ modifier-meta.json（op/base）
+  modifiers = externalFold(equipment, modifierMeta, ship, selection, req)   // 外部实现；shipdata 不提供
   stats = Orchestrator.shipStats(ship, selection, modifiers, ship.tier(), index)
   derived = Derived.core(ship, selection, stats, modifiers, Derived.StockRanges.fromStockCard(stats))
   view = ViewBuilder.build(stats, derived, ...)        // P4；与编译产物同一实现
@@ -272,7 +273,7 @@ calc(req):
 
 - **与编译管线共用**：同一个 `Orchestrator`、`Derived`、`ViewBuilder`，同一份 `out/` 与同一个 `GameParamsIndex`；没有第二份公式。
 - **一致性硬断言（P6 单测）**：`selection` 省略（stock）→ 返回的 `view` 与 `ships/<id>.json` 的 `view` **逐行相等**。
-- **P6 最小可用**：P3 的 `BuildEffects` 已就绪（09 §8）；在 P4 写出 meta 表并接上 `ViewBuilder` 之前，只接受 `selection`、`modifiers = ModifierBundle.identity()`，先把「切 `B_Hull` 等模块」跑通；升级品/技能/信号旗待 P4 写出 meta 表后再开。未支持项不展示。
+- **P6 最小可用**：`BuildEffects` 已于 2026-12-25 删除；折叠由外部实现（读 meta 数据源）完成。在外部折叠未接入前，只接受 `selection`、`modifiers = ModifierBundle.identity()`，先把「切 `B_Hull` 等模块」跑通。
 - **性能/并发**：每次请求整卡重算（不做分区增量）；全量 1,246 船 `Orchestrator.shipStats` 0.24s、`stats+derived` 0.19s → 单船毫秒级（08 §4）。请求间无共享可变状态；`ShipMapper.toShip` 每次 new 一份 `Ship`，`Fields` 的 warnings 是请求内的。可选请求级 LRU（key = 规范化请求）。
 - **鉴权**：走既有 `/public/wows/...` public 路由约定，无需登录。
 - **错误映射**：非法请求 → 400 业务码；ship 不存在 → 404；引擎异常 → 5000；数据未加载 → 503/5000（P6 定）；日志带 `shipId` / `version`。
@@ -313,7 +314,7 @@ calc(req):
 
 ## 9. 验收清单（P6）
 
-**前置**（不满足则不能开始验收）：P4 的 `ViewBuilder` 能产出 stock `view` 且 `ShipVo.view` 已写入产物；P3 的 `BuildEffects` 已可用（✅），meta 表需由 P4 写出（「模块切换」可先于「技能/升级品」验收）。
+**前置**（不满足则不能开始验收）：P4 的 `ViewBuilder` 能产出 stock `view` 且 `ShipVo.view` 已写入产物；meta 表需由 P4 写出；技能/升级品折叠需由**外部实现**完成（`BuildEffects` 2026-12-25 已删）。
 
 1. 页面加载不请求 `/static/wows-info/*`（若外部项目仍按原路径提供 `armor-summary`，该请求保留）、不请求旧 `/config/{consumables,modifier-settings,skill-*}.json`（浏览器网络面板 / 探针确认）。
 2. 抽样 5 艘船（驱逐 / 巡洋 / 战列 / 航母 / 潜艇）`ShipDataPanel` 渲染出后端提供的全部 blocks/rows，`format` 正确。

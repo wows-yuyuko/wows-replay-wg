@@ -17,7 +17,7 @@ BUILD SUCCESS
 
 - **2026-12-25（当前）**：**24 个测试类 / 145 个用例**。技能 / 插件加成计算层已删：去 `build/BuildEffectsTest`（14）、`build/SkillTraitsTest`（4）、`ttx/P5BuildGoldenTest`（1）及 `golden/p5-builds.json.gz`；`build/OptionExtractorTest` 18→19（+`skillTraitsExposeTheNonNumericControlFields`）。见 09 §10.19。
 - 2026-12-24 历史状态 **26 个测试类 / 163 个用例**：新增 `ttx/MountedComponentTest`（3）、`build/SkillTraitsTest`（4）、`view/ViewBuilderTest`（11），用手写的 `MiniGameParams`，不需要真实样本，缺 15.10 数据时也会跑。
-- **23 个测试类 / 145 个 `@Test`**（2026-12-23 收尾）：P0/P1 27（6 类）+ P2 26（4 类）+ P3 48（5 类）+ P4/P5 42（8 类；新增 `ShipDataCompilerTest` 10、`ContractCheckTest` 6、`BearingTest` 6、`AircraftDetailsTest` 2、`SpecialAbilitiesTest` 3、`P5DerivedGoldenTest` 2、`P5FullStatsGoldenTest` 2、`P5DetailsGoldenTest` 2、`P5BuildGoldenTest` 1；另有 P2 类在 P5 补充的用例）。全量清单见 §3.1 表。
+- （历史）**23 个测试类 / 145 个 `@Test`**（2026-12-23 收尾）：P0/P1 27（6 类）+ P2 26（4 类）+ P3 48（5 类）+ P4/P5 42（8 类；新增 `ShipDataCompilerTest` 10、`ContractCheckTest` 6、`BearingTest` 6、`AircraftDetailsTest` 2、`SpecialAbilitiesTest` 3、`P5DerivedGoldenTest` 2、`P5FullStatsGoldenTest` 2、`P5DetailsGoldenTest` 2、`P5BuildGoldenTest` 1；另有 P2 类在 P5 补充的用例）。全量清单见 §3.1 表。
 - **8 船 golden**：`src/test/resources/golden/*.json`；`GoldenSamplesTest` 8/8 通过（除 consumables 的全字段 + derived 核心 9 项）。
 - **真实样本**：`temp/wows-data/data-15.10.0.0.13533378/live/GameParams.data` → 24,496 实体 / 1,246 Ship；`ship map warnings: 0`。
 - 测试总耗时约 15s（surefire 各类耗时合计，含真实样本解码；`OptionExtractorTest` ≈2.9s）。
@@ -35,7 +35,7 @@ BUILD SUCCESS
 
 - ✅ `ModifierCatalog`：565 个 known 名（550 + 10 mul 缺口 + 3 add 缺口 + cap + `GMSigmaCount`）；63 个代码读取名 + 64 个 ledger distinct 名全部可分类。
 - ✅ `OptionExtractor`：15.10 实测 137 modernizations / 82 skills / 14 signals / 33 talents / 670 commanders；全量 `unknownModifiers` 17；`isModApplicable` 用 `AppliesTo.groups`。
-- ✅ `BuildEffects`：stock 恒等（8 船）、PCM013 / DefenseHp / 混合 build 手算锚点、四种 op、缺列 / 坏值跳过、cap、`lastChanceReloadCoefficient*` 跳过、确定性、未知 key 忽略。
+- （曾实现，**2026-12-25 已删**）`BuildEffects`：stock 恒等（8 船）、PCM013 / DefenseHp / 混合 build 手算锚点、四种 op、缺列 / 坏值跳过、cap、`lastChanceReloadCoefficient*` 跳过、确定性、未知 key 忽略。
 - ✅ `SkillGrid`：5 个布局（15.10 → 15.2.0）；`TechTree`：1246 ships / 66 (nation,species) / 14 nation + 1 条缺失 next 引用 warning。
 - ⬜ 仍不做：条件 / 动态效果（P5）；`meta/*.json` 写出 / `view`（P4）。
 
@@ -126,7 +126,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 
 - 其它锚点：`Gun.hasTraverse` 必须有合法 `horizSector` 二元组；`floodProb = (0.333 - floodNodes[0][0]) / 0.333`；`hasBigGun` 门槛 = 首炮 `barrelDiameter ≥ 0.149`（Gearing 127mm 不乘大炮隐蔽系数）；armor 无归类 → 6/6。详见 03、09 §4。
 - 手造 modifier 覆盖（不是 P3 选项流水线）：`FactoriesTest` 用 `ModifierBundle.of/ofCoef` 测 `healthHullCoeff` / `healthPerLevel`、`uwCoeffMultiplier` / `uwCoeffBonus`、`speedCoef`、`burnChanceMultiplier` / `artilleryBurnChanceBonus`、`GMMaxDistAbsoluteCap`、`GMBigGunVisibilityCoeff`；`DerivedCoreTest.modifiersScaleSigmaAndDispersion` 测 `GMSigmaCount`、`GMIdealRadius`。
-- **P3 实测锚点（15.10）**：`ModifierCatalog` 565 名；`OptionExtractor` 137 / 82 / 14 / 33 / 670，unknown 全量 17；`SkillGrid` 5 布局（15.10 → 15.2.0）；`TechTree` 1246 ships / 66 (nation,species) / 14 nation + 1 warning；`BuildEffects`：PCM013 → Gearing reload 3.0→2.64 s、DPM_HE 216000→245454.545、rotSpeed 25→21.75；DefenseHp → Gearing health 19400→22900、Hindenburg 51900→56400；混合 build（PCM013+DefenseHp+GmReloadAaDamageConstant+PCEF005）→ reload 2.508 / health 22900 / speed 37.8；`GMMaxDistAbsoluteCap` 9000 → 射程 11.12→9.0 km；`lastChanceReloadCoefficient*` 已跳过；8 船 stock 恒等仍绿（09 §8.2）。
+- **P3 实测锚点（15.10）**：`ModifierCatalog` 565 名；`OptionExtractor` 137 / 82 / 14 / 33 / 670，unknown 全量 17；`SkillGrid` 5 布局（15.10 → 15.2.0）；`TechTree` 1246 ships / 66 (nation,species) / 14 nation + 1 warning；（**已删 2026-12-25**）`BuildEffects`：PCM013 → Gearing reload 3.0→2.64 s、DPM_HE 216000→245454.545、rotSpeed 25→21.75；DefenseHp → Gearing health 19400→22900、Hindenburg 51900→56400；混合 build（PCM013+DefenseHp+GmReloadAaDamageConstant+PCEF005）→ reload 2.508 / health 22900 / speed 37.8；`GMMaxDistAbsoluteCap` 9000 → 射程 11.12→9.0 km；`lastChanceReloadCoefficient*` 已跳过；8 船 stock 恒等仍绿（09 §8.2）。
 
 ### 3.2 金样本（P2 ✅，8 船；与参考实现对拍）
 
@@ -323,7 +323,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 ### P3 修正规则与全局表 ✅
 - [x] `ModifierCatalog` / `ModifierMetaTable`（MODIFIER_SETTINGS 精简表，**565 名**）+ `toTable`（`modifier-meta.json` 写出属 P4）
 - [x] `OptionExtractor`：Modernization / Crew skills / Exterior signals / talents / commanders
-- [x] `Build` + `BuildEffects` + `EffectiveModifiers` 折叠（stock 恒等；PCM013 / DefenseHp / 混合 build 锚点）
+- ~~`Build` + `BuildEffects` + `EffectiveModifiers` 折叠（stock 恒等；PCM013 / DefenseHp / 混合 build 锚点）~~ → **2026-12-25 已删**：计算交外部实现（09 §10.19）
 - [x] `equipment` / `signals` / `talents` 内存表；`commanders.json` 精简版（`skillInstances` / `icon` null）
 - [x] `SkillGrid`：资源 `skill-grids.json` 的 5 个布局（支持 minBuild）+ `table()` / `layoutFor(build)` / `skillTierBySpecies(...)` + 与技能实体对齐
 - [x] `TechTree.build(index[, warnings])`：从 Ship 的 `nextShips` / `level` / `nation` / `species` / `group` / 造价生成（1246 ships / 66 组 / 14 nation；1 warning）
@@ -398,7 +398,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 | 旧静态资源残留引用 | 404 / 控制台报错 / 探针发现 | P6 全仓 grep + E2E 网络断言；语言包文件先迁出 `wows-info` |
 | 语言包缺 key | 页面出现 `IDS_...` | `resolveText` 回退不崩；上线前统计 `@` 集合对语言包覆盖率（只报不阻塞） |
 | 离线 Maven 依赖 | 新依赖解析失败 | 不新增第三方依赖（pickle 自研、Jackson 3、slf4j）；shipdata jar + core 需一并部署 |
-| P3 已实现但 P4 的 meta / view 未就绪就开 calc 交互 | 技能 / 升级品无效或报错 | P6 分两步：先 selection-only（identity）；P4 写出 meta 并接上 BuildEffects 后再开选项，未支持项不展示 |
+| P3 已实现但 P4 的 meta / view 未就绪就开 calc 交互 | 技能 / 升级品无效或报错 | P6 分两步：先 selection-only（identity）；meta 写出后接外部折叠（`BuildEffects` 已删）再开选项，未支持项不展示 |
 | 内存 / 性能未测 | P4 加入写出后超时 | P4 实测（`CompileReport.timings`、`-Xmx2g`）；需要时再引缓存 / 并行（当前 2.3s 余量大） |
 | P5 范围蔓延（42 derived / AA / 机组） | P4 被拖住 | 按阶段推进；P2–P4 主链不依赖 P5；P5 单列里程碑 |
 

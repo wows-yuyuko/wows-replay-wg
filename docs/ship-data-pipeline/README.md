@@ -131,8 +131,8 @@ com.shinoaki.wowsreplay.shipdata
 ├── ttx/           ShipStats、Components、ComponentsFactory、Selection、Orchestrator、Constants、
 │                  ModifierBundle、FormulaLedger + factories/ 11 个分区工厂（P2 已落地；TtxStat rows/Consumables 待 P5）
 ├── derived/       Derived、DerivedRow、DerivedStat、DerivedUnit（P2 核心 9 项；其余 42 项 P5）
-├── build/         P3 ✅ 9 个类 + 3 个资源：ModifierCatalog / OptionExtractor / Build / BuildEffects /
-│                  EffectiveModifiers / SkillGrid / TechTree / ModifierOp / ModifierMeta
+├── build/         P3 ✅ → 2026-12-25 删计算层（Build / BuildEffects / EffectiveModifiers）；现存 6 类 + 3 资源：
+│                  ModifierCatalog / OptionExtractor / SkillGrid / TechTree / ModifierOp / ModifierMeta
 ├── view/          ViewBuilder：ShipStats + Derived → view.sections/blocks/rows
 ├── emit/          ShipVo、MetaTable、Manifest、JsonWriter（Jackson 3）
 └── api/           CompileOptions、CompileReport、ShipDataException、ShipDataCompiler（库入口；无 CLI）
@@ -171,7 +171,7 @@ out/
 | [01-gameparams-decoder.md](./01-gameparams-decoder.md) | `GameParams.data` 文件格式、pickle 协议实测、Java 解码器设计（opcode 清单、类桩、memo、性能、错误处理） |
 | [02-entity-model.md](./02-entity-model.md) | 实体分类与建模：`Param` 模型、`Ship`/`ShipUpgradeInfo`/组件（`A_Hull` 等）、单位归一、缺失容错、索引与内存 |
 | [03-ttx-engine.md](./03-ttx-engine.md) | **卡面（TTX）引擎（Java 设计）**：`ShipStats` 模型、`ComponentsFactory`、9 分区 factories、`Orchestrator`、derived 核心、`FormulaLedger`、边界；Rust 对照在附录 |
-| [04-modifiers-and-effects.md](./04-modifiers-and-effects.md) | **修正规则（P3 ✅ 已实现，Java）**：`ModifierBundle`、modifier 折叠、来源提取、`Build`/`BuildEffects`、meta 契约、契约待定；实现结果与偏差见 09 §8 |
+| [04-modifiers-and-effects.md](./04-modifiers-and-effects.md) | **修正规则（P3 设计；2026-12-25 计算层已移出）**：`ModifierBundle`、modifier 折叠设计（历史）、来源提取、meta 契约；`Build`/`BuildEffects` 已删，shipdata 仅数据源（09 §10.19） |
 | [05-output-contract.md](./05-output-contract.md) | 产物契约：`manifest.json`、`ShipVo`、`view` 行/公式枚举、`@` 前缀与 IDS 规则、`meta/*.json` 字段、格式化约定 |
 | [06-library-api-and-io.md](./06-library-api-and-io.md) | **库 API 与文件 I/O**：`CompileOptions` / `ShipDataCompiler` / `CompileReport`、输出目录、原子写、幂等/确定性、错误与诊断、性能 |
 | [07-frontend-refactor.md](./07-frontend-refactor.md) | **前端改造与 calc 接口（P6 设计）**：删/增/改清单、`ship-data-api.ts`、`resolveText`、`view` 渲染器、`POST /public/wows/ship/calc`、科技树/技能网格接线 |
@@ -188,7 +188,7 @@ out/
 | **P0** 契约与骨架 | 冻结 `ShipVo` / `meta` / `view` / `@` 规则 / 公式 ID；建模块 `wows-replay-wg-shipdata`、`api/` 库入口空壳 | 本目录文档定稿 + Java record/TS 类型草案 | 类型互相对齐，文档评审通过 |
 | **P1** 解码与实体 | `GameParamsPickleReader`、根字典、`Param` 索引、`Ship`/`ShipUpgradeInfo`/组件解析 | `pickle/` + `gameparams/` + `model/` + 单测 | 实测文件解码成功：24,496 实体 / 1,246 Ship；抽样字段正确 |
 | **P2** 卡面引擎（核心） | 实现 TTX 卡面 9 分区：durability / mobility / underwaterMobility / battery / armor / artillery（含 shell/穿深/起火）/ secondaries / torpedoes / visibility + 9 个核心派生（齐射/DPM/散布/sigma/鱼雷管数）；consumables/AA/其余 42 derived → P5 | `ttx/` + `derived/` + 单测 | stock 卡与参考金样本数值一致（容差内，有意偏离需登记）；特殊船不崩 |
-| **P3** 修正规则与全局表 ✅（2026-12-21） | 升级品/技能/信号旗/天赋 modifiers 提取 + `modifier-meta`；`equipment` / `signals` / `talents` / `commanders`（精简版）/ `skill-grid`（内置布局常量表）/ `tech-tree`（内存表；`meta/*` 写出属 P4） | `build/`（9 类 + 3 资源）+ P4 写 `meta/*` | 48 个 P3 新测试全绿（总 101 / 15 类）；`ModifierCatalog` 565 名；`OptionExtractor` 136/82/14/33/670 + unknown 17；`BuildEffects` 手算锚点 + stock 8 船恒等；`SkillGrid` 5 布局；`TechTree` 1246/66/14 + 1 warning（09 §8） |
+| **P3** 修正规则与全局表 ✅（2026-12-21；2026-12-25 删计算层） | 升级品/技能/信号旗/天赋 modifiers 提取 + `modifier-meta`；`equipment` / `signals` / `talents` / `commanders`（精简版）/ `skill-grid`（内存表）；`tech-tree`；**`Build` / `BuildEffects` 已删，shipdata 只留数据源** | `build/`（6 类 + 3 资源）+ P4 写 `meta/*` | 48 个 P3 新测试全绿（总 101 / 15 类）；`ModifierCatalog` 565 名；`OptionExtractor` 136/82/14/33/670 + unknown 17；`BuildEffects` 手算锚点（已删）；`SkillGrid` 5 布局；`TechTree` 1246/66/14 + 1 warning（09 §8） |
 | **P4** 产物与库入口 | `ShipVo` 写出、`view` 模板、`manifest`、原子写/回滚、`ShipDataCompiler.compile(CompileOptions)` 库入口 | `emit/` + `view/` + `api/` | 一次库调用产出完整 `out/`；重复运行幂等 |
 | **P5** 扩展卡面 | anti-air / fires / resistance / battery / underwater / 特殊能力 | 扩展模块 + 对应 `view` 行与派生 | 分区渲染所需行全部有数据 |
 | **P6** 计算接口与前端切换 | `WowsToolsModule` 引 `wows-replay-wg-shipdata` jar、加载 `out/`、暴露 `POST /public/wows/ship/calc`；前端 `ship-data-api.ts`、`resolveText`、`ShipDataPanel`/`ShipModifierPanel`（选择变化 → 请求 calc 拿 `view` 行）；删旧解析与静态目录 | calc 接口 + 新页面 | 旧版基线 diff 审阅完成；calc 结果与编译产物的 stock 卡一致；5 语言文本正常；无 176MB 依赖 |
