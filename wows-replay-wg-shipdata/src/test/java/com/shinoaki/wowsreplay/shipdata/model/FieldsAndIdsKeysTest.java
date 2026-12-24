@@ -99,17 +99,17 @@ class FieldsAndIdsKeysTest {
 
     @Test
     void idsKeysFollowDocRules() {
-        assertEquals("@IDS_PZSC719", IdsKeys.ship("PZSC719"));
-        assertEquals("@IDS_PZUH819_HULL_TIANJIN", IdsKeys.unit("PZUH819_Hull_Tianjin"));
-        assertEquals("@IDS_TITLE_PCM086_AUTONOMY_MOD_II",
+        assertEquals("IDS_PZSC719", IdsKeys.ship("PZSC719"));
+        assertEquals("IDS_PZUH819_HULL_TIANJIN", IdsKeys.unit("PZUH819_Hull_Tianjin"));
+        assertEquals("IDS_TITLE_PCM086_AUTONOMY_MOD_II",
                 IdsKeys.modernizationName("PCM086_Autonomy_Mod_II"));
-        assertEquals("@IDS_DESC_PCM086_AUTONOMY_MOD_II",
+        assertEquals("IDS_DESC_PCM086_AUTONOMY_MOD_II",
                 IdsKeys.modernizationDesc("PCM086_Autonomy_Mod_II"));
-        assertEquals("@IDS_DOCK_CONSUME_TITLE_PCY001", IdsKeys.consumableName("PCY001"));
-        assertEquals("@IDS_DOCK_CONSUME_DESCRIPTION_PCY001", IdsKeys.consumableDesc("PCY001"));
-        assertEquals("@IDS_SKILL_HE_FIRE_PROBABILITY", IdsKeys.skillName("HeFireProbability"));
-        assertEquals("@IDS_SKILL_HEFIREPROBABILITY", IdsKeys.skillNameAlt("HeFireProbability"));
-        assertEquals("@IDS_SKILL_DESC_HE_FIRE_PROBABILITY", IdsKeys.skillDesc("HeFireProbability"));
+        assertEquals("IDS_DOCK_CONSUME_TITLE_PCY001", IdsKeys.consumableName("PCY001"));
+        assertEquals("IDS_DOCK_CONSUME_DESCRIPTION_PCY001", IdsKeys.consumableDesc("PCY001"));
+        assertEquals("IDS_SKILL_HE_FIRE_PROBABILITY", IdsKeys.skillName("HeFireProbability"));
+        assertEquals("IDS_SKILL_HEFIREPROBABILITY", IdsKeys.skillNameAlt("HeFireProbability"));
+        assertEquals("IDS_SKILL_DESC_HE_FIRE_PROBABILITY", IdsKeys.skillDesc("HeFireProbability"));
         assertEquals("HE_FIRE_PROBABILITY", IdsKeys.upperSnake("HeFireProbability"));
         assertEquals("AA_DAMAGE_CONSTANT_BONUS", IdsKeys.upperSnake("AaDamageConstantBonus"));
     }

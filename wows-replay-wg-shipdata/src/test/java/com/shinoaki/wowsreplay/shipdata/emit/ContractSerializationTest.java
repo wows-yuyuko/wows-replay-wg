@@ -18,10 +18,10 @@ class ContractSerializationTest {
 
     @Test
     void shipVoFieldNamesAndNullOmission() {
-        var ship = new ShipVo(ShipVo.SCHEMA, 3540956368L, "PZSC719", "@IDS_PZSC719", 9, "special",
+        var ship = new ShipVo(ShipVo.SCHEMA, 3540956368L, "PZSC719", "IDS_PZSC719", 9, "special",
                 "Cruiser", "Cruiser", "Pan_Asia", false,
                 new Cost(0L, 0L, 0L),
-                List.of(new ShipVo.NextShip("@IDS_PZSC720", "PZSC720", new Cost(1000L, null, 0L))),
+                List.of(new ShipVo.NextShip("IDS_PZSC720", "PZSC720", new Cost(1000L, null, 0L))),
                 new ShipVo.Blueprint(
                         new ShipVo.Durability(41500.0, 0.12),
                         null, null, null, null,
@@ -31,7 +31,7 @@ class ContractSerializationTest {
                                         null, 0.31, null, 90, null))),
                         null, null, null, null, null),
                 new ShipVo.Modules(List.of(new ShipVo.Slot("hull", "PZUH819_HULL_TIANJIN",
-                        List.of(new ShipVo.Option("PZUH819_HULL_TIANJIN", "@IDS_PZUH819_HULL_TIANJIN",
+                        List.of(new ShipVo.Option("PZUH819_HULL_TIANJIN", "IDS_PZUH819_HULL_TIANJIN",
                                 new Cost(0L, null, 0L)))))),
                 new ShipVo.Stats(new ShipVo.Stock(
                         List.of(new ShipVo.StatRow(TtxStat.Health.name(), null, 41500)),

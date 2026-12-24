@@ -101,7 +101,7 @@ class TechTreeTest {
                 assertEquals(nation.species(), ship.species());
                 assertFalse(ship.index().isBlank());
                 assertEquals(IdsKeys.ship(ship.index()), ship.name());
-                assertTrue(ship.name().startsWith("@IDS_"), ship.name());
+                assertTrue(ship.name().startsWith("IDS_"), ship.name());
                 assertTrue(ship.tier() >= 1 && ship.tier() <= 11, ship.tier() + " " + ship.index());
                 assertNotNull(ship.group(), ship.index());
             }
@@ -145,7 +145,7 @@ class TechTreeTest {
         assertNotNull(montana);
         assertEquals(4277090288L, montana.id());
         assertEquals("PASB017", montana.index());
-        assertEquals("@IDS_PASB017", montana.name());
+        assertEquals("IDS_PASB017", montana.name());
         assertEquals(10, montana.tier());
         assertEquals("upgradeable", montana.group());
         assertEquals("Battleship", montana.species());
@@ -158,7 +158,7 @@ class TechTreeTest {
         TechTreeTable.Ship maine = byId.get(4178524144L);
         assertNotNull(maine);
         assertEquals("PASB111", maine.index());
-        assertEquals("@IDS_PASB111", maine.name());
+        assertEquals("IDS_PASB111", maine.name());
         assertEquals(11, maine.tier());
         assertEquals("superShip", maine.group());
         assertEquals("Battleship", maine.species());
@@ -258,7 +258,7 @@ class TechTreeTest {
         }
         assertNotNull(montana);
         assertEquals("PASB017", montana.get("index").asText());
-        assertEquals("@IDS_PASB017", montana.get("name").asText());
+        assertEquals("IDS_PASB017", montana.get("name").asText());
         assertEquals(10, montana.get("tier").asInt());
         assertEquals(247000L, montana.get("cost").get("xp").asLong());
         assertEquals(0L, montana.get("cost").get("gold").asLong());

@@ -364,7 +364,7 @@ out/
 5. **`pretty`**：仍可解析、结构 / 字段与紧凑模式一致。
 6. **报告一致**：`report.counts == manifest.counts`；`warnings` 前缀；`timings` 键齐全、值为 ms；`outputBytes` 与落盘字节数一致。
 7. **崩溃恢复**：人为留下 `.staging-*`、`.old-*` + 缺目录，下一次 compile 能恢复 / 清理并产出正确结果。
-8. **契约自检负面用例**：坏 `@`、坏 `format`、`NaN`、缺失 meta 引用 → `Kind.COMPILE`，manifest 不提交。
+8. **契约自检负面用例**：坏文本（空 / 带 `@` 前缀）、坏 `format`、`NaN`、缺失 meta 引用 → `Kind.COMPILE`，manifest 不提交。
 9. **并发**：不同 `out` 并行 compile 各自成功；同一 `out` 的并发行为 = 未定义（文档不承诺），由调用方串行化。
 
 ---

@@ -121,7 +121,7 @@ class ShipDataCompilerTest {
         assertEquals(ShipVo.SCHEMA, vo.schema());
         assertEquals(3540956368L, vo.id());
         assertEquals("PZSC719", vo.index());
-        assertEquals("@IDS_PZSC719", vo.name());
+        assertEquals("IDS_PZSC719", vo.name());
         assertEquals(9, vo.tier());
         assertEquals("special", vo.group());
         assertEquals("Cruiser", vo.species());
@@ -138,7 +138,7 @@ class ShipDataCompilerTest {
                 vo.modules().slots().stream().map(ShipVo.Slot::slot).toList());
         var hull = vo.modules().slots().get(0);
         assertEquals(hull.options().get(0).key(), hull.baseline());
-        assertTrue(hull.options().get(0).name().startsWith("@IDS_"));
+        assertTrue(hull.options().get(0).name().startsWith("IDS_"));
 
         // stats.stock.rows：TtxStat 声明顺序、非空；derived 核心项
         assertTrue(vo.stats().stock().rows().size() > 30);

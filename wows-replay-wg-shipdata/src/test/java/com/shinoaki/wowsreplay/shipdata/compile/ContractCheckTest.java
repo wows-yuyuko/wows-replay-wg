@@ -10,7 +10,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-/** 05 §7 契约自检负面用例（P4）：坏 @ / 坏 format / NaN / 重复 key → Violation。 */
+/** 05 §7 契约自检负面用例（P4）：坏文本 / 坏 format / NaN / 重复 key → Violation。 */
 class ContractCheckTest {
 
     private static View.Row row(String key, String format, Object value) {
@@ -23,7 +23,7 @@ class ContractCheckTest {
     }
 
     private static ShipVo valid() {
-        return new ShipVo(ShipVo.SCHEMA, 1L, "TEST", "@IDS_TEST", 5, "research", "Cruiser", "Cruiser",
+        return new ShipVo(ShipVo.SCHEMA, 1L, "TEST", "IDS_TEST", 5, "research", "Cruiser", "Cruiser",
                 "USA", false, new Cost(0L, null, 0L), List.of(), null, null,
                 new ShipVo.Stats(new ShipVo.Stock(List.of(new ShipVo.StatRow("Health", null, 100)),
                         List.of())),
@@ -54,9 +54,12 @@ class ContractCheckTest {
     }
 
     @Test
-    void nameMustCarryAtPrefix() {
+    void nameIsRawIdsKeyAndAtPrefixIsRejected() {
+        assertDoesNotThrow(() -> ContractCheck.checkShip(valid())); // "IDS_TEST"
         assertThrows(ContractCheck.Violation.class,
-                () -> ContractCheck.checkShip(withName(valid(), "IDS_TEST")));
+                () -> ContractCheck.checkShip(withName(valid(), "@IDS_TEST")));
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withName(valid(), " ")));
     }
 
     @Test

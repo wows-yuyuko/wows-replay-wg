@@ -92,7 +92,7 @@ MVN="$HOME/.m2/wrapper/dists/apache-maven-3.9.9/977a63e90f436cd6ade95b4c0e10c20c
 | `model/ShipUpgradeInfo` `UpgradeSlot` `UpgradeOption` | 5 槽模型（`SLOT_ORDER`、`UC_TYPE_TO_SLOT`）；slot 只含有数据的槽位，缺槽 `slot(x)==null` |
 | `model/ComponentUnit` | 组件按需视图（`name` + `fields`） |
 | `model/ShipMapper` | `Param(SHIP) → Ship`：槽位/stock/选项链排序/组件解析（内嵌 GPData → 字符串引用 → `byName` 回退） |
-| `model/IdsKeys` | 02 §5 的 `@` IDS 规则（ship/unit/modernization/consumable/skill+`upperSnake`/commander/talent/exterior） |
+| `model/IdsKeys` | 02 §5 的 IDS key 规则（原始值，无 `@`；ship/unit/modernization/consumable/skill+`upperSnake`/commander/talent/exterior） |
 
 ### P2 · 卡面引擎（✅ 核心完成）
 
@@ -311,7 +311,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 - **ModifierCatalog**：555 = 376 base1 + 174 base0 + 5 非 0/1（mgVisibilityTime/smokeVisibilityTime/aimRange/workRange/planeVisibilityInSmoke → 不分类）→ 550；加 10 mul 缺口、3 add 缺口、cap、GMSigmaCount → **565**。`FormulaLedger` 64 个 distinct 名称 + 63 个代码读取名全可分类。
 - **unknownModifiers（全量审计）= 17**：11 个输出 modifier 未登记（`GLShieldFactor, GMShieldFactor, GSShieldFactor, allyShieldRegenerationReloadCoeff, auxTorpBoosterReloadCoeff, missileBurnChanceBonus, missileReloadCoeff, shieldMaxHpCoeff, shieldRegenCoeff, shieldRegenerationDelayCoeff, shieldRegenerationReloadCoeff`——PXM 活动模式 + PCM040 + PCEF029）+ 6 个只在 LogicTrigger.modifiers 出现（`artilleryAlertEnabled, fireResistanceEnabled, nearEnemyIntuitionEnabled, nearRLSEnabled, priorityTargetEnabled, softCriticalEnabled`）。**P4 manifest 的 unknownModifiers 用这份；BuildEffects.unknownModifiers 只收本次选择**。
 - **Skill**：670 Crew → 82 distinct key（48 个 Crew Skills 为空；每 key 出现 622 次）。同 key 变异体按「canBeLearned=true 且 isEpic=false」标准版为代表；**tier=null**（格位行待 P4 用 SkillGrid 填），**points=max(GameParams tier map)**（1–4；13 个 key 跨舰种不同），species = tier map 六键 → 82 条全六类（真正可学性看 skill-grid）。21 个技能有 trigger：binary 16 / healthScaled 2 / heat 1 / stacking 2；LogicTrigger 的 modifiers 不进 Skill.modifiers。
-- **Signal**：SignalFlag 15 个 → hidden 1 个 → 14 个，sortOrder 1..14。**15.10 SignalFlag 没有 title 字段** → name/description 用 `IdsKeys.exteriorName`/`exteriorDesc`（`@IDS_<UPPER>` / `_DESCRIPTION`）。PCEF028 等 6 列同值 dict 归一为 value。
+- **Signal**：SignalFlag 15 个 → hidden 1 个 → 14 个，sortOrder 1..14。**15.10 SignalFlag 没有 title 字段** → name/description 用 `IdsKeys.exteriorName`/`exteriorDesc`（`IDS_<UPPER>` / `_DESCRIPTION`）。PCEF028 等 6 列同值 dict 归一为 value。
 - **Talent**：13 Crew / 48 UniqueSkills 条目 → **33 token**（key=`<crew.index>_<sortIndex>_<sorted uniqueType>`，与旧站 33 个 token 一致）；15 个 token 有 REGULAR+OPERATIONS 两变体 → 每 token 一条，代表取 REGULAR（OPERATIONS 差异值 P3 不表达）；description 用 `IDS_TALENT_<token>_DESCRIPTION_BATTLE_GROUP_REGULAR|OPERATIONS`；triggers=binary（activator type）；modifiers=effect 的 base 值（level_N 不展开，P5）；48 条 raw 条目也进 Commander.uniqueSkills。
 - **Commander**：670 条（含 5 个 isTemplate，不筛）；unique 68；有 talent 的 13；skills 82 或空；**skillInstances=null、icon=null**（没有定死的来源，05 待定）。
 - **TechTree**：全收 1246 艘（含 Events 等）；cost 三字段 15.10 全非空；唯一缺失 next 引用 → 1 warning（见 8.1）。
@@ -348,7 +348,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 | `ttx/ShipStats.rows()` | 81 个 TtxStat 展平（按枚举声明顺序稳定排序）；布尔 1/0（StatRow.value 是 Number）；consumables 为空时不出 consumable 行。 |
 | `compile/ShipVoAssembler` | Ship + ShipStats + Derived → ShipVo：cost / nextShips / modules / stats / view / extras（hull：tonnage + size[3] → length/width/height）。 |
 | `compile/MetaBundle` | P3 的 7 张内存表 + unknownModifiers。 |
-| `compile/ContractCheck` | 05 §7 契约自检（@ 文本 / view / 枚举闭合 / 有限值 / 引用完整 / 计数一致）；`checkShip` 公开给负面用例。 |
+| `compile/ContractCheck` | 05 §7 契约自检（文本原始 IDS key / view / 枚举闭合 / 有限值 / 引用完整 / 计数一致）；`checkShip` 公开给负面用例。 |
 | `compile/OutputWriter` | staging 写入 → ships/meta 目录切换 → manifest 最后 atomic move；失败回滚；`recover(out)` 清理 `.staging-*` / `.old-*` 崩溃残留。 |
 | `api/ShipDataCompiler` | P4 实现：validate → decode → index → 选船(only) → 逐船 stats/derived/view/ShipVo → meta 7 表 + ships-index → manifest → 契约自检 → 写盘 → CompileReport。 |
 
@@ -369,7 +369,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 | 测试类 | 数 | 覆盖 |
 |---|---:|---|
 | `api/ShipDataCompilerTest` | 10 | 全量 compile 契约/计数/manifest、抽样 ShipVo（blueprint/modules/stats/view/extras）、幂等（除 compiledAt）、only 局部产物、未匹配 selector、pretty、缺/坏输入 → INPUT、out 是文件 → OUTPUT、崩溃残留清理 |
-| `compile/ContractCheckTest` | 6 | 合法样本通过；坏 @、坏 format、NaN、重复 view key、重复 derived key → Violation |
+| `compile/ContractCheckTest` | 6 | 合法样本通过；坏文本（空 / `@` 前缀）、坏 format、NaN、重复 view key、重复 derived key → Violation |
 
 ### 9.4 剩余（P5 / P6）
 
@@ -538,7 +538,7 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 
 ### 10.10 preview 中文化（2026-12-23）
 
-- 用户反馈界面英文 → 预览页全面中文化：UI 文案/表头/tab 中文；舰名、部件、消耗品名用 `preview/i18n/ids-zh_sg.json`（从 15.10 游戏 `lang.json` 的 zh_sg 抽 7464 个 @IDS 键，缺 33 个回退原 key）；`preview/i18n.js` 提供 116 个 labelKey + 22 个 block titleKey + 舰种/国家/群组/单位的中文词表（preview 本地，不是正式 i18n 包）。
+- 用户反馈界面英文 → 预览页全面中文化：UI 文案/表头/tab 中文；舰名、部件、消耗品名用 `preview/i18n/ids-zh_sg.json`（从 15.10 游戏 `lang.json` 的 zh_sg 抽 7464 个 IDS 键，缺 33 个回退原 key）；`preview/i18n.js` 提供 116 个 labelKey + 22 个 block titleKey + 舰种/国家/群组/单位的中文词表（preview 本地，不是正式 i18n 包）。
 - 英文原值保留在 title 提示与原始 labelKey 小字；raw JSON tab 仍是原样。
 - 用 DOM-stub 复测：列表中文（基林/驱逐舰/美国）、view 行 labelKey→中文、derived/stats 中文名、搜索“基林”命中 3 艘。
 
@@ -735,3 +735,15 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
   - `OptionExtractor.Result.skillTraitsByKey` 删除（不再需要）；`OptionExtractorTest` +1（`skillTraitsExposeTheNonNumericControlFields`）→ **145 tests / 24 测试类**。
 - **API**：`ttx.Orchestrator.shipStats(ship, selection, ModifierBundle, tier, index)`、`Derived.core(..., modifiers, ...)` 等「带 bundle 的引擎重载」保留（stock 仍用 identity）；**选项 → ModifierBundle 的折叠与「加成 → 卡面」的应用归外部实现**。`MiniGameParams` 去掉 BuildEffects 便捷方法。
 - **文档**：04 文首加「计算移出」变更框（§5 类已删，折叠算法留作外部实现参考）；05 §5.2 补 `Skill.traits`；`shipdata-contract.d.ts` 补 `SkillTraits`；08 §0 / §3.1 / §3.2.3 标删；01–04/README 状态行去掉「8 build golden」、测试类 24。
+
+
+### 10.20 文本字段改为原始 IDS key，不再加 `@` 前缀（2026-12-25）
+
+- **用户要求**：前缀 `@` 不用管了，直接原始值。
+- **`model.IdsKeys`** 全部方法去掉 `"@"` 前缀：`ship/unit/modernizationName/Desc/consumableName/Desc/skillName/NameAlt/Desc/DescAlt/commander/talent/exteriorName/Desc` → 返回 `IDS_...` 原值。
+- **`OptionExtractor` 的 `Trigger.descKey`**：`triggerDescIds` 原样（若带 `@` 去掉）；缺省 `IDS_SKILL_TRIGGER_<TYPE>`（去 `@`）。
+- **`ContractCheck.text()`**：不再要求 `@` 开头 → 要求非空且**不得**以 `@` 开头（原始 IDS key）；`plain()` / `checkDetailTree()` 仍禁止 `@` 前缀。
+- **测试**：`FieldsAndIdsKeysTest` / `OptionExtractorTest` / `TechTreeTest` / `ShipDataCompilerTest` / `ContractSerializationTest` 期望去掉 `@`；`ContractCheckTest.nameMustCarryAtPrefix` → `nameIsRawIdsKeyAndAtPrefixIsRejected`（原始 key 通过，`@IDS_TEST` / 空白拒绝）。仍 **145 tests / 24 类**。
+- **preview**：`consumableZhName` 改为无 `@` 时也查 `state.idNames[raw]`；`shipName` / `titleKey` 原逻辑对去 `@` 的 key 也成立；DOM-stub 抽检 PSSB719 / PVSD010 中文名正常。
+- **`out/` 已重编译**：meta + ships 里 `@" 开头字符串 0 条（抽样 80 船）；ships-index name 例 `IDS_PRSS999`，equipment skill name 例 `IDS_SKILL_AA_DAMAGE_CONSTANT_BUBBLES`，trigger descKey 例 `IDS_SKILL_TRIGGER_ACTIVEAIRDEFENSE`。
+- **文档**：05 §4 重写为「原始 IDS key」规则；02 §5 / 04 / 05 §3·§7 / 06 / 07 resolveText 示例 / 08 / docs README D4 / d.ts 注释同步。

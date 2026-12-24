@@ -2,7 +2,7 @@
 
 > 状态：**P6 未开始（设计稿）；P3 ✅ 已实现（2026-12-21）** · 更新 2026-12-21
 > 消费方：`wows-replays-web` · 服务端：`WowsToolsModule` 的 `POST /public/wows/ship/calc`
-> **主线：Java 侧契约与引擎先定，前端只消费。** 前端只做三件事：渲染后端给的 `view`、把用户选择发给 `calc`、把 `@` 文本送进语言包；不实现公式、不折叠 modifier。
+> **主线：Java 侧契约与引擎先定，前端只消费。** 前端只做三件事：渲染后端给的 `view`、把用户选择发给 `calc`、把 IDS 文本送进语言包；不实现公式、不折叠 modifier。
 > 依赖：[03 TTX 引擎](./03-ttx-engine.md) · [04 修正规则](./04-modifiers-and-effects.md) · [05 产物契约](./05-output-contract.md) · [06 库 API 与文件 I/O](./06-library-api-and-io.md)
 
 ---
@@ -28,7 +28,7 @@
 |---|---|---|
 | `src/services/ship-data.ts`（当前约 1,280 行） | `loadShip/loadProjectile/loadAircraft/loadHullInfo/loadMainGuns/buildShipStats/pickConfig/...` | **删除**；功能由 Java 产物 + `view` 取代 |
 | `public/static/wows-info/**`（当前工作区实测约 123MB：`extra` ≈85MB、`ships` ≈12MB、`pt` ≈19MB） | `ships/ projectiles/ aircrafts/ abilities/ skills/ modernizations/ extra/ pt/ ships-hull.json equipment.json ...` | **删除**（仓库不再携带；部署不再下发） |
-| `src/services/ids-translate.ts` 的语言包加载 / 缓存 | 读 `/static/wows-info/wowsinfo-commit.json` + `wowsinfo-lang.zst` → IndexedDB | **保留查询/缓存逻辑**（`@` 文本还靠它）。把这两个语言包文件先迁到独立路径（如 `/static/wows-lang/`）并改 `WOWS_INFO_DIR`；语言包不属于本管线（D7） |
+| `src/services/ids-translate.ts` 的语言包加载 / 缓存 | 读 `/static/wows-info/wowsinfo-commit.json` + `wowsinfo-lang.zst` → IndexedDB | **保留查询/缓存逻辑**（IDS 文本还靠它）。把这两个语言包文件先迁到独立路径（如 `/static/wows-lang/`）并改 `WOWS_INFO_DIR`；语言包不属于本管线（D7） |
 | `ShipDetailPage.vue` 内的解析与业务判断 | `pickConfig` / `build*` 调用 / `applyModifiers`（17-key switch） / `loadMainGuns` / `getHullArmorZones` 等 | **删除**；页面改为渲染 `view`，选择变化时调 `calc` |
 | `src/services/skill-format.ts` 的 GameParams 解析 | `modifiersToEffects` 等 | 删除解析部分；展示助手按 `meta/modifier-meta.json` 重写或删除 |
 | `src/services/ballistics.ts` | 穿深/弹道交互（`ShellSpec` 输入） | **保留**；输入改成 `blueprint.artillery.shells[]` 的字段，不再读原始 GameParams |
@@ -48,7 +48,7 @@ src/services/shipdata/
 ├─ types.ts            // 契约类型：与 05 / Java emit.* 逐字段对照（ShipVo、ViewSection/ViewRow、Manifest、MetaTables、CalcRequest/CalcResponse）
 ├─ ship-data-api.ts    // 静态产物加载：loadManifest / loadShipIndex / loadShipDetail / loadMeta
 ├─ ship-calc-api.ts    // 交互重算：postShipCalc(req, opts) → POST /public/wows/ship/calc
-└─ resolve-text.ts     // resolveText('@IDS_…') + 语言包缓存
+└─ resolve-text.ts     // resolveText('IDS_…') + 语言包缓存
 src/components/datatools/
 ├─ ShipDataPanel.vue       // 按 view.sections 渲染（stock 与 calc 返回的 view 同构复用）
 ├─ ShipModifierPanel.vue   // 模块/升级品/技能/信号旗/天赋选择 UI（选择变化 → 触发 calc 请求）
@@ -87,22 +87,21 @@ loadMeta<K extends keyof MetaTables>(name: K): Promise<MetaTables[K]>  // manife
 - `meta` 的路径一律用 `manifest.meta.*`（表可裁剪，05 §2），不要自己拼。
 - `manifest.counts` / `warnings` / `report` 只做诊断展示（可选）；缓存键用 `version` + `sha256`。
 
-### 3.2 resolve-text.ts（@ 契约的落点）
+### 3.2 resolve-text.ts（文本 key 的落点）
 
 ```ts
 export function resolveText(v: unknown): unknown {
-  if (typeof v !== 'string' || !v.startsWith('@')) return v
-  const key = v.slice(1)
-  const hit = lookupLang(key)            // 现有语言包（5 语言，localeToLangKey 映射）
-  return hit ?? key                      // 查不到：去掉 @ 显示 IDS key（暴露缺失）
+  if (typeof v !== 'string' || !v.startsWith('IDS_')) return v   // 2026-12-25：原始 IDS key，无 @ 前缀
+  const hit = lookupLang(v)              // 现有语言包（5 语言，localeToLangKey 映射）
+  return hit ?? v                        // 查不到：显示 IDS key（暴露缺失）
 }
 ```
 
-- 只处理**文本字段**（`@` 契约，05 §4）；`labelKey` / `titleKey` 是界面 i18n key，**不带 `@`**，直接 `t(...)`。
-- 渲染前对 VO 的文本字段统一 `resolveText`；**不要把 `@IDS_…` 当 i18n key 传给 `t()`**。
+- 只处理**文本字段**（原始 IDS key，05 §4）；`labelKey` / `titleKey` 是界面 i18n key，直接 `t(...)`。
+- 渲染前对 VO 的文本字段统一 `resolveText`；**不要把 `IDS_…` 当 i18n key 传给 `t()`**。
 - 语言包：沿用现有 JSON / 缓存（D7，不新增语言包管线）。现状 `ids-translate.ts` 读 `/static/wows-info/wowsinfo-lang.zst` + `wowsinfo-commit.json` → 删 `wows-info/**` 前先迁出这两个文件并改 `WOWS_INFO_DIR`（§1）。
 - 技能名：后端出 `name` 主 key 与 `nameAlt`（旧拼写 fallback，05 §4）；主 key 查不到再查 `nameAlt`（`resolveSkillName(skill)` 小工具）。
-- 缺 key 时回退显示 `IDS_…`（去 `@`），不显示空白 / 不显示 `@`。
+- 缺 key 时回退显示 `IDS_…`（原 key），不显示空白。
 
 ---
 
@@ -111,11 +110,11 @@ export function resolveText(v: unknown): unknown {
 - 输入：`view`（来自 `ShipVo.view`，或 `calc` 响应的 `view`，两者同构）。
 - 遍历 `view.sections → blocks → rows`：
   - `block.titleKey` → `t(titleKey)`；`section.key` / `block.key` 只做图标或自定义渲染 hint（可选）。
-  - `row.labelKey` → `t(row.labelKey, row.labelArgs)`（界面文案，不走 `@`）。
+  - `row.labelKey` → `t(row.labelKey, row.labelArgs)`（界面文案，不是 IDS 文本）。
   - `row.value` → 按 `row.format` 格式化（`ship-row-format.ts`），再拼 `row.unit`。
   - `row.positive` → 只影响「越大越好」的着色，不改数值。
 - `format` 合法值来自 `view.ViewFormat`（17 个）：`int, dec0, dec1, dec2, km1, km2, sec1, sec2, kn0, kn1, m0, mm0, pct0, pct1, ratio, bool, raw`。**未知 `format` → 按 `raw` 原样输出**（防御未来新增值）。
-- `row.value` 若为 `@` 文本（`raw`），先 `resolveText`。
+- `row.value` 若为 IDS 文本（`raw`），先 `resolveText`。
 - 页面**不做**「有鱼雷才显示 / 没主炮就隐藏」之类的业务判断：后端没数据就不生成该 block/row。
 - 行节点带稳定 `data-row-key`（= `row.key`）供 E2E 断言；样式复用旧 `ShipDetailPage` 的视觉/CSS 类。
 - 同一个组件复用于 stock 与 calc：**后端换 view，前端整体替换**，不在组件里做 diff 合并。

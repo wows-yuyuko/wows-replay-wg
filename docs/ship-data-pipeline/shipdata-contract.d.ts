@@ -233,7 +233,7 @@ export interface ShipVisibility {
 
 export interface ShipConsumable {
   key?: string;
-  name?: string;                 // @IDS_...
+  name?: string;                 // IDS_...
   type?: string;                 // 枚举标识，不带 @
   reloadTime?: number;
   workTime?: number;
@@ -288,7 +288,7 @@ export interface ShipVo {
   schema: 1;
   id: number;
   index: string;
-  name: string;                  // @IDS_<index>
+  name: string;                  // IDS_<index>
   tier: number;
   group?: string;
   type?: string;

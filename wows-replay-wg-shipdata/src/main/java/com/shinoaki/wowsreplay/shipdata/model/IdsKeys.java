@@ -2,67 +2,67 @@ package com.shinoaki.wowsreplay.shipdata.model;
 
 import java.util.Locale;
 
-/** 02 文档 §5 的 IDS key 规则（产物文本字段统一带 {@code @} 前缀）。 */
+/** 02 文档 §5 的 IDS key 规则（产物文本字段 = 原始 IDS key，不带 {@code @} 前缀）。 */
 public final class IdsKeys {
 
     private IdsKeys() {
     }
 
     public static String ship(String index) {
-        return "@IDS_" + index;
+        return "IDS_" + index;
     }
 
     public static String unit(String name) {
-        return "@IDS_" + upper(name);
+        return "IDS_" + upper(name);
     }
 
     public static String modernizationName(String name) {
-        return "@IDS_TITLE_" + upper(name);
+        return "IDS_TITLE_" + upper(name);
     }
 
     public static String modernizationDesc(String name) {
-        return "@IDS_DESC_" + upper(name);
+        return "IDS_DESC_" + upper(name);
     }
 
     public static String consumableName(String name) {
-        return "@IDS_DOCK_CONSUME_TITLE_" + upper(name);
+        return "IDS_DOCK_CONSUME_TITLE_" + upper(name);
     }
 
     public static String consumableDesc(String name) {
-        return "@IDS_DOCK_CONSUME_DESCRIPTION_" + upper(name);
+        return "IDS_DOCK_CONSUME_DESCRIPTION_" + upper(name);
     }
 
     public static String skillName(String name) {
-        return "@IDS_SKILL_" + upperSnake(name);
+        return "IDS_SKILL_" + upperSnake(name);
     }
 
     /** 旧版（&lt;0.10）技能键拼写（前端 fallback）。 */
     public static String skillNameAlt(String name) {
-        return "@IDS_SKILL_" + upper(name);
+        return "IDS_SKILL_" + upper(name);
     }
 
     public static String skillDesc(String name) {
-        return "@IDS_SKILL_DESC_" + upperSnake(name);
+        return "IDS_SKILL_DESC_" + upperSnake(name);
     }
 
     public static String skillDescAlt(String name) {
-        return "@IDS_SKILL_DESC_" + upper(name);
+        return "IDS_SKILL_DESC_" + upper(name);
     }
 
     public static String commander(String person) {
-        return "@IDS_" + upper(person);
+        return "IDS_" + upper(person);
     }
 
     public static String talent(String key) {
-        return "@IDS_TALENT_" + upper(key);
+        return "IDS_TALENT_" + upper(key);
     }
 
     public static String exteriorName(String name) {
-        return "@IDS_" + upper(name);
+        return "IDS_" + upper(name);
     }
 
     public static String exteriorDesc(String name) {
-        return "@IDS_" + upper(name) + "_DESCRIPTION";
+        return "IDS_" + upper(name) + "_DESCRIPTION";
     }
 
     /** CamelCase → UPPER_SNAKE：HeFireProbability → HE_FIRE_PROBABILITY（对齐 convert_case UpperSnake 的常见情形）。 */

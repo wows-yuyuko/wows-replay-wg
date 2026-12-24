@@ -44,10 +44,12 @@ public final class ContractCheck {
         if (!condition) fail(message);
     }
 
-    /** 文本字段：必须 {@code @} + 非空 IDS key。 */
+    /** 文本字段：原始 IDS key（非空字符串，不带 {@code @} 前缀）。 */
     private static void text(Object value, String path) throws Violation {
-        require(value instanceof String s && s.length() > 1 && s.startsWith("@"),
-                path + " 必须是 @IDS 文本: " + value);
+        require(value instanceof String s && !s.isBlank(), path + " 必须是非空文本: " + value);
+        if (value instanceof String s) {
+            require(!s.startsWith("@"), path + " 文本字段是原始 IDS key，不带 @ 前缀: " + s);
+        }
     }
 
     /** 非文本字段：不得以 @ 开头。 */

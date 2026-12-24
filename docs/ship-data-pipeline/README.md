@@ -23,7 +23,7 @@
 | D1 | **解析与计算全部放进 `wows-replay-wg`** | **删除旧模块 `wows-replay-wg-ship`（wowsinfo 解析），新建 `wows-replay-wg-shipdata`**；`wows-replays-web` 前端不再解析 GameParams / wowsinfo |
 | D2 | **唯一数据源 = 客户端 `GameParams.data`** | 完全抛弃旧链路：`wowsinfo.json`、后端 `GameParamsSplitUtils` 拆分、前端 `ship-data.ts` 解析、`public/static/wows-info/**`（176MB）、`scripts/gen_*.py`、可被 GameParams 覆盖的 `public/config/*.json` |
 | D3 | **输入输出 = 单文件传入 + 目录输出** | 库 API：`CompileOptions(file, out, …)`（单文件进、目录出）；不做目录轮询、不做管理端上传、不区分 PT（传哪个文件就编哪个，PT 文件同流程） |
-| D4 | **文本加 `@` 前缀** | 产物里所有游戏内文案字段输出 `@IDS_xxx`；后端不读语言包、不做多语言；前端沿用**现成的语言包 JSON**，见到 `@` 去字典查 |
+| D4 | **文本 = 原始 IDS key（不带 `@`）** | 2026-12-25 起：产物里所有游戏内文案字段直接输出 `IDS_xxx` 原始值（旧 `@IDS_xxx` 前缀规则已废）；后端不读语言包、不做多语言；前端沿用**现成的语言包 JSON**，拿 `IDS_xxx` 去字典查 |
 | D5 | **`wows-toolkit` 只是参考实现** | `landaire/wows-toolkit` 的 Rust 实现（`wowsunpack::game_params::ttx` + `wows-ship-stats`）是**参考实现之一，不是规范**：参考其公式与客户端脚本出处，用其输出做金样本对拍；Java 侧按自身需要重新设计（模型 / API / 类划分），**不要求 1:1 复刻**；常量注明客户端脚本出处 |
 | D6 | **不关注 PT / 测试服** | 只处理传入的 GameParams 文件；产物版本与来源由 manifest 记录 |
 | D7 | **语言包不在本设计范围** | 前端语言包沿用现有 JSON 文件；后端只负责在文本字段上打 `@` |
@@ -86,7 +86,7 @@
                         ▼
    wows-replays-web 前端：取 out/ → 渲染 view 行 → 选模块/升级品/技能 → 折叠 modifiers → 重算展示行
                         │
-                        └─ 文本 `@IDS_xxx` → 现有语言包 JSON（5 语言）
+                        └─ 文本 `IDS_xxx`（原始值，无 @）→ 现有语言包 JSON（5 语言）
 ```
 
 **数据源事实**（2026-12-21 实测 `D:/mod_ships/_cache/World_of_Warships_PT/GameParams.data`）：
@@ -204,7 +204,7 @@ out/
 1. **库可被依赖调用**：其他项目加 Maven 依赖后，`ShipDataCompiler.compile(new CompileOptions(file, out, ...))` 一次调用完成；失败不动旧产物（抛 `ShipDataException`）。**不提供 CLI。**
 2. **数据完整性**：1,246 艘 Ship 全部出 VO；`Unit/Projectile/Aircraft/Ability/Modernization/Crew` 等实体计数与实测一致；无法识别类型有审计计数。
 3. **数值可信**：核心卡面 + 派生值在抽样船（含航母/潜艇/混合/深弹/无消耗品/`B_Hull` 多档）上与客户端语义/参考金样本口径一致（`wows-toolkit` 只作参考，不要求 1:1 复刻）；每条公式有客户端脚本出处注释。
-4. **文本规范**：所有游戏内文案字段均为 `@IDS_...`；无漏标、无误标（自动扫描+人工抽查）；前端 5 语言可解析，缺 key 回退不崩。
+4. **文本规范**：所有游戏内文案字段均为原始 `IDS_...` key（不带 `@`）；无漏标、无误标（自动扫描+人工抽查）；前端 5 语言可解析，缺 key 回退不崩。
 5. **产物可托管**：总大小受控（目标 ≤ 100MB），结构固定，重复编译结果字节级稳定（除 manifest 时间戳）。
 6. **前端脱旧**：`wows-replays-web` 不再请求 `/static/wows-info`、不再加载 `wowsinfo.json`、不再有 `ship-data.ts` 解析；旧 `public/config` 中可被 GameParams 覆盖的表全部移除。
 7. **性能**：单机解码 ≤ 10s；全量编译 ≤ 60s（目标 30s）；峰值堆 ≤ 2GB。
@@ -223,7 +223,7 @@ out/
 | 旧前端口径差异 | 旧 TS 公式可能有简化/误差；新实现以客户端脚本语义（反编译出处）为准，`wows-toolkit` 只作参考 | 基线 diff 只作参考，差异逐条登记为「有意修正」，不强行对齐旧 bug |
 | 交互重算 | 已定**方案 B**：`WowsToolsModule` 引 shipdata jar 暴露 `calc` 接口，公式只有 Java 一份、零口径漂移；代价是 web 后端需部署并加载同一份 `out/` 产物（原方案 A「前端公式登记表」作废，仅留档） | P6 先做接口契约与最小实现，前端交互统一走接口，不再本地重算 |
 | pickle 版本差异 | 本机样本为协议 2；`GameParams_py3.data` 等命名可能对应不同协议 | 解码器探测 PROTO，支持协议 0–2 必备 opcode 并对 4/5 常见 opcode 留实现；不支持则明确报错 |
-| 语言包 key 覆盖 | 旧语言包 JSON 可能缺部分 IDS key（新版本新增船/技能） | 前端查不到回退显示去 `@` 的 key；语言包更新沿用现有流程（不在本设计内） |
+| 语言包 key 覆盖 | 旧语言包 JSON 可能缺部分 IDS key（新版本新增船/技能） | 前端查不到回退显示 IDS key 原文；语言包更新沿用现有流程（不在本设计内） |
 | 版本号缺失 | 文件内无版本字段 | `CompileOptions.version` 可选标签 + manifest 记录 sha256；前端以 sha/version 做缓存失效 |
 
 **小项确认结果**（本轮已全部落定，无待确认项）：D1 删除旧 `wows-replay-wg-ship` 并新建 `wows-replay-wg-shipdata`；D9 交互走服务端 `calc` 接口；D10 部位装甲由其它项目提供、本管线不管；D11 `tech-tree` / `skill-grid` / `commanders` 精简版本次一并产出。

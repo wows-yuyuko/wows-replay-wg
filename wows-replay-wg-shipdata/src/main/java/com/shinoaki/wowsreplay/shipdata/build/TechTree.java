@@ -25,7 +25,7 @@ import java.util.TreeSet;
  * 05 §5.6 没有要求筛，前端按 group 自行隐藏）。每艘船经 P1 的 {@link ShipMapper#toShip} 映射，
  * 直接复用 {@code Ship} / {@code ShipUpgradeInfo}：</p>
  * <ul>
- *   <li>{@code name} = {@code @IDS_<index>}（{@link IdsKeys#ship}）；{@code tier} = level；{@code group} / species / nation 原样。</li>
+ *   <li>{@code name} = {@code IDS_<index>}（{@link IdsKeys#ship}，原始 IDS key）；{@code tier} = level；{@code group} / species / nation 原样。</li>
  *   <li>{@code cost} = {@code ShipUpgradeInfo.costXp / costGold / costCr} → {@link Cost}（字段缺失 → null → JSON 省略）。</li>
  *   <li>{@code next} = {@code nextShips} 内部名经 {@code byName}（回退 {@code byIndex}）解析成 shipId，去重、按 id 升序；
  *       解析不到 / 非 Ship / 未映射 → 忽略该引用并记 warning（15.10 恰有 1 条：PRSD108 → PRSD309_Pr_48 不存在）。</li>

@@ -102,7 +102,7 @@ Java 单测（P0/P1/P2/P3 现状：15 类 / 101 个）
 | `build/SkillGridTest` | 6 | P3 | 5 布局、6 舰种 4 行、15.2.0 抽查、minBuild 选择、跨舰种 tier 冲突、序列化形状 |
 | `build/TechTreeTest` | 6 | P3 | 1246/66/14、Montana、多前任/缺失 next warning、cost、确定性、空 index |
 | `api/ShipDataCompilerTest` | 10 | P4 | 真实 15.10 全量编译 E2E、契约、幂等/确定性、only、错误分类、崩溃恢复 |
-| `compile/ContractCheckTest` | 6 | P4 | 契约自检：\@ 文本、view 格式、重复 row、NaN、新增 aircraft/specialAbilities 校验 |
+| `compile/ContractCheckTest` | 6 | P4 | 契约自检：文本（原始 IDS key / 禁 @ 前缀）、view 格式、重复 row、NaN、新增 aircraft/specialAbilities 校验 |
 | `derived/BearingTest` | 6 | P5 | by-bearing：360 舷角、tie 规则、假 SPI 注入、缺 facing → coverage null |
 | `aircraft/AircraftDetailsTest` | 2 | P5 | 机组 / 空袭 / 深弹手算锚点（Bogue / Tianjin / Smaland） |
 | `special/SpecialAbilitiesTest` | 3 | P5 | Combat Instructions（PVSD010）/ alternative fire（PJSD111）/ 无特殊能力 |

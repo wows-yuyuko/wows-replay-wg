@@ -149,8 +149,8 @@ class OptionExtractorTest {
         EquipmentTable.Modernization m = result.modernizationByKey().get("PCM013_MainGun_Mod_III");
         assertNotNull(m);
         assertEquals("PCM013_MainGun_Mod_III", m.key());
-        assertEquals("@IDS_TITLE_PCM013_MAINGUN_MOD_III", m.name());
-        assertEquals("@IDS_DESC_PCM013_MAINGUN_MOD_III", m.description());
+        assertEquals("IDS_TITLE_PCM013_MAINGUN_MOD_III", m.name());
+        assertEquals("IDS_DESC_PCM013_MAINGUN_MOD_III", m.description());
         assertEquals("PCM013_MainGun_Mod_III", m.icon());
         assertEquals(5, m.slot());
         assertEquals(Boolean.FALSE, m.unique());
@@ -189,7 +189,7 @@ class OptionExtractorTest {
         assertNotNull(neg);
         assertNull(neg.slot()); // 15.10 raw slot=-1 → 省略
         assertEquals(Boolean.FALSE, neg.unique());
-        assertEquals("@IDS_TITLE_PCM001_MAINGUN_MOD_I", neg.name());
+        assertEquals("IDS_TITLE_PCM001_MAINGUN_MOD_I", neg.name());
 
         EquipmentTable.Modernization unique = result.modernizationByKey().get("PCM044_Special_Mod_I_Republique");
         assertNotNull(unique);
@@ -256,7 +256,7 @@ class OptionExtractorTest {
                     assertTrue(Set.of("binary", "stacking", "heat", "healthScaled").contains(t.kind()),
                             k + " bad kind: " + t.kind());
                     assertNotNull(t.key(), k);
-                    if (t.descKey() != null) assertTrue(t.descKey().startsWith("@"), k + " descKey: " + t.descKey());
+                    if (t.descKey() != null) assertTrue(t.descKey().startsWith("IDS_"), k + " descKey: " + t.descKey());
                 }
             }
         }
@@ -264,9 +264,9 @@ class OptionExtractorTest {
         // 典型技能：nameAlt 与 speciesValues（六舰种不同 → 不归一）。
         EquipmentTable.Skill aura = result.skillByKey().get("AaDamageConstantBubbles");
         assertNotNull(aura);
-        assertEquals("@IDS_SKILL_AA_DAMAGE_CONSTANT_BUBBLES", aura.name());
-        assertEquals("@IDS_SKILL_AADAMAGECONSTANTBUBBLES", aura.nameAlt());
-        assertEquals("@IDS_SKILL_DESC_AA_DAMAGE_CONSTANT_BUBBLES", aura.description());
+        assertEquals("IDS_SKILL_AA_DAMAGE_CONSTANT_BUBBLES", aura.name());
+        assertEquals("IDS_SKILL_AADAMAGECONSTANTBUBBLES", aura.nameAlt());
+        assertEquals("IDS_SKILL_DESC_AA_DAMAGE_CONSTANT_BUBBLES", aura.description());
         assertEquals(4, aura.points());
         assertEquals(List.of("AAAuraDamage", "AABubbleDamage", "dcAlphaDamageMultiplier"), names(aura.modifiers()));
         ModifierValue auraMod = mv(aura.modifiers(), "AAAuraDamage");
@@ -275,7 +275,7 @@ class OptionExtractorTest {
                 "Destroyer", 1.0, "Submarine", 1.0), auraMod.speciesValues());
         assertEquals(SPECIES, new ArrayList<>(auraMod.speciesValues().keySet()));
         assertEquals(1.25, auraMod.speciesValues().get("Cruiser"), 1e-12);
-        assertEquals(List.of(new Trigger("binary", "activeAirDefense", "@IDS_SKILL_TRIGGER_ACTIVEAIRDEFENSE")),
+        assertEquals(List.of(new Trigger("binary", "activeAirDefense", "IDS_SKILL_TRIGGER_ACTIVEAIRDEFENSE")),
                 aura.triggers());
 
         // GmTurn 也是按舰种不同 → speciesValues；无 triggerType → triggers 省略 null。
@@ -343,29 +343,29 @@ class OptionExtractorTest {
         assertTrue(skills.stream().filter(s -> s.triggers() != null).allMatch(s -> s.triggers().size() == 1));
 
         // heat：AtbaAccuracy，heatInterpolator 非空。
-        assertEquals(List.of(new Trigger("heat", "atbaHeat", "@IDS_SKILL_TRIGGER_ATBAHEAT")),
+        assertEquals(List.of(new Trigger("heat", "atbaHeat", "IDS_SKILL_TRIGGER_ATBAHEAT")),
                 result.skillByKey().get("AtbaAccuracy").triggers());
         // stacking：TriggerBurnGmReload，countToModifier 非空；触发块里的 modifiers 不进 Skill.modifiers。
         EquipmentTable.Skill burnReload = result.skillByKey().get("TriggerBurnGmReload");
         assertEquals(List.of(new Trigger("stacking", "activationOnBurnFlood",
-                "@IDS_SKILL_TRIGGER_ACTIVATIONONBURNFLOOD")), burnReload.triggers());
+                "IDS_SKILL_TRIGGER_ACTIVATIONONBURNFLOOD")), burnReload.triggers());
         assertTrue(burnReload.modifiers().isEmpty());
         // stacking：DefenceUw（potentialDamageRatio → 04 §2.5 的 StackingRepeated）。
         EquipmentTable.Skill defenceUw = result.skillByKey().get("DefenceUw");
         assertEquals(List.of(new Trigger("stacking", "potentialDamageRatio",
-                "@IDS_SKILL_TRIGGER_POTENTIALDAMAGERATIO")), defenceUw.triggers());
+                "IDS_SKILL_TRIGGER_POTENTIALDAMAGERATIO")), defenceUw.triggers());
         assertTrue(defenceUw.modifiers().isEmpty());
 
         // binary + triggerDescIds：SubmarineBatteryBurnDown 用 @ + triggerDescIds。
         assertEquals(List.of(new Trigger("binary", "activationOnBattery",
-                "@IDS_SKILL_SUBMARINE_BATTERY_BURN_DOWN_TRIGGER_DESC")),
+                "IDS_SKILL_SUBMARINE_BATTERY_BURN_DOWN_TRIGGER_DESC")),
                 result.skillByKey().get("SubmarineBatteryBurnDown").triggers());
         assertEquals(List.of(new Trigger("binary", "activationOnConsumable",
-                "@IDS_SKILL_TRIGGER_CONS_RUDDER_TIME_COEFF_TRIGGER_DESC")),
+                "IDS_SKILL_TRIGGER_CONS_RUDDER_TIME_COEFF_TRIGGER_DESC")),
                 result.skillByKey().get("TriggerConsRudderTimeCoeff").triggers());
-        // binary：entityIsInvisibleTrigger 无 triggerDescIds → 默认 @IDS_SKILL_TRIGGER_<TYPE>。
+        // binary：entityIsInvisibleTrigger 无 triggerDescIds → 默认 IDS_SKILL_TRIGGER_<TYPE>。
         assertEquals(List.of(new Trigger("binary", "entityIsInvisibleTrigger",
-                "@IDS_SKILL_TRIGGER_ENTITYISINVISIBLETRIGGER")),
+                "IDS_SKILL_TRIGGER_ENTITYISINVISIBLETRIGGER")),
                 result.skillByKey().get("TriggerSpeedBb").triggers());
 
         // healthScaled：顶层 modifiers 有 lastChanceReloadCoefficient*，无 triggerType → key=skill key。
@@ -408,8 +408,8 @@ class OptionExtractorTest {
         assertNotNull(pcef028);
         assertEquals(13, pcef028.sortOrder());
         assertEquals("PCEF028_Smoke_SignalFlag", pcef028.icon());
-        assertEquals("@IDS_PCEF028_SMOKE_SIGNALFLAG", pcef028.name());
-        assertEquals("@IDS_PCEF028_SMOKE_SIGNALFLAG_DESCRIPTION", pcef028.description());
+        assertEquals("IDS_PCEF028_SMOKE_SIGNALFLAG", pcef028.name());
+        assertEquals("IDS_PCEF028_SMOKE_SIGNALFLAG_DESCRIPTION", pcef028.description());
         assertEquals(List.of("batteryCapacityCoeff", "planeSmokeGeneratorWorkTimeCoeff",
                 "smokeGeneratorCapacityCoeff", "smokeGeneratorWorkTimeCoeff"), names(pcef028.modifiers()));
         assertEquals(1.05, mv(pcef028.modifiers(), "batteryCapacityCoeff").value(), 1e-12);
@@ -419,7 +419,7 @@ class OptionExtractorTest {
 
         SignalsTable.Signal pcef005 = result.signalByKey().get("PCEF005_SM_SignalFlag");
         assertEquals(8, pcef005.sortOrder());
-        assertEquals("@IDS_PCEF005_SM_SIGNALFLAG", pcef005.name());
+        assertEquals("IDS_PCEF005_SM_SIGNALFLAG", pcef005.name());
         assertEquals(1, pcef005.modifiers().size());
         assertEquals(1.05, mv(pcef005.modifiers(), "speedCoef").value(), 1e-12);
 
@@ -478,8 +478,8 @@ class OptionExtractorTest {
     void talentRepresentativeModifiersAndTriggers() {
         TalentsTable.Talent cunningham = result.talentByKey().get("PBW100_3_0_21");
         assertNotNull(cunningham);
-        assertEquals("@IDS_TALENT_PBW100_3_0_21", cunningham.name());
-        assertEquals("@IDS_TALENT_PBW100_3_0_21_DESCRIPTION_BATTLE_GROUP_REGULAR", cunningham.description());
+        assertEquals("IDS_TALENT_PBW100_3_0_21", cunningham.name());
+        assertEquals("IDS_TALENT_PBW100_3_0_21_DESCRIPTION_BATTLE_GROUP_REGULAR", cunningham.description());
         assertEquals("PBW100_Cunningham", cunningham.commander());
         assertEquals("gui/crew_commander/talents/PBW100_3_0_21.png", cunningham.icon());
         assertEquals(List.of("additionalConsumables", "planeAdditionalConsumables", "shipConsumableCapacityCoeff"),
@@ -550,7 +550,7 @@ class OptionExtractorTest {
 
         CommandersTable.Commander jenkins = commanders.stream()
                 .filter(c -> c.key().equals("PAW002_Jenkins")).findFirst().orElseThrow();
-        assertEquals("@IDS_PAW002_JENKINS", jenkins.name());
+        assertEquals("IDS_PAW002_JENKINS", jenkins.name());
         assertEquals("USA", jenkins.nation());
         assertEquals(Boolean.FALSE, jenkins.unique());
         assertEquals(82, jenkins.skills().size());
@@ -559,7 +559,7 @@ class OptionExtractorTest {
 
         CommandersTable.Commander cunningham = commanders.stream()
                 .filter(c -> c.key().equals("PBW100_Cunningham")).findFirst().orElseThrow();
-        assertEquals("@IDS_PBW100_CUNNINGHAM", cunningham.name());
+        assertEquals("IDS_PBW100_CUNNINGHAM", cunningham.name());
         assertEquals("United_Kingdom", cunningham.nation());
         assertEquals(Boolean.TRUE, cunningham.unique());
         assertEquals(List.of("PBW100_1_2", "PBW100_2_8_15", "PBW100_3_0_21"), cunningham.talents());

@@ -36,10 +36,10 @@ baseDict ──RawParamMapper.toParam──▶ Param（全部实体，统一外�
 | `Param`、`ParamType`、`RawParamMapper`、`GameParamsIndex` | P1 ✅ | 全部实体统一外壳 + 索引 + 类型审计 |
 | `Fields` | P1 ✅ | 类型化取值 + warnings |
 | `Ship` / `ShipUpgradeInfo` / `UpgradeSlot` / `UpgradeOption` / `ComponentUnit` / `ShipMapper` | P1 ✅ | 1,246 艘 Ship 全部映射；真实样本锚点见 §5 |
-| `IdsKeys` | P1 ✅ | IDS key 规则实现 + 单测；P3 的 `OptionExtractor` 已用于选项表文本；ShipVo 的 `@` 拼装 / 契约自检属 P4 |
+| `IdsKeys` | P1 ✅ | IDS key 规则实现（原始值，不带 `@`）+ 单测；P3 的 `OptionExtractor` 已用于选项表文本；ShipVo 文本拼装 / 契约自检属 P4 |
 | `ttx.ComponentsFactory`（P2 边界） | P2 ✅ | 由 `Ship` 构建 typed `ttx.Components`；规则见 03 §2 |
 | 其他实体（Modernization / Crew / Ability / Exterior / Aircraft）的强类型映射与产物 | P3 ✅ / P5 ✅ | P3 的 `OptionExtractor` 已从 `Param.fields()` 读取 Modernization / Crew / Exterior 并产出 equipment / signals / talents / commanders + skill-grid / tech-tree（未加 model 强类型）；P5 完成 consumables / 机组 / 防空（`ttx.ConsumablesBuilder`、`aircraft.AircraftDetails`、`ttx.AntiAirDefense`）|
-| 产物写出（emit / view）与 `@` 接入 | P4 ✅ | `compile/` + `view/` + `api.ShipDataCompiler`（P4 已落地；收尾 145 tests）|
+| 产物写出（emit / view）与文本接入 | P4 ✅ | `compile/` + `view/` + `api.ShipDataCompiler`（P4 已落地；收尾 145 tests）|
 
 **设计原则**：① 缺省即 `null`（`Double` / `Integer` / `Long` / `String` 可空，不造 0 / NaN）；② 字段读取失败进 warnings，不抛异常中断整船；③ 只有 Ship 家族建强类型，其余实体保持 `Param` + 按需 `Fields`（版本字段漂移不会大面积破编译）；④ record 值对象，集合做防御性复制。
 
@@ -278,22 +278,22 @@ public record ComponentUnit(String name, Map<String, Object> fields) {
 
 ### 7.2 IDS key：`model.IdsKeys`
 
-后端不读语言包；文本字段统一输出 `@` + IDS key，由前端查字典（05 §4）。规则集中在 `IdsKeys`（静态纯函数，不做存在性校验）：
+后端不读语言包；文本字段统一输出**原始 IDS key**（不带 `@` 前缀），由前端查字典（05 §4）。规则集中在 `IdsKeys`（静态纯函数，不做存在性校验）：
 
 | 对象 | 方法 | 规则 / 例子 |
 |---|---|---|
-| 舰船 | `ship(index)` | `@IDS_<index>` → `@IDS_PZSC719` |
-| 组件 / 模块 | `unit(name)` | `@IDS_<UPPER(name)>` → `@IDS_PZUH819_HULL_TIANJIN` |
-| 升级品 | `modernizationName(name)` / `modernizationDesc(name)` | `@IDS_TITLE_<UPPER>` / `@IDS_DESC_<UPPER>` → `@IDS_TITLE_PCM086_AUTONOMY_MOD_II` / `@IDS_DESC_PCM086_AUTONOMY_MOD_II` |
-| 消耗品 | `consumableName(name)` / `consumableDesc(name)` | `@IDS_DOCK_CONSUME_TITLE_<UPPER>` / `@IDS_DOCK_CONSUME_DESCRIPTION_<UPPER>` → `@IDS_DOCK_CONSUME_TITLE_PCY001` / `…_DESCRIPTION_PCY001` |
-| 技能 | `skillName(name)` / `skillDesc(name)`；`skillNameAlt` / `skillDescAlt` | `@IDS_SKILL_<UPPER_SNAKE>` / `@IDS_SKILL_DESC_<UPPER_SNAKE>` → `@IDS_SKILL_HE_FIRE_PROBABILITY`；旧拼写 `@IDS_SKILL_<UPPER>`（`@IDS_SKILL_HEFIREPROBABILITY`，前端 fallback） |
-| 舰长 | `commander(person)` | `@IDS_<UPPER(person)>` |
-| 天赋 | `talent(key)` | `@IDS_TALENT_<UPPER(key)>` |
-| 信号旗 / 外观 | `exteriorName(name)` / `exteriorDesc(name)` | `@IDS_<UPPER(name)>` / `@IDS_<UPPER(name)>_DESCRIPTION` |
+| 舰船 | `ship(index)` | `IDS_<index>` → `IDS_PZSC719` |
+| 组件 / 模块 | `unit(name)` | `IDS_<UPPER(name)>` → `IDS_PZUH819_HULL_TIANJIN` |
+| 升级品 | `modernizationName(name)` / `modernizationDesc(name)` | `IDS_TITLE_<UPPER>` / `IDS_DESC_<UPPER>` → `IDS_TITLE_PCM086_AUTONOMY_MOD_II` / `IDS_DESC_PCM086_AUTONOMY_MOD_II` |
+| 消耗品 | `consumableName(name)` / `consumableDesc(name)` | `IDS_DOCK_CONSUME_TITLE_<UPPER>` / `IDS_DOCK_CONSUME_DESCRIPTION_<UPPER>` → `IDS_DOCK_CONSUME_TITLE_PCY001` / `…_DESCRIPTION_PCY001` |
+| 技能 | `skillName(name)` / `skillDesc(name)`；`skillNameAlt` / `skillDescAlt` | `IDS_SKILL_<UPPER_SNAKE>` / `IDS_SKILL_DESC_<UPPER_SNAKE>` → `IDS_SKILL_HE_FIRE_PROBABILITY`；旧拼写 `IDS_SKILL_<UPPER>`（`IDS_SKILL_HEFIREPROBABILITY`，前端 fallback） |
+| 舰长 | `commander(person)` | `IDS_<UPPER(person)>` |
+| 天赋 | `talent(key)` | `IDS_TALENT_<UPPER(key)>` |
+| 信号旗 / 外观 | `exteriorName(name)` / `exteriorDesc(name)` | `IDS_<UPPER(name)>` / `IDS_<UPPER(name)>_DESCRIPTION` |
 
 - `upperSnake(name)`：CamelCase → `UPPER_SNAKE`。分隔符 `_` / `-` / 空格 → 一个 `_`（不重复）；大写字母若「前一个字符是小写字母或数字」或「后一个字符是小写」则前插 `_`；结果全大写。例：`HeFireProbability` → `HE_FIRE_PROBABILITY`、`AaDamageConstantBonus` → `AA_DAMAGE_CONSTANT_BONUS`。`upper` 用 `Locale.ROOT`。
-- **状态**：P1 ✅ 已实现并有单测（`FieldsAndIdsKeysTest.idsKeysFollowDocRules`）；P3 的 `OptionExtractor` 已用于选项表（modernization / skill / signal / talent / commander）文本；ShipVo 的 `@` 拼装 / 契约自检仍属 P4。没有语言包校验 —— P4 写产物时按 05 §4 的字段表调用这些方法。
-- 约定（P4）：实体若自带 IDS 键（如 `Exterior.title`），保留原键加 `@`；非游戏文本（图标路径、枚举、内部 key）不加 `@`。
+- **状态**：P1 ✅ 已实现并有单测（`FieldsAndIdsKeysTest.idsKeysFollowDocRules`）；P3 的 `OptionExtractor` 已用于选项表（modernization / skill / signal / talent / commander）文本；ShipVo 的文本拼装 / 契约自检仍属 P4。没有语言包校验 —— P4 写产物时按 05 §4 的字段表调用这些方法。
+- 约定（P4）：实体若自带 IDS 键（如 `Exterior.title`），保留原键直接输出（**不加 `@`**）；非游戏文本（图标路径、枚举、内部 key）同样不带 `@`。
 
 ---
 
@@ -344,7 +344,7 @@ public record ComponentUnit(String name, Map<String, Object> fields) {
 ## 10. 待办
 
 - **P3 ✅**：`Modernization` / `Crew` / `Exterior` 的提取已由 `build.OptionExtractor` 完成（equipment / signals / talents / commanders + skill-grid / tech-tree；09 §8）；读 modifier 字段（04）。
-- **P4 ✅**（收尾）：emit 接 `IdsKeys`（`@` 规则）、`Ship` → `ShipVo` 的基础字段、warnings → manifest；`view` 模板。
+- **P4 ✅**（收尾）：emit 接 `IdsKeys`（IDS key 规则，原始值不带 `@`）、`Ship` → `ShipVo` 的基础字段、warnings → manifest；`view` 模板。
 - **P5 ✅**（收尾）：`Ability`（consumables）、`Aircraft`、`A_AirDefense`（AA）、特殊能力等 —— 部分可在 `Ship.fields()` / `Ship.components` 上直接读，部分需新增 `Param` 映射（如 Aircraft）。
 - 小改进候选：`GameParamsIndex.size() / all()` 的 byName 别名口径（当前实测无影响）；为 `GameParamsIndex` 增加 byId 唯一性审计（可选）。
 

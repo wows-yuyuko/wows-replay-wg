@@ -74,7 +74,7 @@ import java.util.function.Function;
  *       （artilleryAlertEnabled / fireResistanceEnabled / nearEnemyIntuitionEnabled / nearRLSEnabled /
  *       priorityTargetEnabled / softCriticalEnabled）。Talent 的数值字段（workTime、regenerationHPSpeed…）
  *       本来就在 MODIFIER_SETTINGS 里，按 CrewSkillModifier 口径收进 Talent.modifiers，不算 unknown。</li>
- *   <li>Commander：key=Crew 内部名；name=@IDS_&lt;KEY&gt;；nation=typeinfo.nation（空则 ships.nation[0]）；
+ *   <li>Commander：key=Crew 内部名；name=IDS_&lt;KEY&gt;（原始 IDS key）；nation=typeinfo.nation（空则 ships.nation[0]）；
  *       unique=CrewPersonality.isUnique（68）；skills=Skills 的 key 升序；talents=该 Crew 的 token 升序
  *       （13 个 Crew 有）；uniqueSkills=原始的 48 个 UniqueSkills 条目（key=条目名如
  *       UniqueSkillTriggerRibbonFrag1；trigger=activator type；modifiers=base 效果）；
@@ -507,7 +507,7 @@ public final class OptionExtractor {
      * </ul>
      * key = triggerType（没有就用 skill key，用于 healthScaled / ui 触发型）；
      * descKey = @ + triggerDescIds（15.10 有 7 个技能带自己的文案键），否则
-     * @IDS_SKILL_TRIGGER_&lt;TRIGGER_TYPE&gt;（04 §3.3）。
+     * IDS_SKILL_TRIGGER_&lt;TRIGGER_TYPE&gt;（04 §3.3）。
      * LogicTrigger 里的 modifiers / countToModifier / firstTimeModifiers 不进 Skill.modifiers。
      */
     private static List<Trigger> skillTriggers(String skillKey, Map<String, Object> sk) {
@@ -527,9 +527,9 @@ public final class OptionExtractor {
         if (hasTriggerType) {
             String ids = str(lt.get("triggerDescIds"));
             if (ids != null && !ids.isBlank()) {
-                descKey = ids.startsWith("@") ? ids : "@" + ids;
+                descKey = ids.startsWith("@") ? ids.substring(1) : ids;
             } else {
-                descKey = "@" + SKILL_TRIGGER_IDS_PREFIX + triggerType.toUpperCase(Locale.ROOT);
+                descKey = SKILL_TRIGGER_IDS_PREFIX + triggerType.toUpperCase(Locale.ROOT);
             }
         }
         return List.of(new Trigger(kind, key, descKey));
@@ -753,7 +753,7 @@ public final class OptionExtractor {
 
     /**
      * Crew → Commander：
-     * key=crew.name()（如 PAW002_Jenkins）；name=@IDS_&lt;UPPER(key)&gt;（05 §5.3 / 旧站示例）；
+     * key=crew.name()（如 PAW002_Jenkins）；name=IDS_&lt;UPPER(key)&gt;（05 §5.3 / 旧站示例）；
      * nation=typeinfo.nation；unique=CrewPersonality.isUnique；skills=Skills.keySet 升序；
      * talents=该 Crew 的 talent token 升序（与 TalentsTable.Talent.key 对齐）；
      * uniqueSkills=原始 UniqueSkills 条目（48 个；见调用处），skillInstances / icon 留 null。

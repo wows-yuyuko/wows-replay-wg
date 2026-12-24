@@ -40,7 +40,7 @@ out/
 - **`@JsonInclude(NON_NULL)` 写在每个契约 record 上：null 值省略。** 「没有 / 不可算」用缺字段表达，不写 `null` 占位、不造 0/NaN 默认值。数组字段「缺失」与 `[]` 前端都按空处理（`ShipStats` 的 compact constructor 会把内部 null list 归一成 `List.of()`，`toBlueprint()` 因此可能输出 `[]`）。
 - **数字**：`id` / `shipId` / `tier` 等用整型；测量值用小数；`Number value` 允许整数或浮点——`DerivedUnit.Count` 用 long（`Math.round`），其余用 double。**不输出 `NaN` / `Infinity`**（公式结果非有限时该行不产出、计入报告）。
 - **顺序确定**：`stats.stock.rows` 按 `TtxStat` 声明顺序、`stats.stock.derived` 按 `DerivedStat` 声明顺序；同 stat 的多行（不同 `qualifier`）按公式内确定顺序。meta 数组按主键（`id` / `key`）稳定排序。同一输入文件 + version + 代码 → 除 `manifest.compiledAt` 外**字节级一致**。
-- **文本**：所有游戏内文案字段一律 `@` + IDS key（§4）；内部名（Projectile 的 `name`、`key`、枚举字符串、`icon`）不带 `@`。
+- **文本**：所有游戏内文案字段一律为**原始 IDS key**（`IDS_...`，不带 `@`；§4）；内部名（Projectile 的 `name`、`key`、枚举字符串、`icon`）同样不带 `@`。
 - `isPaperShip` / `isDamageIncreasing` 用 `@JsonProperty` 固定键名（不按 `isX` getter 规则变成 `paperShip` / `damageIncreasing`）。
 - `manifest.compiledAt` 用带时区的 ISO-8601（建议 UTC `Z`）；其余字段不受时钟影响。
 
@@ -58,7 +58,7 @@ out/
 | `manifest.json` | `emit.Manifest` | ⬜ **P4**：未组装 / 未写出 |
 | 单船顶层字段、`cost`、`nextShips`、`modules`、`extras` | P1 数据（`Ship` / `ShipUpgradeInfo`）+ 契约 record | ⬜ **P4**：VO 装配未写 |
 | 8 张 `meta/*.json` | `emit/*Table` record | **P3 ✅ 内存表 7 张**（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta）；**P4 ✅ 写出**；`ships-index.json` 属 P4 |
-| `@` 文本规则 | §4；`model.IdsKeys`（P1） | `IdsKeys` 规则代码 ✅；P3 选项表的文本字段已拼装 ✅；ShipVo 的 `@` 拼装 / 契约自检属 P4 ✅ |
+| 文本规则（原始 IDS key） | §4；`model.IdsKeys`（P1） | `IdsKeys` 规则代码 ✅；P3 选项表文本已拼装 ✅；ShipVo 文本 / 契约自检属 P4 ✅ |
 | 内部公式台账 | `ttx.FormulaId`（33）/ `FormulaLedger`（33 条） | ✅ **P2** 已补出处与覆盖测试（`AA_*` 2 条属 P5） |
 | 契约自检 | 无独立类（P4 的 `ShipDataCompiler` 内） | ⬜ **P4** |
 
@@ -161,15 +161,15 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
 |---|---|---|
 | `schema` | int | 恒 1。 |
 | `id` | long | shipId（15.10 Tianjin = 3540956368）；文件名 = `<id>.json`。 |
-| `index` | string | 内部短索引（`PZSC719`）；`name` 的 IDS key 为 `@IDS_<index>`。 |
-| `name` | string | `@` + IDS key（`@IDS_PZSC719`）。 |
+| `index` | string | 内部短索引（`PZSC719`）；`name` 的 IDS key 为 `IDS_<index>`。 |
+| `name` | string | 原始 IDS key（`IDS_PZSC719`，不带 `@`）。 |
 | `tier` | int | 等级（Tianjin = 9）。 |
 | `group` | string? | 分支组：`special` / `research` / `premium` … |
 | `type` / `species` | string? | 舰种（`Cruiser` / `Destroyer` …）。**同源**；`type` 只为旧逻辑过渡保留，**新代码以 `species` 为准**。 |
 | `nation` | string? | 国家（`Pan_Asia` …）。 |
 | `isPaperShip` | bool? | 图纸船；固定 JSON 键名 `isPaperShip`。 |
 | `cost` | `Cost`? | `{xp?, gold?, cr?}`；`gold` 仅舰船造价有。`nextShips[].requires` / 模块选项只用 xp/cr（`gold` 省略）。 |
-| `nextShips` | `NextShip[]`? | 后继船：`name`（`@IDS_…`）、`index`、`requires`（`Cost`）。 |
+| `nextShips` | `NextShip[]`? | 后继船：`name`（`IDS_…`）、`index`、`requires`（`Cost`）。 |
 | `blueprint` | `Blueprint`? | stock 选择下的卡面基值，**与 `ttx.ShipStats` 同构同单位**。 |
 | `modules` | `Modules`? | 5 槽可选升级项（§3.2）。 |
 | `stats` | `Stats`? | 机器可读的 stock 卡：`TtxStat` 行 + `Derived` 行（§3.3）。 |
@@ -188,7 +188,7 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
   "schema": 1,
   "id": 3540956368,
   "index": "PZSC719",
-  "name": "@IDS_PZSC719",
+  "name": "IDS_PZSC719",
   "tier": 9,
   "group": "special",
   "type": "Cruiser",
@@ -200,7 +200,7 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
   "blueprint": { /* 见下 */ },
   "modules": { "slots": [
     { "slot": "hull", "baseline": "PZUH819_HULL_TIANJIN", "options": [
-      { "key": "PZUH819_HULL_TIANJIN", "name": "@IDS_PZUH819_HULL_TIANJIN", "cost": { "xp": 0, "cr": 0 } }
+      { "key": "PZUH819_HULL_TIANJIN", "name": "IDS_PZUH819_HULL_TIANJIN", "cost": { "xp": 0, "cr": 0 } }
     ] }
   ] },
   "stats": { "stock": { "rows": [/* 未实现 */], "derived": [/* 见 §3.3 */] } },
@@ -291,7 +291,7 @@ public record Option(String key, String name, Cost cost) {}
 - 槽位名固定五种：`hull` / `engine` / `artillery` / `torpedoes` / `fireControl`；**只含有数据的槽位**（航母没有 artillery / torpedoes / fireControl → 不出现该 slot）。
 - `baseline` = stock 选项 key（P1 `UpgradeSlot.baseline()`，即 `prev == ""` 的项）；`options` 按升级链 `prev` 排好序（stock 在前）。
 - **只下发 `key` / `name` / `cost`，不下发组件 patch**：交互时前端只把选中的 `key` 发给 `POST /public/wows/ship/calc`，服务端用同一引擎重算并返回同构 `view`（D9 方案 B）。这既保留「可选项目录」，又不把引擎语义泄漏给前端。
-- `name` = `IdsKeys.unit(optionKey)` = `@IDS_<UPPER(optionKey)>`（如 `@IDS_PZUH819_HULL_TIANJIN`）；`cost` 同 §3.1。
+- `name` = `IdsKeys.unit(optionKey)` = `IDS_<UPPER(optionKey)>`（如 `IDS_PZUH819_HULL_TIANJIN`）；`cost` 同 §3.1。
 - 缺槽 = 槽位不出现（不是空 options，也不是 5 槽占位）；前端按 `slots` 实际内容渲染。
 
 `Consumable`（`blueprint.consumables[]`，**P5**；当前恒 null）的 19 个字段：`key`、`name`、`type`、`reloadTime`、`workTime`、`preparationTime`、`charges`、`maxCapacity`、`minWorkTime`、`capacityRegen`、`detectionRadius`、`regenerationHpSpeed`、`smokeRadius`、`smokeLifetime`、`fightersCount`、`callFightersRadius`、`callFightersTimeDelay`、`callFightersTimeFromHeaven`、`planeRegenerationRate`。`charges = -1` 表示无限；字段**平铺**（不套 `extra`）；`name` 带 `@`，`type` 不带。
@@ -368,7 +368,7 @@ public record Row(String key, String labelKey, Map<String, Object> labelArgs, Ob
 | 字段 | 类型 | 说明 |
 |---|---|---|
 | `key` | string | 行唯一键（如 `artillery.reload`）；同一 block 内唯一；用于稳定排序与前端测试定位。 |
-| `labelKey` | string | 界面 i18n key（**不是** `@` 文本），如 `datatools.ship.labels.reload`。 |
+| `labelKey` | string | 界面 i18n key（**不是**游戏文本），如 `datatools.ship.labels.reload`。 |
 | `labelArgs` | object? | i18n 命名参数（如 `{"caliber":310}` 对应 `主炮 · {caliber} mm`）。 |
 | `value` | number / string | 后端算好的展示值（stock 来自本文件；交互时来自 `calc` 返回的同构 view）。 |
 | `format` | string | `ViewFormat` 之一（下表 / §6.4）。 |
@@ -395,7 +395,7 @@ public record Row(String key, String labelKey, Map<String, Object> labelArgs, Ob
 | `pct0` / `pct1` | `31%` / `12.4%` | 0–100 百分数（后端给 31.0，不是 0.31） |
 | `ratio` | `1.10` | 无量纲系数 / σ |
 | `bool` | `是 / 否` | 布尔（i18n） |
-| `raw` | 字符串 | 文本原样（`@` 文本先 `resolveText`） |
+| `raw` | 字符串 | 文本原样（IDS key 先 `resolveText`） |
 
 - `ViewFormat.wire()` 与表中字符串一一对应（枚举名大写）。新增 `format` 是契约变更（05 + Java `ViewFormat` + TS 联合类型）。
 - `view.value` 是**未格式化的数值**（`raw` 文本行除外）；小数位由前端按 `format` 决定，后端不输出带单位的字符串。
@@ -477,28 +477,27 @@ public record PrioritySector(Double instantDamage, Double strength, Double durat
 
 ---
 
-## 4. `@` 文本规则（正式契约）
+## 4. 文本规则（正式契约）—— 原始 IDS key，不带 `@` 前缀（2026-12-25）
 
 ### 4.1 基本规则
 
-1. 任何游戏内文案字段：值形如 `@<IDS key>`；`@` 后原样保留 IDS key（不改大小写、不加后缀）。
-2. `@` 只出现在文本字段；图标键、内部 `key`、枚举（`HE`/`AP`、`Cruiser`）、数字、路径**不得**带 `@`。`view` 的 `labelKey` / `titleKey` 是界面 i18n key（不带 `@`），`SecondaryMount.label` 是合成口径标签（如 `130 mm`，不带 `@`）——两者都不是游戏文本，别和 `@` 混淆。
-3. **不允许**把 `IDS_XXX` 原文不带 `@` 输出，也不允许把英文 / 中文硬编码进产物。
+1. 任何游戏内文案字段：直接给**原始 IDS key**（形如 `IDS_<...>`，如 `IDS_PZSC719`、`IDS_SKILL_HE_FIRE_PROBABILITY`）；不改大小写、不加后缀、**不加 `@` 前缀**（旧的 `@IDS_...` 规则已废弃，见 09 §10.20）。
+2. 文本字段只放 IDS key 原值；图标键、内部 `key`、枚举（`HE`/`AP`、`Cruiser`）、数字、路径同样不带 `@`。`view` 的 `labelKey` / `titleKey` 是界面 i18n key，`SecondaryMount.label` 是合成口径标签（如 `130 mm`）。
+3. 不允许把英文 / 中文硬编码进产物（文本一律是 IDS key，由前端查语言包）。
 
 ### 4.2 前端 `resolveText`
 
-4. 前端统一 `resolveText(v)`：
-   - `typeof v === "string" && v.startsWith("@")` → 查语言包 `lang[key]`；命中返回；未命中回退为去 `@` 的 key（`IDS_…`，便于发现缺失）；非 `@` 原样返回。
+4. 文本字段值就是 `IDS_…` key → 直接查语言包 `lang[key]`；命中返回；未命中回退原 key（便于发现缺失）；非 IDS 文本原样返回。
    - 语言包查表沿用现有 `ids-translate.ts` 的加载 / 缓存机制（版本化 IndexedDB + 5 语言）。**语言包文件及生成不在本管线责任范围（D7）**。
 
 ### 4.3 文本字段清单
 
-5. 文本字段清单：`ShipVo.name`、`nextShips[].name`、`modules.slots[].options[].name`、`blueprint.consumables[].name`、`equipment.json` 的 `name` / `nameAlt` / `description`、`signals.json` 的 `name` / `description`、`talents.json` 的 `name` / `description`、`commanders.json` 的 `name`、`tech-tree.json` 的 `name`、`Trigger.descKey` 等。纯值字段（`key`、`icon`、`type`、`ammo`、`species`、`nation`、`group`、`labelKey`）不带 `@`；`commanders.json` 的 `talents` / `skills` 是 key 列表，不是文本。
-6. `view.rows[].value` 若为 `raw` 文本（如消耗品名），同样遵守 `@`；数值 / 单位不带 `@`。
+5. 文本字段清单：`ShipVo.name`、`nextShips[].name`、`modules.slots[].options[].name`、`blueprint.consumables[].name`、`equipment.json` 的 `name` / `nameAlt` / `description`、`signals.json` 的 `name` / `description`、`talents.json` 的 `name` / `description`、`commanders.json` 的 `name`、`tech-tree.json` 的 `name`、`Trigger.descKey` 等。纯值字段（`key`、`icon`、`type`、`ammo`、`species`、`nation`、`group`、`labelKey`）同样不带 `@`；`commanders.json` 的 `talents` / `skills` 是 key 列表，不是文本。
+6. `view.rows[].value` 若为 `raw` 文本（如消耗品名），同样是原始 IDS key；数值 / 单位不是文本。
 
 ### 4.4 技能名双拼写（`nameAlt`）
 
-7. **（已决）** `equipment.json.skills[]` 同时给 `name`（新版 `@IDS_SKILL_<UPPER_SNAKE>`）与 `nameAlt`（旧版 `@IDS_SKILL_<UPPERCASE>`）。前端先查 `name`，未命中再查 `nameAlt`（不看版本）。
+7. **（已决）** `equipment.json.skills[]` 同时给 `name`（新版 `IDS_SKILL_<UPPER_SNAKE>`）与 `nameAlt`（旧版 `IDS_SKILL_<UPPERCASE>`）。前端先查 `name`，未命中再查 `nameAlt`（不看版本）。
 
 ---
 
@@ -517,7 +516,7 @@ public record ShipsIndex(int schema, List<Entry> ships) {
 
 ```jsonc
 { "schema": 1, "ships": [
-  { "id": 3540956368, "index": "PZSC719", "name": "@IDS_PZSC719", "tier": 9,
+  { "id": 3540956368, "index": "PZSC719", "name": "IDS_PZSC719", "tier": 9,
     "species": "Cruiser", "nation": "Pan_Asia", "group": "special" }
 ] }
 ```
@@ -550,21 +549,21 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 {
   "schema": 1,
   "modernizations": [
-    { "key": "PCM013_MainGun_Mod_III", "name": "@IDS_TITLE_PCM013_MAINGUN_MOD_III",
-      "description": "@IDS_DESC_PCM013_MAINGUN_MOD_III", "icon": "PCM013_MainGun_Mod_III",
+    { "key": "PCM013_MainGun_Mod_III", "name": "IDS_TITLE_PCM013_MAINGUN_MOD_III",
+      "description": "IDS_DESC_PCM013_MAINGUN_MOD_III", "icon": "PCM013_MainGun_Mod_III",
       "slot": 5, "unique": false,
       "appliesTo": { "shipTypes": ["Battleship", "Cruiser", "Destroyer"], "tiers": [9, 10, 11], "nations": ["USA"] },
       "modifiers": [ { "name": "GMShotDelay", "value": 0.88 },
                      { "name": "GMRotationSpeed", "speciesValues": { "AirCarrier": 0.87, "Auxiliary": 0.87,
                                                                       "Battleship": 0.87, "Cruiser": 0.87,
                                                                       "Destroyer": 0.87, "Submarine": 0.87 } } ] }
-    // triggers 有值时才是 [ { "kind": "binary", "key": "…", "descKey": "@IDS_…" } ]；null 省略
+    // triggers 有值时才是 [ { "kind": "binary", "key": "…", "descKey": "IDS_…" } ]；null 省略
   ],
   "skills": [
-    { "key": "…", "name": "@IDS_SKILL_…", "nameAlt": "@IDS_SKILL_…", "description": "@IDS_SKILL_DESC_…",
+    { "key": "…", "name": "IDS_SKILL_…", "nameAlt": "IDS_SKILL_…", "description": "IDS_SKILL_DESC_…",
       "icon": "…", "tier": 2, "species": ["Cruiser"], "points": 3, "epic": false,
       "modifiers": [ { "name": "…", "value": 0.1 } ],
-      "triggers": [ { "kind": "binary", "descKey": "@IDS_…" } ] }
+      "triggers": [ { "kind": "binary", "descKey": "IDS_…" } ] }
   ]
 }
 ```
@@ -598,18 +597,18 @@ public record UniqueSkill(String key, List<ModifierValue> modifiers, String trig
 ```jsonc
 // signals.json
 { "schema": 1, "signals": [
-  { "key": "…", "name": "@IDS_…", "description": "@IDS_…", "icon": "…", "sortOrder": 1,
+  { "key": "…", "name": "IDS_…", "description": "IDS_…", "icon": "…", "sortOrder": 1,
     "modifiers": [ { "name": "…", "value": 0.02 } ] } ] }
 
 // talents.json（传奇舰长天赋）
 { "schema": 1, "talents": [
-  { "key": "…", "name": "@IDS_TALENT_…", "description": "@IDS_TALENT_…_DESCRIPTION",
+  { "key": "…", "name": "IDS_TALENT_…", "description": "IDS_TALENT_…_DESCRIPTION",
     "commander": "PAW002_Jenkins", "icon": "…", "modifiers": [ … ],
-    "triggers": [ { "kind": "binary", "descKey": "@IDS_…" } ] } ] }
+    "triggers": [ { "kind": "binary", "descKey": "IDS_…" } ] } ] }
 
 // commanders.json（精简版，取代旧 1.6MB 导出）
 { "schema": 1, "commanders": [
-  { "key": "PAW002_Jenkins", "name": "@IDS_PAW002_JENKINS", "nation": "USA", "unique": false,
+  { "key": "PAW002_Jenkins", "name": "IDS_PAW002_JENKINS", "nation": "USA", "unique": false,
     "talents": ["…"], "skills": ["…"],
     "skillInstances": { "AaDamageConstantBonus": 0.1 },
     "uniqueSkills": [ { "key": "…", "modifiers": [ … ], "trigger": "…" } ], "icon": "…" } ] }
@@ -674,12 +673,12 @@ public record Ship(long id, String index, String name, int tier, String group, S
 ```jsonc
 { "schema": 1, "nations": [
   { "nation": "USA", "species": "Cruiser", "ships": [
-    { "id": 0, "index": "…", "name": "@IDS_…", "tier": 6, "group": "research",
+    { "id": 0, "index": "…", "name": "IDS_…", "tier": 6, "group": "research",
       "species": "Cruiser", "nation": "USA",
       "cost": { "xp": 0, "cr": 0, "gold": 0 }, "next": [ 4087 ] } ] } ] }
 ```
 
-- 数据全部来自 Ship 实体：`id`、`index`、`@IDS_<index>`、`tier`（`level`）、`species`、`nation`、`group`、`next`（由 `nextShips` 内部名经 `GameParamsIndex.byName` 解析成 shipId 列表）、`cost`（`costXP` / `costCR` / `costGold`）。
+- 数据全部来自 Ship 实体：`id`、`index`、`IDS_<index>`、`tier`（`level`）、`species`、`nation`、`group`、`next`（由 `nextShips` 内部名经 `GameParamsIndex.byName` 解析成 shipId 列表）、`cost`（`costXP` / `costCR` / `costGold`）。
 - `next` 用 ship id 引用；前端用 `ships-index` 或本表的 `id→index` 建索引画连线。不输出 `region` / `regionID`（旧页面排序字段）；排序由前端按 `nation` 分组。
 - 与旧 `gen_tech_tree.py` 输出等价，字段统一 camelCase；`nextShips` 里的 name 不直接下发（用 id）。
 - ✅ P3 已生成内存表（`TechTree.build(index, warnings)`：1246 ships / 66 (nation,species) / 14 nation + 1 warning）；P4 写 `tech-tree.json`。
@@ -735,7 +734,7 @@ public record Ship(long id, String index, String name, int tier, String group, S
 
 `ShipDataCompiler.compile` 在**提交 `manifest.json` 之前**执行；任何一项失败 → `ShipDataException(Kind.COMPILE)`，staging 丢弃、不写 manifest、旧产物保持可读：
 
-1. **`@` 规则**：遍历已知文本字段路径（`name` / `description` / `title` / `nextShips[].name` / …），必须 `@` 开头且后接非空 IDS key；非文本字段（`key` / `icon` / 枚举 / `labelKey` / `titleKey`）不得以 `@` 开头。
+1. **文本规则**：遍历已知文本字段路径（`name` / `description` / `title` / `nextShips[].name` / …），必须为非空字符串（原始 IDS key，**不得以 `@` 开头**）；非文本字段（`key` / `icon` / 枚举 / `labelKey` / `titleKey`）也不得以 `@` 开头。
 2. **`view` 合规**：行只含 `key` / `labelKey` / `labelArgs` / `value` / `format` / `unit` / `positive`，无 `path` / `formula` / `uses`；`format` ∈ `ViewFormat`；`value` 与 `format` 类型相符（`raw` 可 string、`bool` 为 boolean、其余数值）；同 block 内 `key` 唯一；`labelKey` 非 `@`；选项 / 公式引用到的 modifier 名都能在 `modifier-meta.modifiers` 中找到（未登记名只进 `unknownModifiers`，不写 meta）。
 3. **枚举闭合**：`stats.stock.rows[].stat` ∈ `TtxStat`；`derived[].stat` ∈ `DerivedStat`；`derived[].unit` ∈ `DerivedUnit`；同一 `(stat, qualifier, unit, consumable)` 不重复。
 4. **数值 / 空值**：无 `NaN` / `Infinity`；JSON 无 `null`（= 缺字段）；`row.value` 存在；`derived[].unit` 存在。

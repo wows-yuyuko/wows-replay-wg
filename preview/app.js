@@ -481,8 +481,10 @@ function derivedGroupOf(r, s) {
 
 function consumableZhName(c) {
   if (!c) return '';
-  if (c.name && c.name.startsWith('@')) return state.idNames[c.name.slice(1)] || c.name;
-  return c.name || c.key || c.type || '';
+  const raw = c.name || '';
+  if (!raw) return c.key || c.type || '';
+  const key = raw.startsWith('@') ? raw.slice(1) : raw;
+  return state.idNames[key] || raw;
 }
 
 function consumableCardsHtml(s) {

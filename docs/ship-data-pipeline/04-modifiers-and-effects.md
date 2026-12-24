@@ -196,15 +196,15 @@ P3 只在既有 `emit.*` record 上填数据，不新造契约；字段与 `ship
   - 六列相同也归一成 `value`，避免同值两形态。
 - `triggers[]` 用 `emit.Trigger(kind, key, descKey)`（§3.3）；没有触发 → 字段省略（不写 `null`）。
 - 升级品另有 `appliesTo = emit.AppliesTo(ships, excludes, shipTypes, tiers, nations, groups)`（P3 已加第 6 字段 `groups`，§4.6）。
-- 技能：`name` 用 `IdsKeys.skillName`（`@IDS_SKILL_<UPPER_SNAKE>`），`nameAlt` 用 `IdsKeys.skillNameAlt`（旧拼写 `@IDS_SKILL_<UPPERCASE>`，前端 fallback；05 §4.4）；`description` 用 `IdsKeys.skillDesc`。升级品：`IdsKeys.modernizationName/Desc`（`@IDS_TITLE_…` / `@IDS_DESC_…`）；信号旗：实体的 `title` 加 `@`；天赋：`IdsKeys.talent`（`@IDS_TALENT_<KEY>`）。`icon` 是内部键（旧数据形如 `PCM013_MainGun_Mod_III`，不带 `@`）。
+- 技能：`name` 用 `IdsKeys.skillName`（`IDS_SKILL_<UPPER_SNAKE>`），`nameAlt` 用 `IdsKeys.skillNameAlt`（旧拼写 `IDS_SKILL_<UPPERCASE>`，前端 fallback；05 §4.4）；`description` 用 `IdsKeys.skillDesc`。升级品：`IdsKeys.modernizationName/Desc`（`IDS_TITLE_…` / `IDS_DESC_…`）；信号旗：实体的 `title` 加 `@`；天赋：`IdsKeys.talent`（`IDS_TALENT_<KEY>`）。`icon` 是内部键（旧数据形如 `PCM013_MainGun_Mod_III`，不带 `@`）。
 - `commanders.json`：`CommandersTable.Commander`（`key,name,nation,unique,talents,skills,skillInstances,uniqueSkills,icon`）。P3 实现：670 条（含 5 个 isTemplate）、unique 68、有 talent 的 13；`skillInstances` / `icon` 无定死口径 → 留 null；`uniqueSkills` = 原始 48 条；`talents` = 33 个 token（09 §8.2）。
 
 示意（`PCM013_MainGun_Mod_III`，值取自旧站点 15.10 数据；`appliesTo` 只列部分）：
 
 ```jsonc
 {
-  "key": "PCM013_MainGun_Mod_III", "name": "@IDS_TITLE_PCM013_MAINGUN_MOD_III",
-  "description": "@IDS_DESC_PCM013_MAINGUN_MOD_III", "icon": "PCM013_MainGun_Mod_III",
+  "key": "PCM013_MainGun_Mod_III", "name": "IDS_TITLE_PCM013_MAINGUN_MOD_III",
+  "description": "IDS_DESC_PCM013_MAINGUN_MOD_III", "icon": "PCM013_MainGun_Mod_III",
   "slot": 5, "unique": false,
   "appliesTo": { "shipTypes": ["Battleship", "Cruiser", "Destroyer"], "tiers": [9, 10, 11], "nations": ["USA", "…"] },
   "modifiers": [
@@ -242,7 +242,7 @@ P3 只在既有 `emit.*` record 上填数据，不新造契约；字段与 `ship
 ### 3.3 触发 / 动态项（只描述，不计算）
 
 - `emit.Trigger(kind, key?, descKey?)`，`kind ∈ binary|stacking|heat|healthScaled`（TS 侧已固定）。P3 只填 UI 描述，**不驱动数值**（数值是 P5/P6）。
-- 从 `CrewSkill.logicTrigger` 映射：`triggerType` / `triggerDescIds` → `descKey`（`@` + key；缺省 `@IDS_SKILL_TRIGGER_<TRIGGER_TYPE>`）；`countToModifier` 非空 → `stacking`；`heatInterpolator` 非空 → `heat`；`healthFactor` / `lastChanceReloadCoefficient*` → `healthScaled`；其余 → `binary`。P3 实现：`key` = `triggerType`（没有则用 skill key）；15.10 有 21 个技能带 trigger（binary 16 / healthScaled 2 / heat 1 / stacking 2）。
+- 从 `CrewSkill.logicTrigger` 映射：`triggerType` / `triggerDescIds` → `descKey`（原始 IDS key；缺省 `IDS_SKILL_TRIGGER_<TRIGGER_TYPE>`）；`countToModifier` 非空 → `stacking`；`heatInterpolator` 非空 → `heat`；`healthFactor` / `lastChanceReloadCoefficient*` → `healthScaled`；其余 → `binary`。P3 实现：`key` = `triggerType`（没有则用 skill key）；15.10 有 21 个技能带 trigger（binary 16 / healthScaled 2 / heat 1 / stacking 2）。
 - **`Skill.modifiers` 只放技能顶层的常驻 `modifiers`**（与旧站点一致）；`LogicTrigger.modifiers` / `countToModifier` / `heatInterpolator` 等**不进 `modifiers`**，只进 `triggers`。这样「`equipment.skills[].modifiers` = 选了就生效的静态项」的语义自洽，不会把条件技能误当常驻。
 - `talents.json.triggers`：P3 实现为 `Trigger(kind="binary", key=activator type, descKey=null)`；完整 `descKey` 映射待核（§4.4）。
 
@@ -263,7 +263,7 @@ P3 只在既有 `emit.*` record 上填数据，不新造契约；字段与 `ship
 | 契约字段 | 来源 / 规则 |
 |---|---|
 | `key` | Param 内部名，如 `PCM013_MainGun_Mod_III` |
-| `name` / `description` | `@IDS_TITLE_<UPPER(key)>` / `@IDS_DESC_<UPPER(key)>`（`IdsKeys.modernizationName/Desc`） |
+| `name` / `description` | `IDS_TITLE_<UPPER(key)>` / `IDS_DESC_<UPPER(key)>`（`IdsKeys.modernizationName/Desc`） |
 | `icon` | 内部名（不带 `@`） |
 | `slot` | `slot` 原值（**0-based**）；`<0` → 省略（未装槽） |
 | `unique` | `type == 3` → true；`type` 0 常规 / 1 消耗品改型 / 3 传奇；`type` 缺失 → false |
@@ -278,7 +278,7 @@ P3 只在既有 `emit.*` record 上填数据，不新造契约；字段与 `ship
 ### 4.2 舰长技能：`Crew.skills` → `equipment.skills[]` + `skill-grid`
 
 - 来源：`Crew` 实体的 `skills` 列表（`Crew` → `skills` → 每项 `internal_name` / `modifiers` / `logic_trigger` / `can_be_learned` / `is_epic` / `skill_type` / `tier` / `ui_treat_as_trigger`）。**去重**：同一技能被多舰长共享（15.10 有 670 个 Crew），按 `internal_name` 去重，按 key 排序。
-- 映射：`key = internal_name`；`name = @IDS_SKILL_<UPPER_SNAKE>`（`IdsKeys.skillName`）；`nameAlt = @IDS_SKILL_<UPPERCASE>`（`skillNameAlt`）；`description = @IDS_SKILL_DESC_<UPPER_SNAKE>`（`skillDesc`）；`icon` 同 key；`epic = isEpic`；`species` 取该技能有值的舰种；`modifiers` = 顶层 `modifiers`（§3.3）；`triggers` 从 `LogicTrigger` 映射。
+- 映射：`key = internal_name`；`name = IDS_SKILL_<UPPER_SNAKE>`（`IdsKeys.skillName`）；`nameAlt = IDS_SKILL_<UPPERCASE>`（`skillNameAlt`）；`description = IDS_SKILL_DESC_<UPPER_SNAKE>`（`skillDesc`）；`icon` 同 key；`epic = isEpic`；`species` 取该技能有值的舰种；`modifiers` = 顶层 `modifiers`（§3.3）；`triggers` 从 `LogicTrigger` 映射。
 - `can_be_learned == false` 的技能（P3 已定）：仍按 key 去重进表；同 key 变异体的代表取「`canBeLearned=true` 且 `isEpic=false`」的标准版。全量审计会扫 `canBeLearned=false` / epic 变体（09 §8.2）。
 - **`tier` / `points`（P3 已定，09 §8.2）**：05 说 `points` = 学习点数；GameParams 的 `CrewSkill.tier` 是**按舰种的技能点消耗**，不是格位行号；而 `skill-grid` 的 `Cell.tier` 是格位行。P3 实现：`Skill.tier` 固定 null（格位行 P4 用 `SkillGrid.skillTierBySpecies` 填）；`points` = 按舰种 tier 值（全相同 → 该值，不同 → max；15.10 为 1–4，13 个 key 跨舰种不同）；`species` 取 tier map 六键（82 条全六类）。
 - 低版本（<0.10）的 `CrewSkill` 形状（flat 字段 / 标量 tier）不处理；P3 按 15.10 现代形状，老版本分支配 `CompileOptions.version` 的解析结果（06）留待核。
@@ -286,13 +286,13 @@ P3 只在既有 `emit.*` record 上填数据，不新造契约；字段与 `ship
 ### 4.3 信号旗：`Exterior` → `signals.json`
 
 - 选择规则沿用旧导出：`key`（Param 名）含 `SignalFlag`（`PCEF*_SignalFlag`）且非 `hidden`；**不把涂装等其它 Exterior 混进 signals**。排序 `(sortOrder, key)`。
-- 映射：`key` = Param 名；`name` = `@` + 实体 `title`；**15.10 SignalFlag 没有 `title`** → 用 `IdsKeys.exteriorName`（`@IDS_<UPPER>`），`description` 用 `IdsKeys.exteriorDesc`（`@…_DESCRIPTION`）；`icon` = `key`（或 `flags` 第一项；按前端图标文件名 `gui/signal_flags/<PCEF…>.png`）；`sortOrder` = 实体 `sortOrder`（缺省 0）；`modifiers` = `Exterior.modifiers`（同 §2.3 归一）。
+- 映射：`key` = Param 名；`name` = 实体 `title` 原值；**15.10 SignalFlag 没有 `title`** → 用 `IdsKeys.exteriorName`（`IDS_<UPPER>`），`description` 用 `IdsKeys.exteriorDesc`（`…_DESCRIPTION`）；`icon` = `key`（或 `flags` 第一项；按前端图标文件名 `gui/signal_flags/<PCEF…>.png`）；`sortOrder` = 实体 `sortOrder`（缺省 0）；`modifiers` = `Exterior.modifiers`（同 §2.3 归一）。
 - 旧数据的 `flags[]`（这面信号旗由哪些旗组成）在新 `Signal` 契约没有字段 → 不输出；若要保留需扩展（§7.2）。
 
 ### 4.4 传奇舰长天赋：`Crew.UniqueSkills` → `talents.json`（P3 只做静态描述）
 
 - 来源：`Crew` 实体的 `UniqueSkills` 字典（每条：`id`、`battleGroup`、`sortIndex`、`maxTriggerNum` / 无限、`triggerAllowedShips`、`activators`、`effects`），以及 `Crew` 的 `index`（如 `PAW002`）、实体名（如 `PAW002_Jenkins`）。
-- key：`<crew.index>_<sortIndex>_<sorted uniqueType 拼接>`（客户端 `IDS_TALENT_<key>`）。`name = @IDS_TALENT_<KEY>`（`IdsKeys.talent`）；`description = @IDS_TALENT_<KEY>_DESCRIPTION`（语种 / 组后缀按实体；查不到就省略）。`commander` 用 `Crew` 实体名；`icon` 用 `gui/crew_commander/talents/<key>.png`（按实体，可空）。
+- key：`<crew.index>_<sortIndex>_<sorted uniqueType 拼接>`（客户端 `IDS_TALENT_<key>`）。`name = IDS_TALENT_<KEY>`（`IdsKeys.talent`）；`description = IDS_TALENT_<KEY>_DESCRIPTION`（语种 / 组后缀按实体；查不到就省略）。`commander` 用 `Crew` 实体名；`icon` 用 `gui/crew_commander/talents/<key>.png`（按实体，可空）。
 - `modifiers`：把各 `effects[].values`（base 块）里的 `CrewSkillModifier` 归一成 `ModifierValue[]`；`level_N` 覆盖、多次激活叠加、激活条件（activators / battleGroup / maxTriggerNum）**P3 不展开**，留 P5。
 - `triggers`：`activators` 的 type 放 `Trigger.key`，kind 固定 `binary`，`descKey` 为 null（待核）；`uniqueSkills[].trigger` 用 activator type（多个用 `+` 连接）。
 - **P3 不把天赋折进 `BuildEffects`**（`Build.talents` 只随 build 传递，`BuildEffects` 不折；07 §5.3 的 `talents` 也可先空）：激活语义复杂，P3 只把表做出来。
