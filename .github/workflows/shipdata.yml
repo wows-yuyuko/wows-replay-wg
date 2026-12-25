@@ -1,0 +1,180 @@
+# 把上游 wowsinfo/data 的 GameParams.data 编成战舰数据，发到本仓库的 Release。
+#
+# 什么时候跑：
+#   定时    每 6 小时看一次上游有没有新的正式版；已经发过就直接结束，不编译。
+#   推送    改了编译代码 → 先跑测试，再用最新正式版重编，覆盖同版本的 Release 文件。
+#   手动    Actions 页面点 Run workflow，可以指定版本号。
+#
+# 产物（后端固定取这几个地址，不用调 API）：
+#   https://github.com/<仓库>/releases/latest/download/manifest.json      先取它，看版本和编译时间有没有变
+#   https://github.com/<仓库>/releases/latest/download/shipdata.zip       manifest.json + ships/ + meta/
+#   https://github.com/<仓库>/releases/latest/download/shipdata.zip.sha256
+name: 战舰数据
+
+on:
+  schedule:
+    - cron: '17 1,7,13,19 * * *' # UTC；避开整点，整点排队久还可能被丢掉
+  push:
+    branches: [master]
+    paths:
+      - 'wows-replay-wg-shipdata/src/**'
+      - 'wows-replay-wg-core/src/main/**'
+      - 'pom.xml'
+      - 'wows-replay-wg-core/pom.xml'
+      - 'wows-replay-wg-shipdata/pom.xml'
+      - '.github/workflows/shipdata.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '上游版本号，例如 15.11.0.0.13699633；留空 = 最新正式版'
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+# 同一时间只跑一个，后来的排队，免得两次发布互相覆盖。
+concurrency:
+  group: shipdata
+  cancel-in-progress: false
+
+env:
+  UPSTREAM: wowsinfo/data
+
+defaults:
+  run:
+    shell: bash # 显式写 bash 才会带 pipefail
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: write # 发 Release 用
+    steps:
+      - name: 看上游最新正式版
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          WANTED: ${{ inputs.version }}
+        run: |
+          # 正式版的标签是五段纯数字；测试服的带 PT 后缀，不要。
+          pattern='^[0-9]+(\.[0-9]+){4}$'
+          newest=$(git ls-remote --tags --refs "https://github.com/$UPSTREAM" \
+            | sed 's#.*refs/tags/##' | grep -E "$pattern" | sort -V | tail -n 1)
+          version=${WANTED:-$newest}
+          if ! [[ $version =~ $pattern ]]; then
+            echo "::error::版本号不对: $version"
+            exit 1
+          fi
+
+          build=true
+          if [ "$GITHUB_EVENT_NAME" = schedule ]; then
+            assets=$(gh release view "shipdata-$version" --repo "$GITHUB_REPOSITORY" \
+              --json assets --jq '[.assets[].name] | sort | join(" ")' 2>/dev/null || true)
+            if [ "$assets" = 'manifest.json shipdata.zip shipdata.zip.sha256' ]; then build=false; fi
+          fi
+
+          latest=false
+          if [ "$version" = "$newest" ]; then latest=true; fi
+          {
+            echo "version=$version"
+            echo "latest=$latest"
+            echo "build=$build"
+          } >> "$GITHUB_OUTPUT"
+          echo "上游最新 $newest，本次 $version，是否编译: $build" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.upstream.outputs.build == 'true'
+        with:
+          persist-credentials: false
+          # temp/ 有 370 多 MB 样本，编译和测试都用不到，不拉
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /*
+            !/temp/
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.upstream.outputs.build == 'true'
+        with:
+          distribution: temurin
+          java-version: '25'
+          cache: maven
+
+      # 定时触发时代码没变过，上次推送已经测过，不重复测。
+      - name: 跑测试
+        if: steps.upstream.outputs.build == 'true' && github.event_name != 'schedule'
+        env:
+          SAMPLE_VERSION: 15.10.0.0.13533378 # 金样本是按这个版本录的，不要跟着上游升
+          SAMPLE_SHA256: 8b813205dfcf9483b6a4d8b0ecf749527790670445b70ccd34279c36336507c5
+        run: |
+          # 没有样本时真实数据测试会静默跳过，等于没测，所以先把样本下好。
+          dir="temp/wows-data/data-$SAMPLE_VERSION/live"
+          mkdir -p "$dir"
+          curl -fsSL --retry 3 --max-time 300 -o "$dir/GameParams.data" \
+            "https://raw.githubusercontent.com/$UPSTREAM/refs/tags/$SAMPLE_VERSION/live/GameParams.data"
+          echo "$SAMPLE_SHA256  $dir/GameParams.data" | sha256sum --check
+          # 每个真实数据测试类都会常驻一整份游戏数据，共用一个 JVM 会把内存撑爆，所以一类一个 JVM。
+          mvn -B -ntp -pl wows-replay-wg-shipdata -am test \
+            -Dtest='com.shinoaki.wowsreplay.shipdata.**' -Dsurefire.failIfNoSpecifiedTests=false \
+            -DforkCount=2 -DreuseForks=false -DargLine=-Xmx3g
+
+      - name: 下载 GameParams.data
+        if: steps.upstream.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          mkdir -p "$RUNNER_TEMP/gameparams"
+          curl -fsSL --retry 3 --max-time 300 -o "$RUNNER_TEMP/gameparams/GameParams.data" \
+            "https://raw.githubusercontent.com/$UPSTREAM/refs/tags/$VERSION/live/GameParams.data"
+
+      - name: 编译
+        if: steps.upstream.outputs.build == 'true'
+        env:
+          VERSION: ${{ steps.upstream.outputs.version }}
+        run: |
+          # Jackson 在父 pom 里是 provided，所以依赖要按 compile 范围拷（runtime 不含 provided）。
+          mvn -B -ntp -pl wows-replay-wg-shipdata -am package -DskipTests \
+            org.apache.maven.plugins:maven-dependency-plugin:3.10.0:copy-dependencies \
+            -DincludeScope=compile -DoutputDirectory=target/lib
+
+          module=wows-replay-wg-shipdata/target
+          java -Xmx3g -Dstdout.encoding=UTF-8 -cp "$module/classes:$module/lib/*" com.shinoaki.wowsreplay.shipdata.cli.ShipDataCli \
+            --input "$RUNNER_TEMP/gameparams/GameParams.data" --out "$RUNNER_TEMP/out" \
+            --version "$VERSION" --min-ships 1000 | tee "$RUNNER_TEMP/report.txt"
+          cat "$RUNNER_TEMP/report.txt" >> "$GITHUB_STEP_SUMMARY"
+          if ! grep -Eq '"unknownModifiers" *: *\[ *\]' "$RUNNER_TEMP/out/manifest.json"; then
+            echo '::warning::有没登记的加成，见本次运行摘要；数据照常发布，加成要到 ModifierCatalog 里补'
+          fi
+
+      - name: 打包
+        if: steps.upstream.outputs.build == 'true'
+        run: |
+          mkdir -p "$RUNNER_TEMP/dist"
+          # jar 不带清单文件时就是普通 zip
+          jar --create --no-manifest --file "$RUNNER_TEMP/dist/shipdata.zip" -C "$RUNNER_TEMP/out" .
+          cp "$RUNNER_TEMP/out/manifest.json" "$RUNNER_TEMP/dist/"
+          cd "$RUNNER_TEMP/dist"
+          sha256sum shipdata.zip > shipdata.zip.sha256
+          ls -l
+
+      - name: 发布
+        if: steps.upstream.outputs.build == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ steps.upstream.outputs.version }}
+          LATEST: ${{ steps.upstream.outputs.latest }}
+        run: |
+          tag="shipdata-$VERSION"
+          cd "$RUNNER_TEMP/dist"
+          if gh release view "$tag" > /dev/null 2>&1; then
+            # manifest 最后传：后端看到它变了，压缩包一定已经是新的。
+            gh release upload "$tag" shipdata.zip shipdata.zip.sha256 --clobber
+            gh release upload "$tag" manifest.json --clobber
+          else
+            gh release create "$tag" shipdata.zip shipdata.zip.sha256 manifest.json \
+              --target "$GITHUB_SHA" --latest="$LATEST" --title "战舰数据 $VERSION" \
+              --notes "由 $UPSTREAM 的 $VERSION 版 GameParams.data 编译。"
+          fi

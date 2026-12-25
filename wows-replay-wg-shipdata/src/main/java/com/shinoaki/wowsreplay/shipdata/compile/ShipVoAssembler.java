@@ -7,27 +7,28 @@ import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.ComponentUnit;
 import com.shinoaki.wowsreplay.shipdata.model.IdsKeys;
+import com.shinoaki.wowsreplay.shipdata.model.Param;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.ShipUpgradeInfo;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
 import com.shinoaki.wowsreplay.shipdata.special.SpecialAbilitiesBuilder;
-import com.shinoaki.wowsreplay.shipdata.ttx.AntiAirDefense;
-import com.shinoaki.wowsreplay.shipdata.ttx.ModifierBundle;
+import com.shinoaki.wowsreplay.shipdata.ttx.ComponentResolution;
 import com.shinoaki.wowsreplay.shipdata.ttx.Selection;
 import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 import com.shinoaki.wowsreplay.shipdata.view.ViewBuilder;
 
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
  * {@link Ship} + stock 卡 → {@link ShipVo}（05 文档 §3.1；P4）。
  *
- * <p>纯函数式装配：cost / nextShips / modules / stats / view / extras。
- * 输入与数值都来自同一次 stock 计算（{@link ShipStats} 与 {@link DerivedRow}）。</p>
+ * <p>纯函数式装配：cost / nextShips / modules / stats / view / extras 都是白板配置，
+ * 来自同一次 stock 计算（{@link ShipStats} 与 {@link DerivedRow}）；各型号数值见 {@link VariantsBuilder}，
+ * 弹药参数见 {@link AmmoTable}。</p>
  */
 public final class ShipVoAssembler {
 
@@ -44,12 +45,15 @@ public final class ShipVoAssembler {
         ShipUpgradeInfo ui = ship.upgradeInfo();
         Cost cost = new Cost(ui.costXp(), ui.costGold(), ui.costCr());
         List<ShipVo.NextShip> nextShips = nextShips(ship, index);
-        ShipVo.Modules modules = modules(ship);
+        ShipVo.Modules modules = modules(ship, index);
         List<ShipVo.DerivedRow> derivedVo = derived == null ? List.of()
                 : derived.stream().map(DerivedRow::toShipVo).toList();
         List<ShipVo.StatRow> rows = stats == null ? List.of() : stats.rows();
         ShipVo.Stats statsVo = new ShipVo.Stats(new ShipVo.Stock(rows, derivedVo));
         var view = ViewBuilder.build(stats, derived);
+        ShipVo.Aircraft aircraft = AircraftDetails.build(ship, index);
+        ShipVo.SpecialAbilities special = SpecialAbilitiesBuilder.build(ship, index);
+        ShipVo.Variants variants = VariantsBuilder.build(ship, index);
         return new ShipVo(
                 ShipVo.SCHEMA,
                 ship.id(),
@@ -68,9 +72,11 @@ public final class ShipVoAssembler {
                 statsVo,
                 view,
                 extras(ship),
-                AircraftDetails.build(ship, index),
-                SpecialAbilitiesBuilder.build(ship, index),
-                prioritySector(ship));
+                aircraft,
+                special,
+                VariantsBuilder.prioritySector(ship, Selection.stock(ship)),
+                variants,
+                AmmoTable.build(variants, aircraft, special, index));
     }
 
     /** nextShips：升级项并集里的内部名 → 目标船 Param（byName）→ ShipVo.NextShip。解析不到的跳过。 */
@@ -87,60 +93,55 @@ public final class ShipVoAssembler {
         return List.copyOf(out);
     }
 
-    private static ShipVo.Modules modules(Ship ship) {
+    private static ShipVo.Modules modules(Ship ship, GameParamsIndex index) {
         var slots = new ArrayList<ShipVo.Slot>();
         for (UpgradeSlot s : ship.upgradeInfo().slots()) {
             var options = new ArrayList<ShipVo.Option>(s.options().size());
             for (UpgradeOption o : s.options()) {
-                options.add(new ShipVo.Option(o.key(), IdsKeys.unit(o.key()), null));
+                options.add(new ShipVo.Option(o.key(), IdsKeys.unit(o.key()), unitCost(index.byName(o.key()))));
             }
-            slots.add(new ShipVo.Slot(s.slot(), s.baseline(), List.copyOf(options)));
+            slots.add(new ShipVo.Slot(s.slot(), s.baseline(), top(s), List.copyOf(options)));
         }
         return new ShipVo.Modules(List.copyOf(slots));
     }
 
-    /**
-     * extras（05 §3.6）：只用 GameParams 可得的旁路字段。当前实现 hull（stock hull 的
-     * tonnage / size[length,width,height]）；moduleHp 暂无可靠来源 → null（省略）。
-     */
-    public static ShipVo.Extras extras(Ship ship) {
-        var hullSlot = ship.upgradeInfo().slot("hull");
-        if (hullSlot == null) return null;
-        UpgradeOption baseline = hullSlot.baselineOption();
-        if (baseline == null) return null;
-        List<String> compNames = baseline.componentNames("hull");
-        if (compNames.isEmpty()) return null;
-        ComponentUnit cu = ship.components().get(compNames.get(0));
-        if (cu == null) return null;
-        Map<String, Object> f = cu.fields();
-        Double tonnage = asDouble(f.get("tonnage"));
-        List<Object> size = asList(f.get("size"));
-        Double length = null, width = null, height = null;
-        if (size != null) {
-            length = size.size() > 0 ? asDouble(size.get(0)) : null;
-            width = size.size() > 1 ? asDouble(size.get(1)) : null;
-            height = size.size() > 2 ? asDouble(size.get(2)) : null;
+    /** 研发链最深的一项；一样深时取排在后面的。 */
+    private static String top(UpgradeSlot slot) {
+        var prev = new HashMap<String, String>();
+        for (UpgradeOption o : slot.options()) prev.put(o.key(), o.prev());
+        String best = slot.baseline();
+        int bestDepth = 0;
+        for (UpgradeOption o : slot.options()) {
+            int depth = 0;
+            // 步数以选项数为上限，数据里真出现环也不会死循环。
+            for (String p = o.prev(); prev.containsKey(p) && depth < prev.size(); p = prev.get(p)) depth++;
+            if (depth >= bestDepth) {
+                best = o.key();
+                bestDepth = depth;
+            }
         }
-        if (tonnage == null && length == null && width == null && height == null) return null;
-        Integer ton = tonnage == null ? null : (int) Math.round(tonnage);
-        return new ShipVo.Extras(new ShipVo.Hull(ton, length, width, height), null);
+        return best;
     }
 
-    /** P5 收尾：防空优先扇区（stock、无 modifier）；无 phases → null。 */
-    private static ShipVo.PrioritySector prioritySector(Ship ship) {
-        var ps = AntiAirDefense.prioritySector(ship, Selection.stock(ship), ModifierBundle.identity());
-        if (ps == null) return null;
-        return new ShipVo.PrioritySector(ps.instantDamage(), ps.strength(), ps.duration(), ps.cooldown());
+    /** 型号造价：Unit 实体的 costXP / costCR（没有 gold）；查不到 → null。 */
+    private static Cost unitCost(Param unit) {
+        if (unit == null) return null;
+        Long xp = asLong(unit.fields().get("costXP"));
+        Long cr = asLong(unit.fields().get("costCR"));
+        return xp == null && cr == null ? null : new Cost(xp, null, cr);
     }
 
-    @SuppressWarnings("unchecked")
-    private static List<Object> asList(Object v) {
-        if (v instanceof List<?> l) return (List<Object>) l;
-        if (v instanceof com.shinoaki.wowsreplay.shipdata.pickle.Tuple t) return t.values();
-        return null;
+    /** extras（05 §3.6）：白板船体的尺寸 / 排水量等，以及白板各炮座血量。都没有 → null。 */
+    public static ShipVo.Extras extras(Ship ship) {
+        Selection stock = Selection.stock(ship);
+        String component = ComponentResolution.hullComponent(ship, stock.hull(), "hull");
+        ComponentUnit cu = component == null ? null : ship.component(component);
+        ShipVo.Hull hull = cu == null ? null : VariantsBuilder.hullSpec(cu.fields());
+        List<ShipVo.ModuleHp> moduleHp = VariantsBuilder.moduleHp(ship, stock);
+        return hull == null && moduleHp == null ? null : new ShipVo.Extras(hull, moduleHp);
     }
 
-    private static Double asDouble(Object v) {
-        return v instanceof Number n ? n.doubleValue() : null;
+    private static Long asLong(Object v) {
+        return v instanceof Number n ? n.longValue() : null;
     }
 }

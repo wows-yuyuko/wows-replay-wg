@@ -168,14 +168,16 @@ public final class SecondariesFactory {
                     hM,
                     verticalM,
                     shell,
-                    group.hardpoints));
+                    group.hardpoints,
+                    Constants.DispersionCurve.of(gun)));
         }
 
         // factories.rs:1435-1438：mounts 空 → None；否则 SecondaryBattery { range, mounts }。
         if (mounts.isEmpty()) {
             return null;
         }
-        return new ShipStats.Secondaries(rangeKm, mounts);
+        // 副炮的散布加成走 GSIdealRadius，没有改 σ 的加成 → sigmaCount 原值。
+        return new ShipStats.Secondaries(rangeKm, mounts, atba.sigmaCount());
     }
 
     /**

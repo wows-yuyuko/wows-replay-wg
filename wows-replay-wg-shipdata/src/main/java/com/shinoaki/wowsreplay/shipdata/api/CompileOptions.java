@@ -8,7 +8,7 @@ import java.util.List;
 /**
  * 一次编译的输入选项（库 API；06 文档）。
  *
- * <p>本模块作为 Maven 依赖被其它项目引入，不提供 CLI。调用方直接
+ * <p>命令行见 {@code cli.ShipDataCli}。作为 Maven 依赖引入时，调用方直接
  * {@code ShipDataCompiler.compile(new CompileOptions(...))} 或使用 {@code ttx.Orchestrator} 做内存计算。</p>
  *
  * @param file    待编译的 GameParams 文件（按内容解码，不看文件名）

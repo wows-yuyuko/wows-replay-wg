@@ -109,6 +109,7 @@ class P5FullStatsGoldenTest {
             Map<String, JsonNode> act = new TreeMap<>();
             GoldenSamplesTest.flatten(GoldenSamplesTest.snakeCaseTree(JsonMapper.toTree(stats)), "", act);
             act.keySet().removeIf(k -> k.equals("consumables") || k.startsWith("consumables["));
+            GoldenSamplesTest.dropOwnFields(exp, act);
 
             if (RUST_ARMOR_NULL_SHIPS.contains(p.name())) {
                 exp.keySet().removeIf(k -> k.equals("armor") || k.startsWith("armor."));

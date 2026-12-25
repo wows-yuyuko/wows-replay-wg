@@ -70,7 +70,9 @@ public final class TorpedoesFactory {
             Double rotationTime = (rotationSpeed != null && rotationSpeed != 0.0)
                     ? 180.0 / rotationSpeed : null;
             Integer numBarrels = launcher.numBarrels() == null ? null : (int) (double) launcher.numBarrels();
-            resultLaunchers.add(new ShipStats.Launcher(rotationSpeed, rotationTime, numBarrels));
+            Double launcherReload = launcher.shotDelay() == null ? null : launcher.shotDelay() * shotDelayCoef;
+            resultLaunchers.add(new ShipStats.Launcher(rotationSpeed, rotationTime, numBarrels,
+                    launcherReload, launcher.ammo()));
 
             if (launcher.shotDelay() != null) {
                 double reload = launcher.shotDelay() * shotDelayCoef;
@@ -189,7 +191,7 @@ public final class TorpedoesFactory {
      * {@code speed × BW_KNOTS_TO_MPS × armingTime}（armingTime 缺 → null）。这里的 speed 是修正后的
      * 航速（Knots），不是基础 Projectile 航速。
      */
-    private static Double torpedoArmingRun(Projectile p, double speedKnots) {
+    public static Double torpedoArmingRun(Projectile p, double speedKnots) {
         Double maneuver = p.maneuverDist();
         if (maneuver != null && maneuver > 0.0) {
             return maneuver;

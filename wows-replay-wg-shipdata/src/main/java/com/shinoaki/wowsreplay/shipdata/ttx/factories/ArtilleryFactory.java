@@ -11,6 +11,7 @@ import com.shinoaki.wowsreplay.shipdata.ttx.ShipStats;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -43,6 +44,13 @@ public final class ArtilleryFactory {
      * @param modifiers     折叠后的修饰符
      */
     public static ShipStats.Artillery artillery(Components.Artillery artillery, double fcMaxDistCoef, int level,
+                                                GameParamsIndex index, ModifierBundle modifiers) {
+        return artillery(artillery, fcMaxDistCoef, 1.0, level, index, modifiers);
+    }
+
+    /** 同上；{@code fcSigmaCoef} = 火控 sigmaCountCoef（只影响 {@code sigma}）。 */
+    public static ShipStats.Artillery artillery(Components.Artillery artillery, double fcMaxDistCoef,
+                                                double fcSigmaCoef, int level,
                                                 GameParamsIndex index, ModifierBundle modifiers) {
         if (artillery == null || artillery.guns().isEmpty()) {
             return null; // factories.rs:1025-1027
@@ -136,7 +144,44 @@ public final class ArtilleryFactory {
             }
         }
 
+        // σ = sigmaCount * fc.sigmaCountCoef * GMSigmaCount（与 Orchestrator.artillerySigma 同式）。
+        Double sigma = artillery.sigmaCount() == null ? null
+                : artillery.sigmaCount() * fcSigmaCoef * modifiers.coef("GMSigmaCount");
+
         return new ShipStats.Artillery(reloadTime, rangeKm, dispersion, dispersionVertical,
-                ammoSwitchTime, gun, shells);
+                ammoSwitchTime, gun, shells, sigma, Constants.DispersionCurve.of(first),
+                gunGroups(artillery.guns(), shotDelayCoef, yawCoef, yawBonus));
+    }
+
+    /** 参数和仰角上限都相同的炮座合并计数，保持首次出现顺序。 */
+    private static List<ShipStats.GunGroup> gunGroups(List<Components.Gun> guns, double shotDelayCoef,
+                                                      double yawCoef, double yawBonus) {
+        var kinds = new ArrayList<Components.Gun>();
+        var counts = new ArrayList<Integer>();
+        for (Components.Gun gun : guns) {
+            int at = -1;
+            for (int i = 0; i < kinds.size() && at < 0; i++) {
+                if (kinds.get(i).sameGunStats(gun)
+                        && Objects.equals(kinds.get(i).maxElevation(), gun.maxElevation())) at = i;
+            }
+            if (at < 0) {
+                kinds.add(gun);
+                counts.add(1);
+            } else {
+                counts.set(at, counts.get(at) + 1);
+            }
+        }
+        var out = new ArrayList<ShipStats.GunGroup>(kinds.size());
+        for (int i = 0; i < kinds.size(); i++) {
+            Components.Gun g = kinds.get(i);
+            Double speed = g.rotationSpeed() == null ? null : g.rotationSpeed() * yawCoef + yawBonus;
+            out.add(new ShipStats.GunGroup(counts.get(i),
+                    g.numBarrels() == null ? null : (int) g.numBarrels().doubleValue(),
+                    g.barrelDiameter() == null ? null : g.barrelDiameter() * 1000.0,
+                    g.shotDelay() == null ? null : g.shotDelay() * shotDelayCoef,
+                    speed, speed == null || speed == 0.0 ? null : 180.0 / speed,
+                    g.maxElevation(), g.ammo()));
+        }
+        return out;
     }
 }

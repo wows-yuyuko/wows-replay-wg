@@ -270,7 +270,14 @@ public final class ComponentsFactory {
                 f.f64(m, "delim"),
                 f.strList(m, "ammoList"),
                 armorMap(m, "armor"),
-                hasTraverse(m.get("horizSector")));
+                hasTraverse(m.get("horizSector")),
+                maxElevation(m.get("vertSector")));
+    }
+
+    /** {@code vertSector = [最低, 最高]}（度）→ 最高；形状不对 → null。 */
+    private static Double maxElevation(Object vertSector) {
+        List<Object> pair = Fields.asList(vertSector);
+        return pair != null && pair.size() == 2 && pair.get(1) instanceof Number n ? n.doubleValue() : null;
     }
 
     private static boolean hasTraverse(Object horizSector) {

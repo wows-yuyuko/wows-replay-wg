@@ -43,9 +43,19 @@ public record ShipStats(
     }
 
     public record Artillery(Double reloadTime, Double range, Double dispersion, Double dispersionVertical,
-                            Double ammoSwitchTime, MainGun gun, List<Shell> shells) {
+                            Double ammoSwitchTime, MainGun gun, List<Shell> shells,
+                            Double sigma, Constants.DispersionCurve dispersionCurve, List<GunGroup> mounts) {
         public Artillery {
             shells = shells == null ? List.of() : List.copyOf(shells);
+            mounts = mounts == null ? List.of() : List.copyOf(mounts);
+        }
+    }
+
+    /** 参数完全相同的一组主炮座（混装炮塔会有多组）。 */
+    public record GunGroup(Integer count, Integer numBarrels, Double caliber, Double reloadTime,
+                           Double rotationSpeed, Double rotationTime, Double maxElevation, List<String> ammo) {
+        public GunGroup {
+            ammo = ammo == null ? List.of() : List.copyOf(ammo);
         }
     }
 
@@ -59,7 +69,7 @@ public record ShipStats(
                         Integer maxAmmo, Boolean disabledUnderwater) {
     }
 
-    public record Secondaries(Double range, List<SecondaryMount> mounts) {
+    public record Secondaries(Double range, List<SecondaryMount> mounts, Double sigma) {
         public Secondaries {
             mounts = mounts == null ? List.of() : List.copyOf(mounts);
         }
@@ -68,7 +78,7 @@ public record ShipStats(
     public record SecondaryMount(Double caliber, String label, Double reloadTime, Double rotationSpeed,
                                  Double rotationTime, Integer numBarrels, Integer numMounts,
                                  Double dispersion, Double dispersionVertical, Shell shell,
-                                 List<String> hardpoints) {
+                                 List<String> hardpoints, Constants.DispersionCurve dispersionCurve) {
         public SecondaryMount {
             hardpoints = hardpoints == null ? List.of() : List.copyOf(hardpoints);
         }
@@ -81,7 +91,11 @@ public record ShipStats(
         }
     }
 
-    public record Launcher(Double rotationSpeed, Double rotationTime, Integer numBarrels) {
+    public record Launcher(Double rotationSpeed, Double rotationTime, Integer numBarrels,
+                           Double reloadTime, List<String> ammo) {
+        public Launcher {
+            ammo = ammo == null ? List.of() : List.copyOf(ammo);
+        }
     }
 
     public record Torpedo(String name, Double damage, Double speed, Double range, Double visibility,
@@ -113,17 +127,22 @@ public record ShipStats(
                         artillery.gun() == null ? null : new ShipVo.MainGun(
                                 artillery.gun().caliber(), artillery.gun().numBarrels(), artillery.gun().numGuns(),
                                 artillery.gun().rotationSpeed(), artillery.gun().rotationTime()),
-                        artillery.shells().stream().map(ShipStats::toVoShell).toList()),
+                        artillery.shells().stream().map(ShipStats::toVoShell).toList(),
+                        artillery.sigma(), toVoCurve(artillery.dispersionCurve()),
+                        artillery.mounts().stream().map(g -> new ShipVo.GunGroup(
+                                g.count(), g.numBarrels(), g.caliber(), g.reloadTime(), g.rotationSpeed(),
+                                g.rotationTime(), g.maxElevation(), g.ammo())).toList()),
                 secondaries == null ? null : new ShipVo.Secondaries(
                         secondaries.range(),
                         secondaries.mounts().stream().map(m -> new ShipVo.SecondaryMount(
                                 m.caliber(), m.label(), m.reloadTime(), m.rotationSpeed(), m.rotationTime(),
                                 m.numBarrels(), m.numMounts(), m.dispersion(), m.dispersionVertical(),
-                                toVoShell(m.shell()), m.hardpoints())).toList()),
+                                toVoShell(m.shell()), m.hardpoints(), toVoCurve(m.dispersionCurve()))).toList(),
+                        secondaries.sigma()),
                 torpedoes == null ? null : new ShipVo.Torpedoes(
                         torpedoes.reloadTime(),
                         torpedoes.launchers().stream().map(l -> new ShipVo.Launcher(
-                                l.rotationSpeed(), l.rotationTime(), l.numBarrels())).toList(),
+                                l.rotationSpeed(), l.rotationTime(), l.numBarrels(), l.reloadTime(), l.ammo())).toList(),
                         torpedoes.torpedoes().stream().map(t -> new ShipVo.Torpedo(
                                 t.name(), t.damage(), t.speed(), t.range(), t.visibility(), t.distanceOfMaxDamage(),
                                 t.isDamageIncreasing(), t.disabledUnderwater())).toList()),
@@ -134,6 +153,11 @@ public record ShipStats(
                         visibility.detectionInSmoke(), visibility.mainGunRangeDetection(),
                         visibility.secondaryRangeDetection(), visibility.periscopeDepthDetection()),
                 consumables);
+    }
+
+    private static ShipVo.DispersionCurve toVoCurve(Constants.DispersionCurve c) {
+        return c == null ? null : new ShipVo.DispersionCurve(c.minRadius(), c.idealRadius(), c.idealDistance(),
+                c.radiusOnZero(), c.radiusOnDelim(), c.radiusOnMax(), c.delim());
     }
 
     /**

@@ -28,9 +28,9 @@ class ContractSerializationTest {
                         new ShipVo.Artillery(12.5, 17.8, 132.0, 66.0, 20.0,
                                 new ShipVo.MainGun(310.0, 9, 3, 6.0, 30.0),
                                 List.of(new ShipVo.Shell("PAHE_PZSC719", "HE", 5400.0, 310.0, 840.0,
-                                        null, 0.31, null, 90, null))),
+                                        null, 0.31, null, 90, null)), 2.05, null, null),
                         null, null, null, null, null),
-                new ShipVo.Modules(List.of(new ShipVo.Slot("hull", "PZUH819_HULL_TIANJIN",
+                new ShipVo.Modules(List.of(new ShipVo.Slot("hull", "PZUH819_HULL_TIANJIN", "PZUH819_HULL_TIANJIN",
                         List.of(new ShipVo.Option("PZUH819_HULL_TIANJIN", "IDS_PZUH819_HULL_TIANJIN",
                                 new Cost(0L, null, 0L)))))),
                 new ShipVo.Stats(new ShipVo.Stock(
@@ -40,7 +40,7 @@ class ContractSerializationTest {
                 new View(List.of(new View.Section("artillery", List.of(new View.Block("main",
                         "datatools.ship.blocks.mainGuns", List.of(new View.Row("artillery.reload",
                         "datatools.ship.labels.reload", null, 12.5, "sec2", "s", false))))))),
-                null, null, null, null);
+                null, null, null, null, null, null);
 
         String json = JsonMapper.toJson(ship);
 

@@ -75,7 +75,8 @@ public final class AntiAirDefense {
 
     // ── computed ──────────────────────────────────────────────────────────
 
-    public record AuraDamage(double dps, double hitChance, double minRangeKm, double maxRangeKm) {
+    /** {@code damage} = 每个伤害周期的伤害；{@code dps} = 秒伤（客户端取整后再乘加成）。 */
+    public record AuraDamage(double damage, double dps, double hitChance, double minRangeKm, double maxRangeKm) {
         public double expectedDps() {
             return dps * hitChance;
         }
@@ -154,11 +155,15 @@ public final class AntiAirDefense {
             if (ofBand.isEmpty()) continue;
             var damages = new ArrayList<AuraDamage>();
             for (Aura a : ofBand) {
-                double damage = a.areaDps() * auraDamage;
+                double damage = a.areaDamage() * auraDamage;
+                double dps = a.areaDps() * auraDamage;
                 if (barrage != null && a.enableBarrage()) {
-                    damage *= barrage.areaDamageMultiplier() * mods.coef("airDefenseBarrageAreaDamageCoef");
+                    double boost = barrage.areaDamageMultiplier() * mods.coef("airDefenseBarrageAreaDamageCoef");
+                    damage *= boost;
+                    dps *= boost;
                 }
-                damages.add(new AuraDamage(damage, a.hitChance(), a.minDistance() / 1000.0, a.maxDistance() / 1000.0));
+                damages.add(new AuraDamage(damage, dps, a.hitChance(),
+                        a.minDistance() / 1000.0, a.maxDistance() / 1000.0));
             }
             bands.add(new BandDefense(band, List.copyOf(damages), mountGroups(ofBand)));
         }

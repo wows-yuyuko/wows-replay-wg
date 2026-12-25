@@ -23,6 +23,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -98,6 +99,7 @@ class GoldenSamplesTest {
             Map<String, JsonNode> act = new TreeMap<>();
             flatten(snakeCaseTree(JsonMapper.toTree(stats)), "", act);
             act.keySet().removeIf(k -> k.equals("consumables") || k.startsWith("consumables["));
+            dropOwnFields(exp, act);
 
             String label = name + ": ";
             assertEquals(exp.keySet(), act.keySet(), label + "字段集合不一致");
@@ -305,6 +307,17 @@ class GoldenSamplesTest {
 
     static String derivedKey(String stat, String qualifier, String unit) {
         return stat + "|" + (qualifier == null ? "" : qualifier) + "|" + unit;
+    }
+
+    /** 我们自己加的字段，参考实现没有（flatten 之后的 snake_case 路径，整段匹配）。 */
+    static final Pattern OWN_FIELDS = Pattern.compile(
+            "artillery\\.(sigma|dispersion_curve(\\..+)?|mounts(\\[.+)?)"
+                    + "|secondaries\\.(sigma|mounts\\[\\d+]\\.dispersion_curve(\\..+)?)"
+                    + "|torpedoes\\.launchers\\[\\d+]\\.(reload_time|ammo_kind(\\[\\d+])?)");
+
+    /** 去掉自有字段；golden 里一旦出现同名字段就照常比较，不会被这里放过。 */
+    static void dropOwnFields(Map<String, JsonNode> exp, Map<String, JsonNode> act) {
+        act.keySet().removeIf(k -> !exp.containsKey(k) && OWN_FIELDS.matcher(k).matches());
     }
 
     static void flatten(JsonNode node, String prefix, Map<String, JsonNode> out) {

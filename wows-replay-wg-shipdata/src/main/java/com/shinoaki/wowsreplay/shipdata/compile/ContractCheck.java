@@ -14,8 +14,10 @@ import com.shinoaki.wowsreplay.shipdata.ttx.TtxStat;
 import com.shinoaki.wowsreplay.shipdata.view.ViewFormat;
 import tools.jackson.databind.JsonNode;
 
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Objects;
 import java.util.Set;
 
 /**
@@ -112,6 +114,56 @@ public final class ContractCheck {
         checkStats(vo, ttx, derived, units);
         checkView(vo, formats);
         checkDetails(vo);
+        checkVariants(vo);
+    }
+
+    /**
+     * 各型号数值（{@code variants} / {@code ammo}）：每个型号都查得到、默认最高配置能凑成一套、
+     * 引用的弹药都在 {@code ammo} 里，数值有限。
+     */
+    private static void checkVariants(ShipVo vo) throws Violation {
+        ShipVo.Variants v = vo.variants();
+        if (v == null) return;
+        String base = "ship " + vo.id() + ".variants";
+        checkDetailTree(JsonMapper.toTree(v), base);
+        if (vo.ammo() != null) checkDetailTree(JsonMapper.toTree(vo.ammo()), "ship " + vo.id() + ".ammo");
+
+        var tops = new HashMap<String, String>();
+        var keys = new HashMap<String, Set<String>>();
+        if (vo.modules() != null) {
+            for (var slot : vo.modules().slots()) {
+                tops.put(slot.slot(), slot.top());
+                var set = new HashSet<String>();
+                for (var o : slot.options()) set.add(o.key());
+                keys.put(slot.slot(), set);
+                require(slot.top() == null || set.contains(slot.top()), base + ": " + slot.slot() + ".top 不在选项里");
+            }
+        }
+        var hulls = new HashSet<String>();
+        for (var h : v.hulls()) require(hulls.add(h.key()), base + ".hulls 重复: " + h.key());
+        require(hulls.equals(keys.getOrDefault("hull", Set.of())), base + ".hulls 与 modules 不一致");
+        for (var a : v.artillery()) {
+            require(keys.getOrDefault("artillery", Set.of()).contains(a.key()), base + ".artillery 未知型号: " + a.key());
+            require(!a.hulls().isEmpty() && hulls.containsAll(a.hulls()), base + ".artillery.hulls 非法: " + a.key());
+            for (var g : a.card().mounts()) checkAmmo(vo, g.ammo(), base + ".artillery." + a.key());
+        }
+        for (var t : v.torpedoes()) {
+            require(keys.getOrDefault("torpedoes", Set.of()).contains(t.key()), base + ".torpedoes 未知型号: " + t.key());
+            require(!t.hulls().isEmpty() && hulls.containsAll(t.hulls()), base + ".torpedoes.hulls 非法: " + t.key());
+            for (var r : t.card().torpedoes()) checkAmmo(vo, List.of(r.name()), base + ".torpedoes." + t.key());
+        }
+        String hull = tops.get("hull");
+        String gun = tops.get("artillery");
+        boolean anyGun = v.artillery().stream().anyMatch(a -> a.key().equals(gun));
+        require(!anyGun || v.artillery().stream().anyMatch(a -> a.key().equals(gun) && a.hulls().contains(hull)
+                        && Objects.equals(a.fireControl(), tops.get("fireControl"))),
+                base + ": 最高配置的主炮 / 射控 / 船体凑不成一套");
+    }
+
+    private static void checkAmmo(ShipVo vo, List<String> names, String path) throws Violation {
+        for (String name : names) {
+            require(vo.ammo() != null && vo.ammo().containsKey(name), path + " 引用的弹药不在 ammo 里: " + name);
+        }
     }
 
     /**

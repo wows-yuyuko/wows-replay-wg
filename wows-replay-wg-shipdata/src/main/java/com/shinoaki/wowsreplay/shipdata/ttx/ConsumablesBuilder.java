@@ -14,6 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * 消耗品卡（P5）：{@code Ship.ShipAbilities} 的槽位 → {@link ShipVo.Consumable}（05 §3.1 的 19 个字段）。
@@ -46,8 +47,21 @@ public final class ConsumablesBuilder {
         var out = new ArrayList<ShipVo.Consumable>();
         Set<String> seenTypes = new HashSet<>(); // Rust seen：按 consumable 类型去重
         for (AbilityRef ref : abilityRefs(ship, index)) {
-            var c = buildOne(ref.abilityName(), ref.variant(), mods);
+            var c = buildOne(ref.abilityName(), ref.variantName(), ref.slot(), ref.variant(), mods);
             if (c != null && seenTypes.add(c.type())) out.add(c);
+        }
+        return List.copyOf(out);
+    }
+
+    /**
+     * 机载消耗品：Aircraft 的 {@code PlaneAbilities.AbilitySlotN.abils}，结构与 {@code ShipAbilities} 相同。
+     * 没有 → 空列表。
+     */
+    public static List<ShipVo.Consumable> planeConsumables(Map<String, Object> aircraft, GameParamsIndex index) {
+        var out = new ArrayList<ShipVo.Consumable>();
+        for (AbilityRef ref : abilityRefs(Fields.asMap(aircraft.get("PlaneAbilities")), index)) {
+            var c = buildOne(ref.abilityName(), ref.variantName(), ref.slot(), ref.variant(), ModifierBundle.identity());
+            if (c != null) out.add(c);
         }
         return List.copyOf(out);
     }
@@ -71,7 +85,7 @@ public final class ConsumablesBuilder {
         Set<String> seenTypes = new HashSet<>();
         for (AbilityRef ref : abilityRefs(ship, index)) {
             var v = ref.variant();
-            var c = buildOne(ref.abilityName(), v, mods);
+            var c = buildOne(ref.abilityName(), ref.variantName(), ref.slot(), v, mods);
             if (c == null || !seenTypes.add(c.type())) continue;
             Map<String, Object> logic = Fields.asMap(v.get("logic"));
             Map<String, Object> tactical = Fields.asMap(v.get("tacticalParams"));
@@ -84,12 +98,15 @@ public final class ConsumablesBuilder {
         return List.copyOf(out);
     }
 
-    private record AbilityRef(String abilityName, Map<String, Object> variant) {
+    private record AbilityRef(String abilityName, String variantName, int slot, Map<String, Object> variant) {
     }
 
     /** ShipAbilities 槽位（slot 升序）→ [abilityName, variant] 解析；只做存在性解析，不做类型去重。 */
     private static List<AbilityRef> abilityRefs(Ship ship, GameParamsIndex index) {
-        Map<String, Object> root = Fields.asMap(ship.fields().get("ShipAbilities"));
+        return abilityRefs(Fields.asMap(ship.fields().get("ShipAbilities")), index);
+    }
+
+    private static List<AbilityRef> abilityRefs(Map<String, Object> root, GameParamsIndex index) {
         if (root == null || root.isEmpty()) return List.of();
 
         record Slot(int slot, int order, List<Object> abils) {
@@ -118,13 +135,14 @@ public final class ConsumablesBuilder {
                 if (ability == null) continue;
                 Map<String, Object> variant = Fields.asMap(ability.fields().get(variantName));
                 if (variant == null) continue;
-                out.add(new AbilityRef(abilityName, variant));
+                out.add(new AbilityRef(abilityName, variantName, slot.slot(), variant));
             }
         }
         return out;
     }
 
-    private static ShipVo.Consumable buildOne(String abilityName, Map<String, Object> v, ModifierBundle modifiers) {
+    private static ShipVo.Consumable buildOne(String abilityName, String variantName, int slot,
+                                              Map<String, Object> v, ModifierBundle modifiers) {
         String type = v.get("consumableType") instanceof String s ? s : null;
         Double reloadTime = num(v.get("reloadTime"));
         if (type == null || reloadTime == null) return null;
@@ -169,7 +187,22 @@ public final class ConsumablesBuilder {
         Double regenerationHpSpeed = null, smokeRadius = null, smokeLifetime = null, fightersCount = null;
         Double callFightersRadius = null, callFightersTimeDelay = null, callFightersTimeFromHeaven = null;
         Double planeRegenerationRate = null;
+        Double torpedoDetectionRadius = null, speedBoost = null, artilleryRangeCoeff = null, reloadCoeff = null;
+        Double torpedoReloadTime = null, aaDamageCoeff = null, aaFlakCoeff = null;
         switch (type) {
+            case "sonar" -> {
+                Double dt = ef.get("distTorpedo");
+                torpedoDetectionRadius = dt == null ? null : dt * BW_TO_METERS;
+            }
+            case "speedBoosters" -> speedBoost = ef.get("boostCoeff");
+            case "scout" -> artilleryRangeCoeff = ef.get("artilleryDistCoeff");
+            case "artilleryBoosters" -> reloadCoeff = ef.get("boostCoeff");
+            case "weaponReloadBooster" -> reloadCoeff = ef.get("reloadBoostCoeff");
+            case "torpedoReloader" -> torpedoReloadTime = ef.get("torpedoReloadTime");
+            case "airDefenseDisp" -> {
+                aaDamageCoeff = ef.get("areaDamageMultiplier");
+                aaFlakCoeff = ef.get("bubbleDamageMultiplier");
+            }
             case "regenCrew" -> {
                 Double v0 = ef.get("regenerationHPSpeed");
                 regenerationHpSpeed = v0 == null ? null : v0 * modifiers.coef("regenerationHPSpeed");
@@ -227,7 +260,28 @@ public final class ConsumablesBuilder {
         return new ShipVo.Consumable(abilityName, IdsKeys.consumableName(abilityName), type,
                 reloadTime, workTime, preparationTime, charges, maxCapacity, minWorkTime, capacityRegen,
                 detectionRadius, regenerationHpSpeed, smokeRadius, smokeLifetime, fightersCount,
-                callFightersRadius, callFightersTimeDelay, callFightersTimeFromHeaven, planeRegenerationRate);
+                callFightersRadius, callFightersTimeDelay, callFightersTimeFromHeaven, planeRegenerationRate,
+                group, slot, variantName, torpedoDetectionRadius, speedBoost, artilleryRangeCoeff, reloadCoeff,
+                torpedoReloadTime, aaDamageCoeff, aaFlakCoeff, airSupport(ef), logicModifiers(v));
+    }
+
+    /** 呼叫飞机的消耗品（战斗机 / 支援机组 / 侦察中队）都带 {@code timeFromHeaven}；其他类型 → null。 */
+    private static ShipVo.AirSupport airSupport(Map<String, Double> ef) {
+        Double arrival = ef.get("timeFromHeaven");
+        if (arrival == null) return null;
+        Double radius = ef.get("radius");
+        return new ShipVo.AirSupport(ef.get("fightersNum"), radius == null ? null : radius * BW_TO_KM,
+                ef.get("timeDelayAttack"), arrival);
+    }
+
+    /** {@code logic.modifiers}：生效期间附加的加成（按名字排序，只收数值）；没有 → null。 */
+    private static Map<String, Double> logicModifiers(Map<String, Object> v) {
+        Map<String, Object> logic = Fields.asMap(v.get("logic"));
+        Map<String, Object> raw = logic == null ? null : Fields.asMap(logic.get("modifiers"));
+        if (raw == null) return null;
+        var out = new TreeMap<String, Double>();
+        putNumbers(out, raw);
+        return out.isEmpty() ? null : out;
     }
 
     // ── P5：consumable modifier 系数（consumables.rs:80-156, 243-388）────────────

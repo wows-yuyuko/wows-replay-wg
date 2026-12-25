@@ -95,7 +95,7 @@ class ShipDataCompilerTest {
         assertEquals(report.warnings(), manifest.warnings());
         assertEquals(report.counts().warnings(), report.warnings().size());
         assertEquals(report.unknownModifiers(), manifest.report().unknownModifiers());
-        assertEquals(17, report.unknownModifiers().size());
+        assertEquals(List.of(), report.unknownModifiers());
         assertEquals(report.version(), manifest.version());
         assertNotNull(manifest.meta().shipsIndex());
         assertNotNull(manifest.meta().techTree());

@@ -24,6 +24,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
@@ -48,7 +49,7 @@ import static org.junit.jupiter.api.Assumptions.assumeTrue;
  * P3 真实样本验收：OptionExtractor（15.10 GameParams.data；缺失 → 整类 skip）。
  *
  * <p>锚点（实测 15.10 / 13533378）：Modernization 136、Skill 82、Signal 14、Talent 33、Commander 670；
- * unknownModifiers 17（= 选项 modifiers 里出现的 11 + 只出现在 LogicTrigger.modifiers 的 6）。</p>
+ * unknownModifiers 0：15.10 新增的 17 个名字（11 个数值加成 + 6 个只出现在 LogicTrigger 的开关）都已登记。</p>
  */
 class OptionExtractorTest {
 
@@ -66,16 +67,14 @@ class OptionExtractorTest {
             "PSW100_1_2", "PSW100_2_1_21_23", "PUW100_1_1", "PUW100_2_8_10_21", "PVW100_1_2",
             "PVW100_2_8_20", "PWW010_1_11", "PWW010_2_16", "PZW426_1_2", "PZW426_2_18_19", "PZW426_3_17");
 
-    /** 15.10 的 17 个未登记名（去重排序）。 */
-    static final List<String> UNKNOWN_15_10 = List.of(
+    /** 15.10 新增的数值加成；客户端快照（MODIFIER_SETTINGS）里没有，由 ModifierCatalog 补登记。 */
+    static final List<String> NEW_IN_15_10 = List.of(
             "GLShieldFactor", "GMShieldFactor", "GSShieldFactor", "allyShieldRegenerationReloadCoeff",
-            "artilleryAlertEnabled", "auxTorpBoosterReloadCoeff", "fireResistanceEnabled",
-            "missileBurnChanceBonus", "missileReloadCoeff", "nearEnemyIntuitionEnabled", "nearRLSEnabled",
-            "priorityTargetEnabled", "shieldMaxHpCoeff", "shieldRegenCoeff", "shieldRegenerationDelayCoeff",
-            "shieldRegenerationReloadCoeff", "softCriticalEnabled");
+            "auxTorpBoosterReloadCoeff", "missileBurnChanceBonus", "missileReloadCoeff", "shieldMaxHpCoeff",
+            "shieldRegenCoeff", "shieldRegenerationDelayCoeff", "shieldRegenerationReloadCoeff");
 
-    /** 只出现在 LogicTrigger.modifiers（不进 Skill.modifiers）的 6 个 15.10 新名字；全量审计也应收入。 */
-    static final List<String> TRIGGER_ONLY_UNKNOWN = List.of(
+    /** 15.10 新增的开关：只出现在 LogicTrigger.modifiers，不进 Skill.modifiers。 */
+    static final List<String> SWITCHES_15_10 = List.of(
             "artilleryAlertEnabled", "fireResistanceEnabled", "nearEnemyIntuitionEnabled", "nearRLSEnabled",
             "priorityTargetEnabled", "softCriticalEnabled");
 
@@ -108,7 +107,7 @@ class OptionExtractorTest {
         assertEquals(14, result.signals().signals().size());
         assertEquals(33, result.talents().talents().size());
         assertEquals(670, result.commanders().commanders().size());
-        assertEquals(17, result.unknownModifiers().size(), () -> "unknown=" + result.unknownModifiers());
+        assertEquals(List.of(), result.unknownModifiers());
 
         assertEquals(1, result.equipment().schema());
         assertEquals(1, result.signals().schema());
@@ -380,8 +379,7 @@ class OptionExtractorTest {
         assertEquals(List.of(new Trigger("binary", "SubmarineTorpedoPingDamage", null)),
                 result.skillByKey().get("SubmarineTorpedoPingDamage").triggers());
 
-        // 审计包含只出现在 LogicTrigger.modifiers 的名字（不写进 Skill.modifiers）。
-        assertTrue(result.unknownModifiers().contains("priorityTargetEnabled"));
+        // 只出现在 LogicTrigger.modifiers 的名字不写进 Skill.modifiers。
         assertFalse(names(result.skillByKey().get("DetectionAiming").modifiers()).contains("priorityTargetEnabled"));
     }
 
@@ -740,26 +738,18 @@ class OptionExtractorTest {
         for (var s : result.signals().signals()) for (var v : s.modifiers()) emitted.add(v.name());
         for (var t : result.talents().talents()) for (var v : t.modifiers()) emitted.add(v.name());
 
-        List<String> emittedUnknown = catalog.unknown(emitted);
-        assertEquals(11, emittedUnknown.size(), () -> "emitted unknown=" + emittedUnknown);
-        assertEquals(UNKNOWN_15_10, result.unknownModifiers());
-        assertTrue(result.unknownModifiers().containsAll(emittedUnknown));
-        assertEquals(TRIGGER_ONLY_UNKNOWN,
-                result.unknownModifiers().stream().filter(n -> !emittedUnknown.contains(n)).toList());
-        assertFalse(emitted.contains("priorityTargetEnabled")); // 只出现在 LogicTrigger.modifiers
+        // 15.10 的全部名字都登记了：选项里没有漏网的，审计结果为空。
+        assertEquals(List.of(), catalog.unknown(emitted));
+        assertEquals(List.of(), result.unknownModifiers());
+        assertTrue(emitted.containsAll(NEW_IN_15_10), () -> "emitted=" + emitted);
+        assertTrue(Collections.disjoint(emitted, SWITCHES_15_10), "开关只出现在 LogicTrigger.modifiers");
+        for (String n : SWITCHES_15_10) {
+            assertTrue(catalog.known(n), n);
+            assertNull(catalog.meta(n), n + " 是开关，不该有折叠规则");
+        }
 
-        // 每个输出过的 modifier 名：要么 catalog 认识，要么在 unknownModifiers 里（不静默丢）。
-        for (String n : emitted) {
-            assertTrue(catalog.known(n) || result.unknownModifiers().contains(n), "neither known nor unknown: " + n);
-        }
-        for (String n : result.unknownModifiers()) {
-            assertFalse(catalog.known(n), n);
-            assertNotEquals("excludedConsumables", n);
-            assertFalse(n.isBlank());
-        }
-        assertEquals(new ArrayList<>(new TreeSet<>(result.unknownModifiers())), result.unknownModifiers());
-        assertEquals(17, new HashSet<>(result.unknownModifiers()).size());
-        assertTrue(result.unknownModifiers().contains("auxTorpBoosterReloadCoeff")); // 来自 PCEF029 信号旗
+        // 审计仍然有效：目录里拿掉一个名字，它必须重新出现在 unknownModifiers 里。
+        assertEquals(List.of("brandNewModifier"), catalog.unknown(List.of("brandNewModifier", "GMShotDelay")));
         assertFalse(result.unknownModifiers().contains("workTime")); // MODIFIER_SETTINGS 里认识
         assertTrue(catalog.known("workTime"));
     }

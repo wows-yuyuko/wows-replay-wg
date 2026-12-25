@@ -1,8 +1,8 @@
 # 09 · 进展与交接
 
-> 更新：2026-12-25 · 模块：`wows-replay-wg-shipdata` · 新接手先读本文件再看 01~08、10。
-> 状态：**P0–P5 ✅（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）** 。
-> §1–§10 是各阶段实现记录（含当时时点的数字），**当前状态与 TODO 以 §11 为准**。
+> 更新：2026-12-26 · 模块：`wows-replay-wg-shipdata` · 新接手先读本文件再看 01~08、10。
+> 状态：**P0–P5 ✅（152 单测全绿 / 26 个测试类 / 8 船 golden + 1246 船全量 golden）** 。
+> §1–§10 是各阶段实现记录（含当时时点的数字），**当前状态与 TODO 以 §11、§12 为准**。
 >
 > **版本政策（2026-12-23）：只向前兼容，不考虑向后兼容（05 §9）—— 不为旧 out / 旧字段 / 旧 schema 留兼容分支。**
 >
@@ -48,7 +48,7 @@ MVN="$HOME/.m2/wrapper/dists/apache-maven-3.9.9/977a63e90f436cd6ade95b4c0e10c20c
 > 根 `pom.xml` 本次补了 `maven-surefire-plugin` 的 `pluginManagement`（3.5.2，本地仓库已有）——
 > 修掉此前 Maven 默认 surefire 3.2.5 离线缺 provider、`mvn -o test` 跑不了的问题。
 
-**本模块是依赖库（Maven jar），不提供 CLI、不挂 `wows-replay-wg-main`**：其它项目加依赖后直接用 Java API
+**本模块是依赖库（Maven jar），不挂 `wows-replay-wg-main`**（命令行入口只有 `cli.ShipDataCli`，见 06 §7）：其它项目加依赖后直接用 Java API
 （`api.ShipDataCompiler.compile(...)` / `ttx.Orchestrator.shipStats(...)` / `derived.Derived.core(...)`）。
 `api.ShipDataCompiler.compile` 目前仍是 P0 stub（抛 `ShipDataException(Kind.COMPILE)`，P4 实现）。
 
@@ -643,3 +643,13 @@ special abilities、机组/空袭/深弹明细 05 契约未定义 → 记为后�
 
 1. **SPI by-bearing 真实 facings**（留 SPI，不做）—— 10 项 by-bearing 派生需要 hull model 的 hardpoint facing（GameParams 无此数据）；`spi.HullHardpointFacings` 无实现 → 默认 41/51 项；`BearingTest` 有假 SPI 结构测试。
 
+## 12. 供详情页切换用的字段与自动发布（2026-12-26）
+
+- 产物加 `variants` / `ammo` / `modules.slots[].top` / `options[].cost` / 消耗品与飞机的补充字段（05 §3.2、§3.6~§3.8）。原有字段的值一个没变：同一份 15.11 数据改动前后逐字段比过，只多了新键。
+- 参考实现没有这些新字段，金样本比较用 `GoldenSamplesTest.OWN_FIELDS` 明确放行；其余字段照旧逐项比。
+- 15.10 起的 17 个新加成已登记，`unknownModifiers` 为 0。
+- 新增 `cli.ShipDataCli` 和 `.github/workflows/shipdata.yml`（06 §7）。
+- 与线上旧文件核对时发现的旧数据口径问题（新产物不沿用）：
+  - `armingDistance`：旧值是「航速 × 引信时间」没换算单位，偏小到约 1/2.7；新值是游戏内米。
+  - 辅助舱室血量：旧值把弹药库加了进去，常常比全船血量还大；新值只算舵机舱。
+- 仍不由本管线提供：天赋译文（在客户端 `global.mo`）、部位装甲和核心区高度（装甲模型）。

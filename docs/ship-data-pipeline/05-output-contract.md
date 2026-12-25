@@ -59,6 +59,7 @@ out/
 | 单船顶层字段、`cost`、`nextShips`、`modules`、`extras` | P1 数据（`Ship` / `ShipUpgradeInfo`）+ 契约 record | ✅ `ShipVoAssembler` 已实现（含 `extras.hull`） |
 | 8 张 `meta/*.json` | `emit/*Table` record | ✅ 8 张已写出（equipment / signals / talents / commanders / skill-grid / tech-tree / modifier-meta / ships-index） |
 | 文本规则（原始 IDS key） | §4；`model.IdsKeys`（P1） | `IdsKeys` 规则代码 ✅；P3 选项表文本已拼装 ✅；ShipVo 文本 / 契约自检属 P4 ✅ |
+| `variants` / `ammo`（各型号数值、弹道参数） | `compile.VariantsBuilder`、`compile.AmmoTable` | ✅ §3.8；白板型号与 `blueprint` 逐船相等（`VariantsRealDataTest`） |
 | 内部公式台账 | `ttx.FormulaId`（33）/ `FormulaLedger`（33 条） | ✅ **P2** 已补出处与覆盖测试（`AA_*` 2 条属 P5） |
 | 契约自检 | `compile.ContractCheck` | ✅ 已实现（`ShipDataCompiler.compile` 结束时执行） |
 
@@ -151,7 +152,8 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
                      @JsonProperty("isPaperShip") Boolean isPaperShip,
                      Cost cost, List<NextShip> nextShips, Blueprint blueprint,
                      Modules modules, Stats stats, View view, Extras extras,
-                     Aircraft aircraft, SpecialAbilities specialAbilities) {
+                     Aircraft aircraft, SpecialAbilities specialAbilities, PrioritySector prioritySector,
+                     Variants variants, Map<String, Ammo> ammo) {
     public static final int SCHEMA = 1;
     public record NextShip(String name, String index, Cost requires) {}
 }
@@ -178,6 +180,8 @@ public record ShipVo(int schema, long id, String index, String name, int tier, S
 | `aircraft` | `Aircraft`? | 机组 / 空袭 / 深弹明细（§3.7；三者都无 → 省略）。 |
 | `specialAbilities` | `SpecialAbilities`? | 战斗指令 / 备选射击模式（§3.7；都无 → 省略）。 |
 | `prioritySector` | `PrioritySector`? | 防空优先扇区（§3.7；无 phases / 无 AA aura → 省略，1131/1246 船有值）。 |
+| `variants` | `Variants`? | 每个船体 / 主炮 / 鱼雷型号各自的数值（§3.8）。 |
+| `ammo` | `Map<内部名, Ammo>`? | 本船用到的全部弹药的原始参数（§3.8）。 |
 
 `Cost` 的三个组件都是 `Long` 可空 → 只出现有值的键（如 `{"xp":0,"cr":0}`）。
 
@@ -229,17 +233,17 @@ public record Blueprint(Durability durability, Mobility mobility, UnderwaterMobi
 | `UnderwaterMobility` | `periscopeSpeed`（kn）；`speed`（kn）；`rudderTime`（s）；`buoyancySpeed`（m/s） |
 | `Armor` | `min`、`max`（mm；只含卡面极值，部位装甲属 D10 边界外） |
 | `Battery` | `capacity`（s）；`regeneration`（潜航秒/秒） |
-| `Artillery` | `reloadTime`（s）；`range`（km）；`dispersion`、`dispersionVertical`（m）；`ammoSwitchTime`（s）；`gun`；`shells[]` |
+| `Artillery` | `reloadTime`（s）；`range`（km）；`dispersion`、`dispersionVertical`（m）；`ammoSwitchTime`（s）；`gun`；`shells[]`；`sigma`（已乘射控系数）；`dispersionCurve`（§3.8）；`mounts[]`（按参数分组的炮座，混装炮塔会有多组；`gun` 只描述第一座） |
 | `MainGun` | `caliber`（mm）；`numBarrels`；`numGuns`；`rotationSpeed`（deg/s）；`rotationTime`（s） |
 | `Shell` | `name`（Projectile 内部名）；`ammo`（HE/AP/CS，可空）；`damage`；`caliber`；`speed`；`penetration`；`burnChance`；`floodChance`；`maxAmmo`（**-1 = 无限**）；`disabledUnderwater`（P2 恒 null） |
-| `Secondaries` | `range`（km）；`mounts[]` |
-| `SecondaryMount` | `caliber`；`label`（**合成口径标签**如 `130 mm` / `130 mm (2)`，非游戏文本、不带 `@`）；`reloadTime`；`rotationSpeed`；`rotationTime`；`numBarrels`；`numMounts`；`dispersion`；`dispersionVertical`；`shell`；`hardpoints[]`（HP_* 名） |
+| `Secondaries` | `range`（km）；`mounts[]`；`sigma` |
+| `SecondaryMount` | `caliber`；`label`（**合成口径标签**如 `130 mm` / `130 mm (2)`，非游戏文本、不带 `@`）；`reloadTime`；`rotationSpeed`；`rotationTime`；`numBarrels`；`numMounts`；`dispersion`；`dispersionVertical`；`shell`；`hardpoints[]`（HP_* 名）；`dispersionCurve` |
 | `Torpedoes` | `reloadTime`（s）；`launchers[]`；`torpedoes[]` |
-| `Launcher` | `rotationSpeed`；`rotationTime`；`numBarrels` |
+| `Launcher` | `rotationSpeed`；`rotationTime`；`numBarrels`；`reloadTime`；`ammo[]`（能装的鱼雷内部名）。一座一条，不合并 |
 | `Torpedo` | `name`（内部名）；`damage`；`speed`；`range`；`visibility`；`distanceOfMaxDamage`；`isDamageIncreasing`（固定 JSON 键名）；`disabledUnderwater` |
 | `FireControl` | `maxDist`；**字段在契约里，但当前 `Orchestrator.shipStats` 恒返回 null**（火控系数折进 `artillery.range`，没有独立卡面）→ 产物中省略 |
 | `Visibility` | 8 个 km 值：`seaDetection`、`seaDetectionOnFire`、`airDetection`、`airDetectionOnFire`、`detectionInSmoke`、`mainGunRangeDetection`、`secondaryRangeDetection`、`periscopeDepthDetection`（不可算则省略） |
-| `consumables[]` | `Consumable` 的 19 个字段（§3.2）—— **P5**，当前 null |
+| `consumables[]` | `Consumable`（§3.2） |
 
 `blueprint` 节选（Tianjin，真实数值）：
 
@@ -284,17 +288,28 @@ public record Blueprint(Durability durability, Mobility mobility, UnderwaterMobi
 
 ```java
 public record Modules(List<Slot> slots) {}
-public record Slot(String slot, String baseline, List<Option> options) {}
+public record Slot(String slot, String baseline, String top, List<Option> options) {}
 public record Option(String key, String name, Cost cost) {}
 ```
 
 - 槽位名固定五种：`hull` / `engine` / `artillery` / `torpedoes` / `fireControl`；**只含有数据的槽位**（航母没有 artillery / torpedoes / fireControl → 不出现该 slot）。
-- `baseline` = stock 选项 key（P1 `UpgradeSlot.baseline()`，即 `prev == ""` 的项）；`options` 按升级链 `prev` 排好序（stock 在前）。
-- **只下发 `key` / `name` / `cost`，不下发组件 patch**：只给出可选项目录（`options` 只有 key / name / cost）。
+- `baseline` = stock 选项 key（P1 `UpgradeSlot.baseline()`，即 `prev == ""` 的项）；`top` = 研发链最深的一项（一样深取靠后的），详情页默认选它；`options` 按升级链 `prev` 排好序（stock 在前）。
+- `options` 只给目录（`key` / `name` / `cost`），不下发组件 patch；换型号后的数值在 `variants`（§3.8），用同一个 `key` 查。`cost` 取 Unit 实体的 `costXP` / `costCR`，没有 gold。
 - `name` = `IdsKeys.unit(optionKey)` = `IDS_<UPPER(optionKey)>`（如 `IDS_PZUH819_HULL_TIANJIN`）；`cost` 同 §3.1。
 - 缺槽 = 槽位不出现（不是空 options，也不是 5 槽占位）；前端按 `slots` 实际内容渲染。
 
-`Consumable`（`blueprint.consumables[]`，**P5**；当前恒 null）的 19 个字段：`key`、`name`、`type`、`reloadTime`、`workTime`、`preparationTime`、`charges`、`maxCapacity`、`minWorkTime`、`capacityRegen`、`detectionRadius`、`regenerationHpSpeed`、`smokeRadius`、`smokeLifetime`、`fightersCount`、`callFightersRadius`、`callFightersTimeDelay`、`callFightersTimeFromHeaven`、`planeRegenerationRate`。`charges = -1` 表示无限；字段**平铺**（不套 `extra`）；`name` 带 `@`，`type` 不带。
+`Consumable`（`blueprint.consumables[]`，**P5**；当前恒 null）的 19 个字段：`key`、`name`、`type`、`reloadTime`、`workTime`、`preparationTime`、`charges`、`maxCapacity`、`minWorkTime`、`capacityRegen`、`detectionRadius`、`regenerationHpSpeed`、`smokeRadius`、`smokeLifetime`、`fightersCount`、`callFightersRadius`、`callFightersTimeDelay`、`callFightersTimeFromHeaven`、`planeRegenerationRate`。`charges = -1` 表示无限；字段**平铺**（不套 `extra`）；`name` / `type` 都不带 `@`。
+
+在这 19 个字段之外还有：
+
+| 字段 | 说明 |
+|---|---|
+| `group` / `slot` / `variant` | `ship` / `squadron`（决定吃哪组通用加成）；栏位号；本船用的变体名 |
+| `torpedoDetectionRadius` | 声呐看鱼雷的距离（m） |
+| `speedBoost` / `artilleryRangeCoeff` / `reloadCoeff` / `torpedoReloadTime` | 引擎加速、侦察机射程、主炮 / 副炮装填系数、鱼雷装填到几秒。系数都是 GameParams 原值 |
+| `aaDamageCoeff` / `aaFlakCoeff` | 防空强化（15.11 里没有船在用） |
+| `airSupport` | 叫飞机的消耗品（战斗机、支援机组…）：`planes`、`radius`（km）、`attackDelay`（s）、`arrivalTime`（s），原值不含加成。`callFighters*` 三个卡面字段沿用客户端口径，对 `fighter` 类型是空的，页面读这里 |
+| `modifiers` | 生效期间附加的加成（名字与 `modifier-meta` 同一套） |
 
 ### 3.3 `stats.stock`（`TtxStat` / `DerivedStat` 行）
 
@@ -403,12 +418,13 @@ public record Row(String key, String labelKey, Map<String, Object> labelArgs, Ob
 
 ```java
 public record Extras(Hull hull, List<ModuleHp> moduleHp) {}
-public record Hull(Integer tonnage, Double length, Double width, Double height) {}
-public record ModuleHp(String group, Double caliber, Double hp) {}
+public record Hull(Integer tonnage, Double length, Double width, Double height,
+                   Double deckHeight, Double draft, Double enginePower) {}
+public record ModuleHp(String group, Double caliber, Double hp, Double reloadTime, Integer count) {}
 ```
 
-- 只放 GameParams 可得的旧旁路字段（`hullInfo` 的吨位 / 长宽高、模组血量）；**做不出的旧字段（部位装甲、`ammoPool` 特殊推导）不输出**，前端隐藏该行（D10）。
-- ✅ 已实现（`extras.hull` 吨位 / 长宽高、`moduleHp`）；`extras` 可为 null（省略）。
+- 白板船体的尺寸 / 吨位 / 吃水 / 甲板高 / 引擎功率，和各组炮座的血量（`group` = `artillery` / `secondary` / `aa`，按口径 + 血量 + 装填合并）；其他船体看 `variants.hulls[]`。**做不出的旧字段（部位装甲、`ammoPool` 特殊推导）不输出**，前端隐藏该行（D10）。
+- `extras` 可为 null（省略）。
 
 ### 3.7 `aircraft`（机组 / 空袭 / 深弹）与 `specialAbilities`（P5 收尾，2026-12-23）
 
@@ -473,6 +489,44 @@ public record PrioritySector(Double instantDamage, Double strength, Double durat
   `instantDamage = max(0, startDamage×coef + bonus/100)`；`strength = max(strengthTo)×coef + bonus/100`；
   `duration = Σ phase.duration×coef`；`cooldown = prioritySectorCooldown×coef`（可空）。
 
+
+`Plane` 另有血量、最低 / 最高航速、加速时长与恢复、准备 / 瞄准 / 攻击间隔、甲板数量、受伤系数、隐蔽和机载 `consumables[]`；
+`AirStrike` 另有 `maxFlightDist` / `timeBetweenShots` / `timeFromHeaven` / `flyAwayTime` / `climbAngle`。单位见 `ShipVo` 注释。
+
+### 3.8 `variants`（各型号数值）与 `ammo`（弹药参数）
+
+换船体 / 引擎 / 主炮 / 鱼雷 / 射控时，页面从这里取数。**谁决定的值就挂在谁下面，不做全组合**：
+
+| 位置 | 选取方式 | 内容 |
+|---|---|---|
+| `variants.hulls[]` | `key` = 当前船体 | 血量、分段、起火 / 进水、隐蔽、副炮、防空、空袭、深弹、尺寸、副炮和防空炮座血量 |
+| `variants.hulls[].mobility[]` | `engine` = 当前引擎（为空 = 没有引擎选项） | 航速、倒车、转弯半径、转舵 |
+| `variants.hulls[].antiAir[]` | `artillery` 为空，或包含当前主炮 | 三段防空、黑云、优先扇区。15.11 只有 6 艘船的防空随主炮变 |
+| `variants.artillery[]` | `key` = 主炮，`fireControl` = 射控，`hulls` 含当前船体 | 整张主炮卡 + 主炮血量 |
+| `variants.torpedoes[]` | `key` = 鱼雷，`hulls` 含当前船体 | 整张鱼雷卡 + 发射管血量、能否单发 |
+
+约定：
+
+- 全部不含加成；只有一个型号的槽位也照样输出，页面不用分两套读法。白板型号与 `blueprint` 完全相等。
+- `visibility` 不含「主炮射程隐蔽」：开火隐蔽 = `max(seaDetection, 当前主炮射程)`，由页面取较大值。
+- 倒车航速 GameParams 里没有，用 `最高航速 / 4 + 4.9`（经验式，与站内原有数据一致）。
+- 分段血量：`superstructure` 是 SS + SSC 合计；`auxiliaryRooms` 只算舵机舱，**不加弹药库**；比全船血量还大的上限是「不限」的占位（165500 / 1000000），省略 `hp`、保留 `regenRatio`。
+- `fire[]` / `flood[]` 一项就是一个起火点 / 进水点。
+
+散布（`dispersionCurve` 是原始七参数，射程或散布加成变了就按它重算；`k` = 散布系数，`d` = 距离 km，`D` = 当前最大射程 km）：
+
+```text
+水平半轴(m) = 30 × ( minRadius·k + d·1000/30 · (idealRadius − minRadius)·k / idealDistance )
+垂直 / 水平 = d < delim·D ? lerp(radiusOnZero, radiusOnDelim, d / (delim·D))
+                         : lerp(radiusOnDelim, radiusOnMax, (d − delim·D) / (D − delim·D))
+```
+
+`ammo` 的键是弹药内部名（`shells[].name`、`mounts[].ammo[]`、`launchers[].ammo[]`、飞机 `ordnance.name` 都用它查）：
+
+- 炮弹给齐弹道所需的原值：`speed`（初速 m/s）、`mass`、`airDrag`、`krupp`、`caliber`、`fuseTime`、`armingThreshold`、跳弹角、被帽。AP 不给固定穿深。
+- `timeFactor` 只在不是 1 时给出：**弹道按 `speed` 算，飞行时间除以 `timeFactor`**；卡面显示的初速是两者之积（`shells[].speed` 已经乘好）。
+- 鱼雷 `range` km、`armingDistance` m（已换算成游戏内距离）；`damageByDistance[]` 的 `distance` 从引信解除处算起。
+- `burnChance` / `floodChance` 是 0..1 的原始值，不夹取（AP 常见 −0.5 = 不起火）。
 
 ---
 
@@ -657,8 +711,9 @@ public record Meta(String op, Double base, String measure, Integer digits, Boole
 - **`measure` 词表**（取客户端 measure 名的小驼峰）：`percent` / `second` / `kilometer` / `knotsShort` / `degreeSecond` / `unitsSecond` / `meter` / `none` / `shipIcons`（客户端原值 `Percent` / `Second` / `Kilometer` / `KnotsShort` / `DegreeSecond` / `UnitsSecond` / `Meter` / `None` / `ShipIcons`）。新增值在 05 与 04 同步。
 - 示例名取自 15.10 catalog：`GMMaxDist` 是真实名；`GMMaxDistCoeff` **不是**真实 modifier 名（只在 `ContractSerializationTest` 里作测试字符串）；`reloadFactor` 不在 `MODIFIER_SETTINGS` 表里、靠缺口清单分类（04 §2.3），因此不进展示元数据示例。
 - 形态是**带 schema 的包装**（`{schema, modifiers}`，不是裸 map；P0 决策）。
+- 客户端快照之后才出现的名字由 `ModifierCatalog` 补登记（15.10 起 11 个），分类依据是增益实体里写的默认值：1.0 = 乘法、0.0 = 加法；默认 False 的 6 个 `*Enabled` 是开关，只登记为已知，不进本表。
 - 未在表里出现的 modifier 名**不静默丢弃**：进 `CompileReport.unknownModifiers` 与 `manifest.report.unknownModifiers`（告警，不失败）；它是版本漂移的第一道警报。
-- ✅ P3 已生成内存表（`ModifierCatalog.toTable(names)` / `toTableAll()`，565 名）；P4 写 `modifier-meta.json`。初始数据（`MODIFIER_SETTINGS` 精简表 + 缺口 / caps 清单）见 04、09 §8。
+- ✅ P3 已生成内存表（`ModifierCatalog.toTable(names)` / `toTableAll()`，576 名）；P4 写 `modifier-meta.json`。初始数据（`MODIFIER_SETTINGS` 精简表 + 缺口 / caps 清单）见 04、09 §8。
 
 ### 5.6 `tech-tree.json` — `emit.TechTreeTable`
 
@@ -738,9 +793,10 @@ public record Ship(long id, String index, String name, int tier, String group, S
 3. **枚举闭合**：`stats.stock.rows[].stat` ∈ `TtxStat`；`derived[].stat` ∈ `DerivedStat`；`derived[].unit` ∈ `DerivedUnit`；同一 `(stat, qualifier, unit, consumable)` 不重复。
 4. **数值 / 空值**：无 `NaN` / `Infinity`；JSON 无 `null`（= 缺字段）；`row.value` 存在；`derived[].unit` 存在。
 5. **引用完整**：`manifest.meta` 列出的每个路径文件都存在；`ships-index` 每个 `id` 都有 `ships/<id>.json`（全量时）；`tech-tree.next` 的 id 都在索引里；`skill-grid` 的 cell key 都在 `equipment.skills[].key` 里；`manifest.counts` 与文件数 / 告警数一致；`warnings` 长度 ≤ 50 且 `counts.warnings` 是总数。
-6. **审计汇总**：`unknownModifiers` / `unknownEntityTypes` / `stockFallbacks` / `missingComponents` 与报告一致（未知 modifier 不失败，只告警）。
+6. **型号与弹药**（§3.8）：`variants` 的 key 与 `modules` 对得上、`top` 在选项里、最高配置的主炮 / 射控 / 船体能凑成一套、引用的弹药都在 `ammo` 里。
+7. **审计汇总**：`unknownModifiers` / `unknownEntityTypes` / `stockFallbacks` / `missingComponents` 与报告一致（未知 modifier 不失败，只告警）。
 
-**现状**：以上规则已由 `compile.ContractCheck` 实现，`ShipDataCompiler.compile` 在提交 manifest 前执行；`ContractCheckTest` 7 条负面用例。
+**现状**：以上规则已由 `compile.ContractCheck` 实现，`ShipDataCompiler.compile` 在提交 manifest 前执行；负面用例见 `ContractCheckTest`。
 
 ---
 

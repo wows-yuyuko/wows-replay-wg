@@ -27,25 +27,28 @@ class ContractCheckTest {
                 "USA", false, new Cost(0L, null, 0L), List.of(), null, null,
                 new ShipVo.Stats(new ShipVo.Stock(List.of(new ShipVo.StatRow("Health", null, 100)),
                         List.of())),
-                viewOf(row("Health", "int", 100)), null, null, null, null);
+                viewOf(row("Health", "int", 100)), null, null, null, null, null, null);
     }
 
     private static ShipVo withName(ShipVo v, String name) {
         return new ShipVo(v.schema(), v.id(), v.index(), name, v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
+                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector(),
+                v.variants(), v.ammo());
     }
 
     private static ShipVo withView(ShipVo v, View view) {
         return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                v.stats(), view, v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
+                v.stats(), view, v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector(),
+                v.variants(), v.ammo());
     }
 
     private static ShipVo withRows(ShipVo v, List<ShipVo.StatRow> rows) {
         return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                new ShipVo.Stats(new ShipVo.Stock(rows, List.of())), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector());
+                new ShipVo.Stats(new ShipVo.Stock(rows, List.of())), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector(),
+                v.variants(), v.ammo());
     }
 
     @Test
@@ -83,7 +86,7 @@ class ContractCheckTest {
     private static ShipVo withPrioritySector(ShipVo v, ShipVo.PrioritySector ps) {
         return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
                 v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), v.modules(),
-                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), ps);
+                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), ps, v.variants(), v.ammo());
     }
 
     @Test
@@ -107,7 +110,52 @@ class ContractCheckTest {
         var v = new ShipVo(valid().schema(), valid().id(), valid().index(), valid().name(), valid().tier(),
                 valid().group(), valid().type(), valid().species(), valid().nation(), valid().isPaperShip(),
                 valid().cost(), valid().nextShips(), valid().blueprint(), valid().modules(),
-                new ShipVo.Stats(new ShipVo.Stock(List.of(), List.of(d, d))), valid().view(), valid().extras(), null, null, null);
+                new ShipVo.Stats(new ShipVo.Stock(List.of(), List.of(d, d))), valid().view(), valid().extras(), null, null, null, null, null);
         assertThrows(ContractCheck.Violation.class, () -> ContractCheck.checkShip(v));
+    }
+
+    // ── variants / ammo ─────────────────────────────────────────────────
+
+    /** 一艘船：船体 H、主炮 {@code gun}、打 {@code shell}；研发链最末项由 top 指定。 */
+    private static ShipVo withVariants(String hullTop, String gun, String shell, Double sigma,
+                                       java.util.Map<String, ShipVo.Ammo> ammo) {
+        ShipVo v = valid();
+        var hull = new ShipVo.HullVariant("H", new ShipVo.Durability(100.0, null), List.of(), null, null, null, null,
+                null, null, null, List.of(), List.of(), null, null, List.of());
+        var card = new ShipVo.Artillery(30.0, 60.0, 200.0, 100.0, 20.0, null, List.of(), sigma, null,
+                List.of(new ShipVo.GunGroup(3, 3, 460.0, 30.0, 3.0, 60.0, 45.0, List.of(shell))));
+        var variants = new ShipVo.Variants(List.of(hull),
+                List.of(new ShipVo.ArtilleryVariant(gun, "F", List.of("H"), card, List.of())), List.of());
+        var modules = new ShipVo.Modules(List.of(slot("hull", hullTop, "H"), slot("artillery", "G", "G"),
+                slot("fireControl", "F", "F")));
+        return new ShipVo(v.schema(), v.id(), v.index(), v.name(), v.tier(), v.group(), v.type(), v.species(),
+                v.nation(), v.isPaperShip(), v.cost(), v.nextShips(), v.blueprint(), modules,
+                v.stats(), v.view(), v.extras(), v.aircraft(), v.specialAbilities(), v.prioritySector(),
+                variants, ammo);
+    }
+
+    private static ShipVo.Slot slot(String name, String top, String key) {
+        return new ShipVo.Slot(name, key, top, List.of(new ShipVo.Option(key, "IDS_" + key, null)));
+    }
+
+    private static java.util.Map<String, ShipVo.Ammo> ammo(String name) {
+        return java.util.Map.of(name, new ShipVo.Ammo("IDS_" + name, "Artillery", "AP", 1.0, null, 460.0, 780.0, null,
+                1460.0, 0.29, 2574.0, null, 0.033, 77.0, 45.0, 60.0, true, 6.0, null, null, null, null, null, null,
+                null, null, null));
+    }
+
+    @Test
+    void variantsMustResolve() {
+        assertDoesNotThrow(() -> ContractCheck.checkShip(withVariants("H", "G", "S", 2.1, ammo("S"))));
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withVariants("X", "G", "S", 2.1, ammo("S"))), "top 不在选项里");
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withVariants("H", "G2", "S", 2.1, ammo("S"))), "型号不在 modules 里");
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withVariants("H", "G", "S", 2.1, ammo("T"))), "弹药查不到");
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withVariants("H", "G", "S", 2.1, null)), "没有 ammo 表");
+        assertThrows(ContractCheck.Violation.class,
+                () -> ContractCheck.checkShip(withVariants("H", "G", "S", Double.NaN, ammo("S"))), "NaN");
     }
 }

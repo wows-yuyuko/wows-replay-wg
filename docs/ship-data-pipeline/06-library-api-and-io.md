@@ -1,8 +1,8 @@
 # 06 · 库 API 与文件 I/O
 
 > 归属：`wows-replay-wg-shipdata` 的 `api/`（库门面）+ 可直接调用的引擎（`gameparams/`、`ttx/`、`derived/`）。
-> 定位：**`wows-replay-wg-shipdata` 是供其它项目 / 服务按 Maven 依赖引入的 jar**（直接 import 类）；**不提供 main、不提供 CLI**；错误用异常类别和报告表达，不涉及进程退出码。
-> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）。收尾 145 单测 / 24 类（09 §11）。
+> 定位：**`wows-replay-wg-shipdata` 是供其它项目 / 服务按 Maven 依赖引入的 jar**（直接 import 类）；错误用异常类别和报告表达。另有一个很薄的命令行入口 `cli.ShipDataCli`，给 GitHub Action 和本机手动编译用（§7）。
+> 状态：**P0–P5 ✅**（`api` 类型已冻结；解码 → 实体 → TTX → 派生；全量 `compile` 写出 `out/`；库 API E2E；P5 扩展卡面 + 全量 golden 对拍）。152 单测 / 26 类（08 §2）。
 > 相关：[05-output-contract.md](./05-output-contract.md)（JSON 契约）· [10-our-design.md](./10-our-design.md)（取舍）· [09-progress-and-handoff.md](./09-progress-and-handoff.md)（进度）
 
 ---
@@ -16,7 +16,7 @@
 | Maven 坐标 | `com.shinoaki.wowsreplay:wows-replay-wg-shipdata:1.0.0-SNAPSHOT`（继承父 pom 的 `project.version`） |
 | JDK | Java 25（`<release>25</release>`） |
 | 直接依赖 | `wows-replay-wg-core`（`JsonMapper` / Jackson 3）；另继承父 pom 的依赖声明 |
-| 打包 | 普通 jar（无 `main` class、无 shade、无 CLI） |
+| 打包 | 普通 jar（无 shade；命令行入口见 §7） |
 | 日志 | **无**（不依赖 SLF4J，不向 stdout / stderr 打印） |
 
 ```xml
@@ -29,7 +29,7 @@
 
 - **Jackson 3 在根 pom 里是 `provided`**：宿主需自己提供 `tools.jackson.core:jackson-databind` 3.2.1、`jackson-core`、`jackson-module-blackbird` 与 `com.fasterxml.jackson.core:jackson-annotations` 2.22（`wows-replay-wg-main` 对 Jackson 就是以 compile scope 显式引入的）。`JsonMapper` 与 `emit.*` 上的 `@JsonInclude` / `@JsonProperty` 依赖它；若宿主不用 Jackson 序列化，`ttx` / `derived` 的内存计算仍可直接用。
 - 接入方式：仓库内 reactor，或先 `mvn install` 到本地仓库。**没有额外运行时资源文件**（skill-grid 布局等常量在代码里，见 05 §5.4）。
-- **不提供 CLI / main**：没有命令行参数、usage、退出码，也没有 fat jar。调用方在自己的进程 / 服务里 `new CompileOptions(...)` 调 `ShipDataCompiler.compile(...)`；失败通过 `ShipDataException.Kind` 与 `CompileReport` 表达。
+- 作为库用时，调用方在自己的进程 / 服务里 `new CompileOptions(...)` 调 `ShipDataCompiler.compile(...)`；失败通过 `ShipDataException.Kind` 与 `CompileReport` 表达。
 
 ### 0.2 两种用法
 
@@ -346,14 +346,14 @@ out/
 | 消耗品 / 其余 42 项 derived | ✅ P5 | `ttx/ConsumablesBuilder`、`derived/Derived` |
 | 
 
-- 旧的 `cli` 包与 main 模块里的命令行入口已删除；现在只有 `api` 包（`CompileOptions` / `CompileReport` / `ShipDataException` / `ShipDataCompiler`）。
+- 库门面只有 `api` 包（`CompileOptions` / `CompileReport` / `ShipDataException` / `ShipDataCompiler`）；`cli.ShipDataCli` 只解析参数和打印，不含编译逻辑。
 - P4 若要调整 `CompileOptions` 字段（例如加 `strict` / `force`），先改 record + 本文；不要把它做成隐式全局配置。
 
 ---
 
 ## 6. 测试与验收
 
-**现状**：与 06 直接相关的有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；`build/*` 4 类覆盖 catalog 与选项 / 全局表（08 §3.1）；全库 145 单测 / 24 测试类。
+**现状**：与 06 直接相关的有 `ContractSerializationTest`（4，序列化 / 枚举）、`GoldenSamplesTest`（`toBlueprint` 锚点、8 船对拍）、`DerivedCoreTest`（`toShipVo` 计数转换）；`build/*` 4 类覆盖 catalog 与选项 / 全局表（08 §3.1）；全库 152 单测 / 26 测试类。
 
 **P4 验收（已由 `ShipDataCompilerTest` 10 条覆盖）**：
 
@@ -366,6 +366,43 @@ out/
 7. **崩溃恢复**：人为留下 `.staging-*`、`.old-*` + 缺目录，下一次 compile 能恢复 / 清理并产出正确结果。
 8. **契约自检负面用例**：坏文本（空 / 带 `@` 前缀）、坏 `format`、`NaN`、缺失 meta 引用 → `Kind.COMPILE`，manifest 不提交。
 9. **并发**：不同 `out` 并行 compile 各自成功；同一 `out` 的并发行为 = 未定义（文档不承诺），由调用方串行化。
+
+---
+
+## 7. 命令行入口与自动发布
+
+### 7.1 `cli.ShipDataCli`
+
+```text
+ShipDataCli --input <GameParams.data> --out <输出目录> [--version <版本号>] [--min-ships <N>] [--pretty]
+```
+
+退出码：0 成功；1 编译失败，或船数少于 `--min-ships`；2 参数不对。classpath 要带上 Jackson（父 pom 里是 `provided`）。
+
+### 7.2 `.github/workflows/shipdata.yml`
+
+| 触发 | 做什么 |
+|---|---|
+| 每 6 小时 | 查 `wowsinfo/data` 最新的正式版标签（五段纯数字，带 `PT` 的不要）；已经发过就结束 |
+| `master` 上改了 core / shipdata | 跑测试 → 用最新正式版重编 → 覆盖同版本 Release 的文件 |
+| 手动 | 同上，可指定版本号 |
+
+Release 的标签是 `shipdata-<版本号>`，带三个文件：`shipdata.zip`（`manifest.json` + `ships/` + `meta/`，15.11 约 7 MB）、
+`shipdata.zip.sha256`、`manifest.json`。最新一版的地址固定，消费方不用调 GitHub API：
+
+```text
+https://github.com/<仓库>/releases/latest/download/manifest.json
+https://github.com/<仓库>/releases/latest/download/shipdata.zip
+```
+
+消费方先取 `manifest.json`，`version` 或 `compiledAt` 变了再下压缩包、核对 sha256、解压替换。覆盖发布时 `manifest.json` 最后上传，
+看到它变了，压缩包一定已经是新的。
+
+- 测试、契约自检、`--min-ships 1000` 任何一步失败都不会发布，旧的 Release 不动。
+- 有没登记的加成只给警告，照常发布；到 `build.ModifierCatalog` 补登记。
+- GitHub 会停掉 60 天没有提交的仓库的定时任务，到时在 Actions 页面点一下启用即可。
+- 金样本固定在 15.10，测试前会下载那一版的 `GameParams.data`（工作流里写死了 sha256）。
+- 真实数据测试类各自常驻一整份游戏数据，共用一个 JVM 时 4 GB 堆不够；工作流里一类一个 JVM（`-DforkCount=2 -DreuseForks=false`，每个 3 GB）。
 
 ---
 

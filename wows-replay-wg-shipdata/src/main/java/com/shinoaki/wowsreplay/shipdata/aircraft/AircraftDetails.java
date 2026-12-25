@@ -4,10 +4,12 @@ import com.shinoaki.wowsreplay.shipdata.emit.ShipVo;
 import com.shinoaki.wowsreplay.shipdata.gameparams.GameParamsIndex;
 import com.shinoaki.wowsreplay.shipdata.model.ComponentUnit;
 import com.shinoaki.wowsreplay.shipdata.model.Fields;
+import com.shinoaki.wowsreplay.shipdata.model.IdsKeys;
 import com.shinoaki.wowsreplay.shipdata.model.Param;
 import com.shinoaki.wowsreplay.shipdata.model.Ship;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeOption;
 import com.shinoaki.wowsreplay.shipdata.model.UpgradeSlot;
+import com.shinoaki.wowsreplay.shipdata.ttx.ConsumablesBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -119,10 +121,24 @@ public final class AircraftDetails {
         String bombName = f.get("bombName") instanceof String s && !s.isEmpty() ? s : null;
         ShipVo.Ordnance ordnance = bombName == null ? null : ordnance(bombName, index);
 
+        // 航速：speedMoveWithBomb 是巡航航速，speedMin / speedMax 是对它的倍率；加速时长 = 燃料量，回满 = 燃料量 / 每秒回复。
+        Double cruise = num(f.get("speedMoveWithBomb"));
+        Double boostTime = num(f.get("maxForsageAmount"));
+        Double boostRegen = num(f.get("forsageRegeneration"));
+        List<ShipVo.Consumable> consumables = ConsumablesBuilder.planeConsumables(f, index);
+
         return new ShipVo.Plane(name, role, strList(f.get("planeSubtype")),
                 intOf(f.get("numPlanesInSquadron")), intOf(f.get("attackerSize")),
                 intOf(f.get("attackCount")), intOf(f.get("projectilesPerAttack")),
-                num(f.get("attackCooldown")), num(f.get("speedMoveWithBomb")), angle, hangar, ordnance);
+                num(f.get("attackCooldown")), cruise, angle, hangar, ordnance,
+                IdsKeys.unit(name), num(f.get("maxHealth")),
+                times(cruise, num(f.get("speedMin"))), times(cruise, num(f.get("speedMax"))),
+                boostTime, boostTime == null || boostRegen == null || boostRegen <= 0.0 ? null : boostTime / boostRegen,
+                num(f.get("visibilityFactor")),
+                num(f.get("preparationTime")), num(f.get("aimingTime")), num(f.get("attackInterval")),
+                hs == null ? null : intOf(hs.get("maxValue")), hs == null ? null : intOf(hs.get("startValue")),
+                num(f.get("damageTakenMultiplier")), num(f.get("attackerDamageTakenMultiplier")),
+                consumables.isEmpty() ? null : consumables);
     }
 
     /** 机载弹药（Projectile param）→ Ordnance。 */
@@ -142,7 +158,10 @@ public final class AircraftDetails {
     // ── air strike ────────────────────────────────────────────────────────
 
     public static ShipVo.AirStrike airStrike(Ship ship, GameParamsIndex index) {
-        UpgradeOption hull = baselineHullOption(ship);
+        return airStrike(ship, baselineHullOption(ship), index);
+    }
+
+    public static ShipVo.AirStrike airStrike(Ship ship, UpgradeOption hull, GameParamsIndex index) {
         if (hull == null) return null;
         List<String> comps = hull.componentNames("airSupport");
         if (comps.isEmpty()) return null;
@@ -156,13 +175,18 @@ public final class AircraftDetails {
             if (p != null) aircraft.add(p);
         }
         return new ShipVo.AirStrike(planeNames, List.copyOf(aircraft), intOf(f.get("chargesNum")),
-                num(f.get("reloadTime")), num(f.get("maxDist")), num(f.get("minDist")));
+                num(f.get("reloadTime")), num(f.get("maxDist")), num(f.get("minDist")),
+                num(f.get("maxPlaneFlightDist")), num(f.get("timeBetweenShots")), num(f.get("timeFromHeaven")),
+                num(f.get("flyAwayTime")), num(f.get("climbAngle")));
     }
 
     // ── depth charges ────────────────────────────────────────────────────
 
     public static ShipVo.DepthCharges depthCharges(Ship ship) {
-        UpgradeOption hull = baselineHullOption(ship);
+        return depthCharges(ship, baselineHullOption(ship));
+    }
+
+    public static ShipVo.DepthCharges depthCharges(Ship ship, UpgradeOption hull) {
         if (hull == null) return null;
         List<String> comps = hull.componentNames("depthCharges");
         if (comps.isEmpty()) return null;
@@ -218,6 +242,10 @@ public final class AircraftDetails {
 
     static String str(Object v) {
         return v instanceof String s && !s.isEmpty() ? s : null;
+    }
+
+    private static Double times(Double a, Double b) {
+        return a == null || b == null ? null : a * b;
     }
 
     static Double num(Object v) {

@@ -1,6 +1,6 @@
 # 战舰数据编译管线设计（GameParams.data → 结构化产物）
 
-> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（145 单测全绿 / 24 个测试类 / 8 船 golden + 1246 船全量 golden）；进度与交接见 [09-progress-and-handoff.md](./09-progress-and-handoff.md) · 版本政策：**只向前兼容，不考虑向后兼容**（05 §9）
+> 状态：**P0 ✅ / P1 ✅ / P2 ✅ / P3 ✅ / P4 ✅ / P5 ✅**（152 单测全绿 / 26 个测试类 / 8 船 golden + 1246 船全量 golden）；进度与交接见 [09-progress-and-handoff.md](./09-progress-and-handoff.md) · 版本政策：**只向前兼容，不考虑向后兼容**（05 §9）
 > 目标仓库：`wows-replay-wg`（Java 25 / Maven / Jackson 3） · 消费方：`wows-replays-web`
 > 文档位置：`wows-replay-wg/docs/ship-data-pipeline/`（已从 `wows-replays-web/doc/` 迁入；`docs/` 在 `.gitignore` 内）
 
@@ -30,6 +30,7 @@
 | D8 | **文档独立成文件夹** | 主文档 + 子文档；后续整体迁移到 `wows-replay-wg` |
 | D10 | **部位装甲（旧 `armor-summary.json`）不在本管线范围** | 舰首/舰尾/甲板部位装甲厚度**由其它项目提供**，本编译管线不产出、不解析装甲模型。 |
 | D12 | **版本兼容：只向前兼容，不考虑向后兼容** | 产物 / 契约只跟当前 GameParams 快照自洽；不为旧 out / 旧字段 / 旧 schema 留兼容分支；换版本直接重编 + 重生成 golden（05 §9） |
+| D13 | **编译放在 GitHub Action，不放后端**（2026-12-25） | 编译要 1 GB 以上堆内存；Action 免费，后端只下载解压 Release 里的压缩包。流式解码不做。见 [06 §7](./06-library-api-and-io.md) |
 | D11 | **`tech-tree` / `skill-grid` / `commanders` 精简版本次一并产出** | 科技树全部来自 GameParams Ship（零额外数据）；技能网格 = 技能定义来自 GameParams + **内置布局常量表**（移植 wows-toolkit `scripts/skill_grids.json`）；`commanders` 从 `Crew` 出精简版取代 1.6MB 旧文件 |
 
 ---
@@ -147,7 +148,7 @@ com.shinoaki.wowsreplay.shipdata
 out/
 ├─ manifest.json              版本、来源（文件名/大小/sha256/mtime）、编译时间、计数
 ├─ ships/
-│  └─ <shipId>.json           单船 VO：基础字段 + blueprint + modules + stats + derived + view + extras
+│  └─ <shipId>.json           单船 VO：基础字段 + blueprint + modules + stats + derived + view + extras + variants（各型号数值）+ ammo（弹药参数）
 └─ meta/
    ├─ ships-index.json        全船轻量索引（列表页/科技树/搜索用）
    ├─ equipment.json          升级品 + 舰长技能（含槽位/适用船/修饰符）
@@ -198,7 +199,7 @@ out/
 
 ## 7. 验收总览
 
-1. **库可被依赖调用**：其他项目加 Maven 依赖后，`ShipDataCompiler.compile(new CompileOptions(file, out, ...))` 一次调用完成；失败不动旧产物（抛 `ShipDataException`）。**不提供 CLI。**
+1. **库可被依赖调用**：其他项目加 Maven 依赖后，`ShipDataCompiler.compile(new CompileOptions(file, out, ...))` 一次调用完成；失败不动旧产物（抛 `ShipDataException`）。命令行入口与自动发布见 [06 §7](./06-library-api-and-io.md)。
 2. **数据完整性**：1,246 艘 Ship 全部出 VO；`Unit/Projectile/Aircraft/Ability/Modernization/Crew` 等实体计数与实测一致；无法识别类型有审计计数。
 3. **数值可信**：核心卡面 + 派生值在抽样船（含航母/潜艇/混合/深弹/无消耗品/`B_Hull` 多档）上与客户端语义/参考金样本口径一致（`wows-toolkit` 只作参考，不要求 1:1 复刻）；每条公式有客户端脚本出处注释。
 4. **文本规范**：所有游戏内文案字段均为原始 `IDS_...` key（不带 `@`）；无漏标、无误标（自动扫描+人工抽查）。

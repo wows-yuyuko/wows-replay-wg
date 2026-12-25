@@ -1,6 +1,6 @@
 # 08 · 验证与回归（当前实现）
 
-> 状态：**P0–P5 ✅ 未开始**；**24 个测试类 / 145 个单测全绿**；8 船 golden + 1246 船全量 golden
+> 状态：**P0–P5 ✅ 未开始**；**26 个测试类 / 152 个单测全绿**；8 船 golden + 1246 船全量 golden
 > 配套：[03 TTX 引擎](./03-ttx-engine.md) · [04 modifier 数据源](./04-modifiers-and-effects.md) · [05 产物契约](./05-output-contract.md) · [09 进度与交接](./09-progress-and-handoff.md)
 > 验证主线是 **Java 单测 + 金样本**；`wows-toolkit` 只是参考实现，对拍是回归手段，不是规范。
 
@@ -10,14 +10,14 @@
 
 ```bash
 mvn -o -pl wows-replay-wg-shipdata -am test
-# Tests run: 145, Failures: 0, Errors: 0, Skipped: 0
+# Tests run: 152, Failures: 0, Errors: 0, Skipped: 0
 ```
 
-- 24 个测试类 / 145 个用例（见 §2 清单）；全套约 15s（含 `@BeforeAll` 解码 15.10 真实样本）。
+- 26 个测试类 / 152 个用例（见 §2 清单）；全套约 15s（含 `@BeforeAll` 解码 15.10 真实样本）。
 - 真实样本：`temp/wows-data/data-15.10.0.0.13533378/live/GameParams.data` → 24,496 实体 / 1,246 Ship；`ship map warnings: 0`。
 - 样本不在时，相关测试用 `Assumptions.assumeTrue(...)` → **skip，不 fail**。看到 Skipped > 0 先补样本。
 - 不需要真实样本的测试：`ttx/MountedComponentTest`、`view/ViewBuilderTest`（手写 `MiniGameParams`，任何机器都能跑）。
-- `out/` 全量产物：1246 船，约 36.9MB；`preview/compile.ps1` 重编译。
+- `out/` 全量产物：15.11 为 1257 船，约 48MB（zip 约 7MB）；`preview/compile.ps1` 重编译。
 
 ---
 
@@ -34,7 +34,7 @@ mvn -o -pl wows-replay-wg-shipdata -am test
 ---
 
 
-## 2. 测试清单（24 类 / 145）
+## 2. 测试清单（26 类 / 152）
 
 | 测试类 | 数 | 覆盖 |
 |---|---:|---|
@@ -55,15 +55,17 @@ mvn -o -pl wows-replay-wg-shipdata -am test
 | `aircraft/AircraftDetailsTest` | 2 | 机组 / 空袭 / 深弹手算锚点（Bogue / Tianjin / Smaland） |
 | `aircraft/P5DetailsGoldenTest` | 2 | 1246 船结构 + 399 架飞机明细 + CI 48 船 / alt 36 船逐项对拍 |
 | `special/SpecialAbilitiesTest` | 5 | Combat Instructions（PVSD010）/ alternative fire（PJSD111）/ 替代弹药 shell（Victoria）/ 36-17-35 覆盖 / 无特殊能力 |
-| `build/ModifierCatalogTest` | 4 | 565 名、op/base、gap/cap、unknown/toTable 排序、63 代码名 + 64 ledger 名全可分类 |
-| `build/OptionExtractorTest` | 19 | 15.10 计数与稳定排序、PCM013 字段、skills 去重 / points / triggers、signals、talents、commanders、parseModifiers 归一、unknown 17、isModApplicable、skills[].traits |
+| `build/ModifierCatalogTest` | 4 | 576 名、开关类、op/base、gap/cap、unknown/toTable 排序、63 代码名 + 64 ledger 名全可分类 |
+| `build/OptionExtractorTest` | 19 | 15.10 计数与稳定排序、PCM013 字段、skills 去重 / points / triggers、signals、talents、commanders、parseModifiers 归一、unknown 0、isModApplicable、skills[].traits |
 | `build/SkillGridTest` | 6 | 5 布局、6 舰种 4 行、minBuild 选择、跨舰种 tier 冲突、序列化形状 |
 | `build/TechTreeTest` | 6 | 1246 / 66 / 14、Montana、多前任 / 缺失 next warning、cost、确定性、空 index |
-| `compile/ContractCheckTest` | 7 | 合法样本通过；坏文本（空 / @ 前缀）、坏 format、NaN、重复 view / derived key → Violation |
+| `compile/ContractCheckTest` | 8 | 合法样本通过；坏文本（空 / @ 前缀）、坏 format、NaN、重复 view / derived key、型号或弹药对不上 → Violation |
+| `compile/VariantsRealDataTest` | 4 | 全部船的白板型号 == 白板卡面；大和的船体 / 主炮 / 弹道参数；`timeFactor` 不乘进初速；战斗机参数在 `airSupport` |
+| `cli/ShipDataCliTest` | 2 | 参数错误与编译失败的退出码；坏输入不产出 manifest |
 | `api/ShipDataCompilerTest` | 10 | 真实 15.10 全量编译 E2E、契约、幂等 / 确定性、only、错误分类、崩溃恢复 |
 | `view/ViewBuilderTest` | 11 | view 行生成手算锚点（MiniGameParams，11 断言） |
 
-**合计**：24 类 / **145** 个 `@Test`。
+**合计**：26 类 / **152** 个 `@Test`。
 
 ---
 

@@ -74,16 +74,20 @@ public final class Orchestrator {
 
         // Fire-control maxDistCoef feeds main-battery range; default 1.0 when no FC is selected.
         double fcCoef = NO_FIRE_CONTROL_COEF;
+        double fcSigmaCoef = WITHOUT_FIRE_CONTROL_SIGMA_COEF;
         if (selection.fireControl() != null) {
-            Double f = components.fireControlMaxDistCoef(selection.fireControl());
-            if (f != null) fcCoef = f;
+            Components.FireControl fc = components.fireControl(selection.fireControl());
+            if (fc != null) {
+                fcCoef = fc.maxDistCoef();
+                fcSigmaCoef = fc.sigmaCountCoef();
+            }
         }
 
         ShipStats.Artillery artillery = null;
         if (selection.artillery() != null) {
             Components.Artillery arty = components.artillery(selection.artillery());
             if (arty != null) {
-                artillery = ArtilleryFactory.artillery(arty, fcCoef, level, index, modifiers);
+                artillery = ArtilleryFactory.artillery(arty, fcCoef, fcSigmaCoef, level, index, modifiers);
             }
         }
 

@@ -45,6 +45,24 @@ public final class ModifierCatalog {
     private static final List<String> ADD_GAPS = List.of(
             "yawSpeedBonus", "buffsStartPool", "healthRegenPercent");
 
+    /**
+     * 15.10 / 15.11 新增、上面的快照还没有的名字。分类依据是游戏自己的数据：增益实体（PCOM / PXOM）会列出
+     * 每个加成的默认值，默认 1.0 = 乘法、0.0 = 加法。快照更新到含这些名字的 build 后，这里自动让位。
+     */
+    private static final List<String> MUL_15_10 = List.of(
+            "GLShieldFactor", "GMShieldFactor", "GSShieldFactor", "allyShieldRegenerationReloadCoeff",
+            "auxTorpBoosterReloadCoeff", "missileReloadCoeff", "shieldMaxHpCoeff", "shieldRegenCoeff",
+            "shieldRegenerationDelayCoeff", "shieldRegenerationReloadCoeff");
+    private static final List<String> ADD_15_10 = List.of("missileBurnChanceBonus");
+
+    /**
+     * 开关（默认 False，舰长技能里写 True）：表示「有没有这个提示」，不是数值，不参与折叠，
+     * 也不进 modifier-meta；只登记为已知，免得和真正的新加成混在 unknownModifiers 里。
+     */
+    private static final Set<String> SWITCHES = Set.of(
+            "artilleryAlertEnabled", "fireResistanceEnabled", "nearEnemyIntuitionEnabled", "nearRLSEnabled",
+            "priorityTargetEnabled", "softCriticalEnabled");
+
     /** 客户端 ABSOLUTE caps（04 §2.2）：min，默认 9999999.0（m65e88a3f.py:1989）。 */
     private static final Map<String, Double> CAPS = Map.of("GMMaxDistAbsoluteCap", 9_999_999.0);
 
@@ -112,6 +130,12 @@ public final class ModifierCatalog {
         for (String name : ADD_GAPS) {
             metas.putIfAbsent(name, ModifierMeta.of(ModifierOp.ADD, 0.0));
         }
+        for (String name : MUL_15_10) {
+            metas.putIfAbsent(name, ModifierMeta.of(ModifierOp.MUL, 1.0));
+        }
+        for (String name : ADD_15_10) {
+            metas.putIfAbsent(name, ModifierMeta.of(ModifierOp.ADD, 0.0));
+        }
         CAPS.forEach((name, base) -> metas.putIfAbsent(name, ModifierMeta.of(ModifierOp.MIN, base)));
         JAVA_MUL.forEach((name, base) -> metas.putIfAbsent(name, ModifierMeta.of(ModifierOp.MUL, base)));
 
@@ -139,8 +163,9 @@ public final class ModifierCatalog {
         return name == null ? null : metas.get(name);
     }
 
+    /** 登记过（可折叠的加成，或纯开关）。开关没有 {@link #meta}。 */
     public boolean known(String name) {
-        return name != null && metas.containsKey(name);
+        return name != null && (metas.containsKey(name) || SWITCHES.contains(name));
     }
 
     public Set<String> names() {
@@ -156,7 +181,7 @@ public final class ModifierCatalog {
         if (names == null) return List.of();
         Set<String> out = new TreeSet<>();
         for (String n : names) {
-            if (n != null && !metas.containsKey(n)) out.add(n);
+            if (n != null && !known(n)) out.add(n);
         }
         return List.copyOf(out);
     }

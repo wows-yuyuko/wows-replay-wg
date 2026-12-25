@@ -51,7 +51,7 @@ import java.util.TreeMap;
  * 编译管线库入口（wows-replay-wg-shipdata 被其它项目作为依赖引入时的门面；06 文档）。
  *
  * <p>P4：{@code GameParams.data → out/}：manifest + ships/*.json + meta/*.json。
- * 不提供 CLI；失败用 {@link ShipDataException.Kind}（INPUT / COMPILE / OUTPUT）分类。
+ * 命令行入口在 {@code cli.ShipDataCli}，只是这里的薄壳；失败用 {@link ShipDataException.Kind}（INPUT / COMPILE / OUTPUT）分类。
  * 同步、阻塞、无全局状态、不打印。</p>
  */
 public final class ShipDataCompiler {

@@ -54,11 +54,12 @@ public final class Components {
      * 主炮/副炮通用炮座统计（一个 HP_* 硬点一份）。
      * {@code rotationSpeed} 取 rotationSpeed[0]；{@code armor} 是该硬点的原始装甲表；
      * {@code hasTraverse} = 有合法的 {@code horizSector} 二元组（映射 {@code MountPoint::traverse} 的 Some）。
+     * {@code maxElevation} = {@code vertSector[1]}（度），不参与 {@link #sameGunStats}。
      */
     public record Gun(Double shotDelay, Double rotationSpeed, Double numBarrels, Double barrelDiameter,
                       Double ammoSwitchCoeff, Double minRadius, Double idealRadius, Double idealDistance,
                       Double radiusOnZero, Double radiusOnDelim, Double radiusOnMax, Double delim,
-                      List<String> ammo, Map<Long, Double> armor, boolean hasTraverse) {
+                      List<String> ammo, Map<Long, Double> armor, boolean hasTraverse, Double maxElevation) {
         public Gun {
             ammo = ammo == null ? List.of() : List.copyOf(ammo);
             armor = armor == null ? Map.of() : Collections.unmodifiableMap(new LinkedHashMap<>(armor));

@@ -39,8 +39,14 @@ class ModifierCatalogTest {
     @Test
     void catalogSizeAndBaseClassRules() {
         ModifierCatalog c = ModifierCatalog.standard();
-        // 550 条 base∈{1,0} + 10 mul 缺口 + 3 add 缺口 + 1 cap + GMSigmaCount
-        assertEquals(565, c.size());
+        // 550 条 base∈{1,0} + 10 mul 缺口 + 3 add 缺口 + 1 cap + GMSigmaCount + 15.10 新增 11
+        assertEquals(576, c.size());
+        assertEquals(ModifierOp.MUL, c.meta("shieldMaxHpCoeff").op());
+        assertEquals(ModifierOp.ADD, c.meta("missileBurnChanceBonus").op());
+        // 开关：认识，但没有折叠规则，也不进 modifier-meta
+        assertTrue(c.known("priorityTargetEnabled"));
+        assertNull(c.meta("priorityTargetEnabled"));
+        assertFalse(c.toTableAll().modifiers().containsKey("priorityTargetEnabled"));
         assertEquals("11791718", ModifierCatalog.SETTINGS_BUILD);
 
         var reload = c.meta("GMShotDelay");

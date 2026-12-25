@@ -87,7 +87,7 @@ export interface ViewRow {
   key: string;
   labelKey: string;              // 界面 i18n key（不带 @）
   labelArgs?: Record<string, unknown>;
-  value: number | string;
+  value: number | string | boolean; // boolean 只配 format=bool
   format: ViewFormat;
   unit?: string;
   positive?: boolean;
@@ -183,8 +183,24 @@ export interface ShipArtillery {
   dispersion?: number;
   dispersionVertical?: number;
   ammoSwitchTime?: number;
-  gun?: ShipMainGun;
+  gun?: ShipMainGun;             // 只描述第一座；混装炮塔看 mounts
   shells?: ShipShell[];
+  sigma?: number;
+  dispersionCurve?: DispersionCurve;
+  mounts?: GunGroup[];
+}
+
+/** 散布曲线原始参数，公式见 05 §3.8。 */
+export interface DispersionCurve {
+  minRadius: number; idealRadius: number; idealDistance: number;
+  radiusOnZero: number; radiusOnDelim: number; radiusOnMax: number; delim: number;
+}
+
+/** 参数完全相同的一组炮座；maxElevation 是仰角上限（度）；ammo 是弹药内部名。 */
+export interface GunGroup {
+  count: number; numBarrels?: number; caliber?: number;
+  reloadTime?: number; rotationSpeed?: number; rotationTime?: number; maxElevation?: number;
+  ammo?: string[];
 }
 
 export interface ShipSecondaryMount {
@@ -199,11 +215,15 @@ export interface ShipSecondaryMount {
   dispersionVertical?: number;
   shell?: ShipShell;
   hardpoints?: string[];
+  dispersionCurve?: DispersionCurve;
 }
 
-export interface ShipSecondaries { range?: number; mounts?: ShipSecondaryMount[] }
+export interface ShipSecondaries { range?: number; mounts?: ShipSecondaryMount[]; sigma?: number }
 
-export interface ShipLauncher { rotationSpeed?: number; rotationTime?: number; numBarrels?: number }
+export interface ShipLauncher {
+  rotationSpeed?: number; rotationTime?: number; numBarrels?: number;
+  reloadTime?: number; ammo?: string[];
+}
 
 export interface ShipTorpedo {
   name?: string;
@@ -251,6 +271,19 @@ export interface ShipConsumable {
   callFightersTimeDelay?: number;
   callFightersTimeFromHeaven?: number;
   planeRegenerationRate?: number;
+  group?: 'ship' | 'squadron';   // 决定吃哪组通用加成
+  slot?: number;
+  variant?: string;
+  torpedoDetectionRadius?: number; // m
+  speedBoost?: number;           // 以下系数都是 GameParams 原值
+  artilleryRangeCoeff?: number;
+  reloadCoeff?: number;
+  torpedoReloadTime?: number;    // s
+  aaDamageCoeff?: number;
+  aaFlakCoeff?: number;
+  /** 叫飞机的消耗品；半径 km，时间 s，不含加成。 */
+  airSupport?: { planes?: number; radius?: number; attackDelay?: number; arrivalTime?: number };
+  modifiers?: Record<string, number>;
 }
 
 export interface ShipBlueprint {
@@ -270,7 +303,7 @@ export interface ShipBlueprint {
 export type ModuleSlotName = 'hull' | 'engine' | 'artillery' | 'torpedoes' | 'fireControl';
 
 export interface ModuleOption { key: string; name?: string; cost?: Cost }
-export interface ModuleSlot { slot: ModuleSlotName | string; baseline?: string; options?: ModuleOption[] }
+export interface ModuleSlot { slot: ModuleSlotName | string; baseline?: string; top?: string; options?: ModuleOption[] }
 export interface ShipModules { slots?: ModuleSlot[] }
 
 export interface StockStatRow { stat: TtxStat; qualifier?: string; value: number }
@@ -278,9 +311,133 @@ export interface StockDerivedRow { stat: DerivedStat; qualifier?: string; value:
 export interface ShipStockStats { rows?: StockStatRow[]; derived?: StockDerivedRow[] }
 export interface ShipStats { stock?: ShipStockStats }
 
-export interface ShipHullExtras { tonnage?: number; length?: number; width?: number; height?: number }
-export interface ShipModuleHp { group?: string; caliber?: number; hp?: number }
+export interface ShipHullExtras {
+  tonnage?: number; length?: number; width?: number; height?: number;
+  deckHeight?: number; draft?: number; enginePower?: number;
+}
+export interface ShipModuleHp {
+  group?: 'artillery' | 'secondary' | 'aa' | 'torpedoes' | string;
+  caliber?: number; hp?: number; reloadTime?: number; count?: number;
+}
 export interface ShipExtras { hull?: ShipHullExtras; moduleHp?: ShipModuleHp[] }
+
+export interface PrioritySector { instantDamage?: number; strength?: number; duration?: number; cooldown?: number }
+
+// ── variants / ammo（05 §3.8）：各型号的数值与弹药原始参数，都不含加成 ──
+
+export interface ShipVariants { hulls: HullVariant[]; artillery: ArtilleryVariant[]; torpedoes: TorpedoesVariant[] }
+
+export interface HullVariant {
+  key: string;
+  durability?: ShipDurability;
+  mobility: MobilityVariant[];
+  underwaterMobility?: ShipUnderwaterMobility;
+  armor?: ShipArmor;
+  battery?: ShipBattery;
+  secondaries?: ShipSecondaries;
+  /** 不含 mainGunRangeDetection：= max(seaDetection, 当前主炮射程) */
+  visibility?: ShipVisibility;
+  submarineVisibility?: Record<string, number>; // 潜艇深度状态 → km
+  survivability?: Survivability;
+  antiAir: AntiAir[];
+  airStrikes: ShipAirStrike[];
+  depthCharges?: ShipDepthCharges;
+  hull?: ShipHullExtras;
+  moduleHp: ShipModuleHp[];      // 副炮、防空炮
+}
+
+/** engine 缺失 = 没有引擎选项。reverseSpeed 是经验式。 */
+export interface MobilityVariant {
+  engine?: string; speed?: number; reverseSpeed?: number; turningRadius?: number; rudderTime?: number;
+}
+
+export interface ArtilleryVariant {
+  key: string; fireControl?: string; hulls: string[]; card: ShipArtillery; moduleHp: ShipModuleHp[];
+}
+
+export interface TorpedoesVariant {
+  key: string; hulls: string[]; singleShot?: boolean; card: ShipTorpedoes; moduleHp: ShipModuleHp[];
+}
+
+export interface Survivability { sections: HullSection[]; fire: DamageNode[]; flood: DamageNode[] }
+
+/** hp 缺失 = 没有上限（占位值）。regenRatio 0..1。 */
+export interface HullSection {
+  key: 'citadel' | 'casemate' | 'bow' | 'stern' | 'superstructure' | 'auxiliaryRooms' | 'hull';
+  hp?: number; regenRatio?: number;
+}
+
+/** 一个起火点 / 进水点；damagePerSec 是每秒扣最大血量的百分比。 */
+export interface DamageNode { coeff?: number; damagePerSec?: number; duration?: number }
+
+/** artillery 缺失 = 装哪种主炮都一样；否则只对列出的主炮成立。 */
+export interface AntiAir { artillery?: string[]; bands: AntiAirBand[]; flak: Flak[]; prioritySector?: PrioritySector }
+export interface AntiAirBand {
+  band: 'short' | 'medium' | 'long';
+  auras: { damage?: number; dps?: number; hitChance?: number; minRange?: number; maxRange?: number }[];
+  mounts: { name?: string; titleKey?: string; caliber?: number; numBarrels?: number; count?: number }[];
+}
+export interface Flak { band: string; bursts?: number; damage?: number; hitChance?: number; minRange?: number; maxRange?: number }
+
+export interface Ammo {
+  titleKey?: string;
+  species?: 'Artillery' | 'Torpedo' | 'Bomb' | 'SkipBomb' | 'Rocket' | 'DepthCharge' | string;
+  ammoType?: string;
+  alphaDamage?: number; damage?: number;
+  caliber?: number;              // mm
+  speed?: number;                // 炮弹初速 m/s；鱼雷 kn
+  /** 只在不是 1 时有：弹道按 speed 算，飞行时间除以它 */
+  timeFactor?: number;
+  mass?: number; airDrag?: number; krupp?: number;
+  penetration?: number;          // HE / SAP 固定穿深；AP 不给
+  fuseTime?: number; armingThreshold?: number;
+  ricochetAngle?: number; alwaysRicochetAngle?: number;
+  isCapped?: boolean; capNormalizeMaxAngle?: number;
+  burnChance?: number; floodChance?: number; // 0..1 原值，可能是负数
+  range?: number;                // km
+  visibility?: number;           // km
+  armingTime?: number; armingDistance?: number; // s / m
+  isDeepWater?: boolean; torpedoType?: number;
+  damageByDistance?: { distance: number; coeff: number }[]; // m，从引信解除处算起
+}
+
+// ── aircraft（05 §3.7）────────────────────────────────────────────────
+
+export interface ShipOrdnance {
+  name?: string; kind?: string; species?: string; ammoType?: string;
+  alphaDamage?: number; damage?: number; burnProb?: number; floodChance?: number; hePenetration?: number;
+  bulletDiameter?: number; bulletMass?: number; bulletSpeed?: number; speed?: number; maxDist?: number;
+  fallingTimeCoef?: number;
+}
+
+export interface ShipPlane {
+  name?: string; role?: string; subtypes?: string[];
+  squadronSize?: number; attackFlightSize?: number; attackCount?: number; projectilesPerAttack?: number;
+  attackCooldown?: number; speedWithOrdnance?: number; angleOfDive?: number;
+  hangarRestore?: { planes?: number; time?: number };
+  ordnance?: ShipOrdnance;
+  titleKey?: string; health?: number; minSpeed?: number; maxSpeed?: number;
+  boostTime?: number; boostReload?: number; visibility?: number;
+  preparationTime?: number; aimingTime?: number; attackInterval?: number;
+  maxOnDeck?: number; startOnDeck?: number;
+  damageTakenCoeff?: number; attackerDamageTakenCoeff?: number;
+  consumables?: ShipConsumable[];
+}
+
+export interface ShipSquadron { slot: string; upgrade?: string; stock: boolean; planes?: ShipPlane[] }
+
+export interface ShipAirStrike {
+  planes?: string[]; aircraft?: ShipPlane[]; charges?: number; reloadTime?: number;
+  maxDist?: number; minDist?: number; maxFlightDist?: number;
+  timeBetweenShots?: number; timeFromHeaven?: number; flyAwayTime?: number; climbAngle?: number;
+}
+
+export interface ShipDepthCharges {
+  maxPacks?: number; reloadTime?: number; numShots?: number;
+  launchers?: { hardpoint?: string; numBombs?: number; ammo?: string[] }[];
+}
+
+export interface ShipAircraft { squadrons?: ShipSquadron[]; airStrikes?: ShipAirStrike[]; depthCharges?: ShipDepthCharges }
 
 export interface NextShip { name?: string; index?: string; requires?: Cost }
 
@@ -302,6 +459,11 @@ export interface ShipVo {
   stats?: ShipStats;
   view?: View;
   extras?: ShipExtras;
+  aircraft?: ShipAircraft;
+  specialAbilities?: Record<string, unknown>; // 形状见 05 §3.7
+  prioritySector?: PrioritySector;
+  variants?: ShipVariants;
+  ammo?: Record<string, Ammo>;   // 键 = 弹药内部名
 }
 
 // ── meta/*.json ─────────────────────────────────────────────────────
