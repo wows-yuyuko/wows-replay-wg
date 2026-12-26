@@ -349,6 +349,9 @@ class OptionExtractorTest {
         assertEquals(List.of(new Trigger("stacking", "activationOnBurnFlood",
                 "IDS_SKILL_TRIGGER_ACTIVATIONONBURNFLOOD")), burnReload.triggers());
         assertTrue(burnReload.modifiers().isEmpty());
+        assertEquals(List.of(1, 2, 3, 4, 5, 6),
+                burnReload.triggered().stages().stream().map(EquipmentTable.Stage::count).toList());
+        assertEquals(0.9, mv(burnReload.triggered().stages().getFirst().modifiers(), "GMShotDelay").value(), 1e-12);
         // stacking：DefenceUw（potentialDamageRatio → 04 §2.5 的 StackingRepeated）。
         EquipmentTable.Skill defenceUw = result.skillByKey().get("DefenceUw");
         assertEquals(List.of(new Trigger("stacking", "potentialDamageRatio",
@@ -533,7 +536,16 @@ class OptionExtractorTest {
             assertSortedUnique(c.skills());
             assertSortedUnique(c.talents());
             assertNotNull(c.uniqueSkills());
-            assertNull(c.skillInstances(), "05 §5.3 skillInstances 语义未定 → 留 null（04 §7.2）");
+            assertTrue(c.id() > 0, c.key());
+            assertTrue(c.key().startsWith(c.index() + "_"), c.key());
+            assertNotEquals("default", c.peculiarity(), c.key());
+            if (c.skillOverrides() != null) {
+                assertFalse(c.skillOverrides().isEmpty(), c.key());
+                for (CommandersTable.SkillOverride o : c.skillOverrides()) {
+                    assertTrue(c.skills().contains(o.key()), c.key() + " → " + o.key());
+                    assertValidModifiers(o.modifiers());
+                }
+            }
             assertNull(c.icon(), "Crew 数据无 icon 源字段 → 留 null");
             for (String sk : c.skills()) assertTrue(result.skillByKey().containsKey(sk), c.key() + " → " + sk);
             for (String tk : c.talents()) assertTrue(result.talentByKey().containsKey(tk), c.key() + " → " + tk);
@@ -543,6 +555,8 @@ class OptionExtractorTest {
                 assertValidModifiers(us.modifiers());
                 assertNotNull(us.trigger(), c.key() + "/" + us.key());
                 assertTrue(us.trigger().endsWith("Activator"), us.trigger());
+                assertEquals(us.trigger(), us.activation().type());
+                assertTrue(c.talents().contains(us.talent()), c.key() + " → " + us.talent());
             }
         }
 
@@ -568,6 +582,14 @@ class OptionExtractorTest {
         assertEquals("UniqueSkillTriggerRibbonFrag1", cunningham.uniqueSkills().get(3).key());
         assertEquals("RibbonActivator", cunningham.uniqueSkills().get(3).trigger());
         assertEquals(82, cunningham.skills().size());
+        assertEquals(List.of("ConsumablesReload", "PlanesDefenseDamageConstant"),
+                cunningham.skillOverrides().stream().map(CommandersTable.SkillOverride::key).toList());
+        // 第二条天赋分两档：第 2 档是 1.02 × 1.02941，累计 1.05
+        CommandersTable.UniqueSkill flood = cunningham.uniqueSkills().get(1);
+        assertEquals(2, flood.levels().size());
+        assertEquals(Map.of("requiredCount", 4.0), flood.levels().get(1).activation());
+        assertEquals(1.02941, mv(flood.levels().get(1).modifiers(), "speedCoef").value(), 1e-12);
+        assertEquals(1.05, mv(flood.levels().get(1).totals(), "speedCoef").value(), 1e-12);
 
         CommandersTable.Commander halsey = commanders.stream()
                 .filter(c -> c.key().equals("PAW102_Halsey")).findFirst().orElseThrow();

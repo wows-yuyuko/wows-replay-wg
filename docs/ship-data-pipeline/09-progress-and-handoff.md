@@ -308,7 +308,7 @@ Ship 的顶层 `nation` 字段为 null，**nation 要取 `typeinfo.nation`**。
 - **Skill**：670 Crew → 82 distinct key。同 key 变异体按「canBeLearned=true 且 isEpic=false」标准版为代表；`tier=null`，`points=max(GameParams tier map)`（1–4），`species` = tier map 六键（82 条全六类）。`traits` 只在 2 个技能（ConsumablesReload / DefenceFireProbability）。
 - **Signal**：SignalFlag 15 → hidden 1 → 14，sortOrder 1..14；15.10 SignalFlag 没有 title → name/description 用 `IdsKeys.exteriorName`/`exteriorDesc`。
 - **Talent**：13 Crew / 48 UniqueSkills → 33 token；15 个 token 有 REGULAR+OPERATIONS 两变体，代表取 REGULAR。
-- **Commander**：670 条（含 5 个 isTemplate）；unique 68；有 talent 的 13；skills 82 或空；`skillInstances=null`、`icon=null`。
+- **Commander**：670 条（含 5 个 isTemplate）；unique 68；有 talent 的 13；skills 82 或空；`icon=null`。
 - **TechTree**：全收 1246 艘；唯一缺失 next 引用 → 1 warning（`PRSD108_Pr_20i_Tashkent` → `PRSD309_Pr_48`）。
 - **SkillGrid**：5 布局 10.0.0→15.2.0；15.10 build 13533378 → 15.2.0；82 distinct skill key，10 个跨舰种 tier 冲突 → 只提供 species→skill→tier。
 

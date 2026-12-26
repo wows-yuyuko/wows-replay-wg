@@ -77,8 +77,8 @@ import java.util.function.Function;
  *   <li>Commander：key=Crew 内部名；name=IDS_&lt;KEY&gt;（原始 IDS key）；nation=typeinfo.nation（空则 ships.nation[0]）；
  *       unique=CrewPersonality.isUnique（68）；skills=Skills 的 key 升序；talents=该 Crew 的 token 升序
  *       （13 个 Crew 有）；uniqueSkills=原始的 48 个 UniqueSkills 条目（key=条目名如
- *       UniqueSkillTriggerRibbonFrag1；trigger=activator type；modifiers=base 效果）；
- *       skillInstances / icon 源数据找不到定死的口径 → null（04 §7.2 待定）。</li>
+ *       UniqueSkillTriggerRibbonFrag1；trigger=activator type；modifiers=base 效果；levels=level_N 覆盖）；
+ *       skillOverrides=和标准版技能数值不同的（强化技能）；只有 canBeLearned 不同的不算；icon 源数据没有 → null。</li>
  * </ul>
  */
 public final class OptionExtractor {
@@ -205,7 +205,7 @@ public final class OptionExtractor {
         // ── Crew：技能去重 + 天赋归并 + 舰长 ────────────────────────────
         TreeMap<String, SkillCandidate> skillReps = new TreeMap<>();
         TreeMap<String, List<TalentVariant>> talentGroups = new TreeMap<>();
-        List<CommandersTable.Commander> commanderList = new ArrayList<>();
+        List<CrewDraft> crewDrafts = new ArrayList<>();
 
         for (Param crew : paramsOfType(index, ParamType.CREW).values()) {
             Map<String, Object> fields = crew.fields() == null ? Map.of() : crew.fields();
@@ -247,19 +247,14 @@ public final class OptionExtractor {
                         crewTalentKeys.add(token);
                         talentGroups.computeIfAbsent(token, k -> new ArrayList<>())
                                 .add(new TalentVariant(crew, rawKey, tv, battleGroup(tv)));
-                        uniqueSkills.add(new CommandersTable.UniqueSkill(rawKey,
-                                talentModifiers(tv, cat, unknown), uniqueSkillTrigger(tv)));
+                        uniqueSkills.add(uniqueSkill(rawKey, token, tv, cat, unknown));
                     } catch (RuntimeException e) {
                         warn(warnings, "talent skipped: " + crew.name() + "/" + rawKey + " (" + e + ")");
                     }
                 }
             }
 
-            try {
-                commanderList.add(commander(crew, crewTalentKeys, uniqueSkills));
-            } catch (RuntimeException e) {
-                warn(warnings, "commander skipped: " + crew.name() + " (" + e + ")");
-            }
+            crewDrafts.add(new CrewDraft(crew, crewTalentKeys, uniqueSkills));
         }
 
         List<EquipmentTable.Skill> skillList = new ArrayList<>(skillReps.size());
@@ -268,6 +263,17 @@ public final class OptionExtractor {
                 skillList.add(skill(e.getKey(), e.getValue().skill(), cat, unknown));
             } catch (RuntimeException ex) {
                 warn(warnings, "skill build skipped: " + e.getKey() + " (" + ex + ")");
+            }
+        }
+
+        // 强化技能是和标准版比出来的，要等上面选完标准版。
+        Map<String, EquipmentTable.Skill> standard = byKey(skillList, EquipmentTable.Skill::key);
+        List<CommandersTable.Commander> commanderList = new ArrayList<>(crewDrafts.size());
+        for (CrewDraft draft : crewDrafts) {
+            try {
+                commanderList.add(commander(draft, standard, cat, unknown));
+            } catch (RuntimeException e) {
+                warn(warnings, "commander skipped: " + draft.crew().name() + " (" + e + ")");
             }
         }
 
@@ -467,6 +473,7 @@ public final class OptionExtractor {
                                               Set<String> unknown) {
         Map<String, Object> tierMap = Fields.asMap(sk.get("tier"));
         List<String> species = new ArrayList<>();
+        Map<String, Integer> pointsBySpecies = new LinkedHashMap<>();
         Integer points = null;
         if (tierMap != null) {
             Integer max = null;
@@ -481,8 +488,12 @@ public final class OptionExtractor {
             }
             species.addAll(extras);
             // 04 / Lead 临时定：points = GameParams tier 的按舰种消耗值；全相同 → 该 int，不同 → max。
-            // 15.10 六舰种键全在（值 1–4）；有 10 个 key 的 tier 因舰种而异 → points=max。
+            // 15.10 六舰种键全在（值 1–4）；有 13 个 key 的 tier 因舰种而异 → points=max，各舰种的值在 pointsBySpecies。
             points = max;
+            for (String sp : species) {
+                Integer v = intOrNull(tierMap.get(sp));
+                if (v != null) pointsBySpecies.put(sp, v);
+            }
         } else {
             // 老版本标量 tier（15.10 不会走到；04 §4.2 的老版分支不处理，这里只做不崩的兜底）。
             points = intOrNull(sk.get("tier"));
@@ -491,9 +502,46 @@ public final class OptionExtractor {
         return new EquipmentTable.Skill(key,
                 IdsKeys.skillName(key), IdsKeys.skillNameAlt(key), IdsKeys.skillDesc(key),
                 key, null, species.isEmpty() ? List.of() : List.copyOf(species), points,
+                Set.copyOf(pointsBySpecies.values()).size() > 1 ? Collections.unmodifiableMap(pointsBySpecies) : null,
                 Boolean.TRUE.equals(sk.get("isEpic")),
                 parseModifiers(sk.get("modifiers"), catalog, unknown),
-                skillTriggers(key, sk), skillTraits(sk));
+                skillTriggers(key, sk), Boolean.TRUE.equals(sk.get("uiTreatAsTrigger")) ? Boolean.TRUE : null,
+                triggeredEffects(sk, catalog, unknown), skillTraits(sk));
+    }
+
+    /** LogicTrigger 里的加成：触发后 / 仅第一次 / 按次数分档。都没有 → null（字段省略）。 */
+    private static EquipmentTable.TriggeredEffects triggeredEffects(Map<String, Object> sk, ModifierCatalog catalog,
+                                                                    Set<String> unknown) {
+        Map<String, Object> lt = Fields.asMap(sk.get("LogicTrigger"));
+        if (lt == null) return null;
+        List<ModifierValue> modifiers = nullIfEmpty(parseModifiers(lt.get("modifiers"), catalog, unknown));
+        List<ModifierValue> firstTime = nullIfEmpty(parseModifiers(lt.get("firstTimeModifiers"), catalog, unknown));
+        List<EquipmentTable.Stage> stages = new ArrayList<>();
+        for (Map.Entry<Integer, Object> e : countToModifier(lt).entrySet()) {
+            List<ModifierValue> mods = parseModifiers(e.getValue(), catalog, unknown);
+            if (!mods.isEmpty()) stages.add(new EquipmentTable.Stage(e.getKey(), mods));
+        }
+        if (modifiers == null && firstTime == null && stages.isEmpty()) return null;
+        return new EquipmentTable.TriggeredEffects(modifiers, firstTime, nullIfEmpty(stages));
+    }
+
+    /**
+     * countToModifier：第几次触发 → 加成块。key 是 Long 档位（15.10 实测，不能按 String key 强转）；
+     * value 是同级块的名字（如 {@code BurnFlood_1}），也兼容直接写成 dict。按档位升序。
+     */
+    private static TreeMap<Integer, Object> countToModifier(Map<String, Object> lt) {
+        TreeMap<Integer, Object> out = new TreeMap<>();
+        if (!(Fields.asMap(lt.get("countToModifier")) instanceof Map<?, ?> ctm)) return out;
+        for (Map.Entry<?, ?> e : ctm.entrySet()) {
+            int count;
+            try {
+                count = Integer.parseInt(String.valueOf(e.getKey()));
+            } catch (NumberFormatException ignored) {
+                continue;
+            }
+            out.put(count, e.getValue() instanceof String blockName ? lt.get(blockName) : e.getValue());
+        }
+        return out;
     }
 
     /**
@@ -560,18 +608,7 @@ public final class OptionExtractor {
         if (lt == null) return;
         parseModifiers(lt.get("modifiers"), catalog, unknown);
         parseModifiers(lt.get("firstTimeModifiers"), catalog, unknown);
-        Map<String, Object> ctm = Fields.asMap(lt.get("countToModifier"));
-        if (ctm != null) {
-            // countToModifier 的 key 是 Long 档位（1,2,…），value 是 sibling block 名（String）→
-            // 不能按 String key 强转（15.10 实测）；直接遍历 values。
-            for (Object v : ctm.values()) {
-                if (v instanceof String blockName) {
-                    parseModifiers(lt.get(blockName), catalog, unknown);
-                } else {
-                    parseModifiers(v, catalog, unknown);
-                }
-            }
-        }
+        for (Object block : countToModifier(lt).values()) parseModifiers(block, catalog, unknown);
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -736,6 +773,85 @@ public final class OptionExtractor {
         return out.isEmpty() ? null : List.copyOf(out.values());
     }
 
+    /** 一个 UniqueSkills 条目 → 触发条件 + 基础加成 + 各档覆盖。 */
+    private static CommandersTable.UniqueSkill uniqueSkill(String rawKey, String token, Map<String, Object> tv,
+                                                           ModifierCatalog catalog, Set<String> unknown) {
+        Map<String, Object> activator = activator(tv);
+        String group = battleGroup(tv);
+        return new CommandersTable.UniqueSkill(rawKey, token, group.isBlank() ? null : group,
+                intOrNull(tv.get("sortIndex")), intOrNull(tv.get("maxTriggerNum")), uniqueSkillTrigger(tv),
+                activator == null ? null : activation(activator),
+                talentModifiers(tv, catalog, unknown), nullIfEmpty(talentLevels(tv, activator, catalog, unknown)));
+    }
+
+    /** 条目的激活器（GameLogic* 里的 Activator* 子块）；15.10 每条天赋恰好一个。 */
+    private static Map<String, Object> activator(Map<String, Object> tv) {
+        for (String glKey : sortedKeys(tv)) {
+            Map<String, Object> block = glKey.startsWith("GameLogic") ? Fields.asMap(tv.get(glKey)) : null;
+            for (String partKey : sortedKeys(block)) {
+                Map<String, Object> act = partKey.startsWith("Activator") ? Fields.asMap(block.get(partKey)) : null;
+                if (act != null && str(act.get("type")) != null) return act;
+            }
+        }
+        return null;
+    }
+
+    private static CommandersTable.Activation activation(Map<String, Object> act) {
+        List<CommandersTable.Activation> parts = new ArrayList<>();
+        for (String k : sortedKeys(act)) {
+            Map<String, Object> sub = k.startsWith("ActivatorSub") ? Fields.asMap(act.get(k)) : null;
+            if (sub != null) parts.add(activation(sub));
+        }
+        return new CommandersTable.Activation(str(act.get("type")), nullIfEmpty(sortedInts(act.get("ribbons"))),
+                nullIfEmpty(sortedStrings(act.get("damageTypes"))), activationValues(act), nullIfEmpty(parts));
+    }
+
+    /** 激活器（或它的 level_N）里的数值条件；0 = 没有这个条件，不写；maxActivations 恒为 -1，不写。 */
+    private static Map<String, Double> activationValues(Map<String, Object> act) {
+        TreeMap<String, Double> out = new TreeMap<>();
+        for (String k : sortedKeys(act)) {
+            Double v = "maxActivations".equals(k) ? null : number(act.get(k));
+            if (v != null && v != 0 && Double.isFinite(v)) out.put(k, v);
+        }
+        return out.isEmpty() ? null : Collections.unmodifiableMap(out);
+    }
+
+    /** level_1、level_2… 逐档收集激活器和各 effect 块的覆盖值，直到哪一块都没有这一档。 */
+    private static List<CommandersTable.Level> talentLevels(Map<String, Object> tv, Map<String, Object> activator,
+                                                            ModifierCatalog catalog, Set<String> unknown) {
+        List<CommandersTable.Level> out = new ArrayList<>();
+        while (true) {
+            String level = "level_" + (out.size() + 1);
+            Map<String, Object> condition = activator == null ? null : Fields.asMap(activator.get(level));
+            boolean found = condition != null;
+            TreeMap<String, ModifierValue> merged = new TreeMap<>();
+            TreeMap<String, ModifierValue> totals = new TreeMap<>();
+            for (String blockName : sortedKeys(tv)) {
+                if (blockName.startsWith("GameLogic")) continue;
+                Map<String, Object> block = Fields.asMap(tv.get(blockName));
+                Map<String, Object> values = block == null ? null : Fields.asMap(block.get(level));
+                if (values == null) continue;
+                found = true;
+                for (ModifierValue mv : effectModifiers(values, catalog, unknown)) merged.putIfAbsent(mv.name(), mv);
+                for (ModifierValue mv : cumulativeModifiers(values, catalog, unknown)) totals.putIfAbsent(mv.name(), mv);
+            }
+            if (!found) return out;
+            totals.values().removeIf(mv -> mv.equals(merged.get(mv.name())));
+            out.add(new CommandersTable.Level(condition == null ? null : activationValues(condition),
+                    nullIfEmpty(List.copyOf(merged.values())), nullIfEmpty(List.copyOf(totals.values()))));
+        }
+    }
+
+    /** level_N 里的 {@code <名字>UI}：到这一档为止的累计值，写成去掉后缀的名字。 */
+    private static List<ModifierValue> cumulativeModifiers(Map<String, Object> level, ModifierCatalog catalog,
+                                                           Set<String> unknown) {
+        TreeMap<String, Object> named = new TreeMap<>();
+        for (String k : sortedKeys(level)) {
+            if (k.endsWith("UI")) named.put(k.substring(0, k.length() - 2), level.get(k));
+        }
+        return parseModifiers(named, catalog, unknown);
+    }
+
     /** Commander.uniqueSkills[].trigger（String）：该条目 activator type；多个时用 '+' 连接。 */
     private static String uniqueSkillTrigger(Map<String, Object> tv) {
         List<Trigger> triggers = talentTriggers(tv);
@@ -754,25 +870,50 @@ public final class OptionExtractor {
     /**
      * Crew → Commander：
      * key=crew.name()（如 PAW002_Jenkins）；name=IDS_&lt;UPPER(key)&gt;（05 §5.3 / 旧站示例）；
-     * nation=typeinfo.nation；unique=CrewPersonality.isUnique；skills=Skills.keySet 升序；
+     * personName=IDS_&lt;UPPER(CrewPersonality.personName)&gt;（客户端显示名用它）；
+     * nation=typeinfo.nation；nations=CrewPersonality.ships.nation；unique=CrewPersonality.isUnique；
+     * peculiarity=联动 / 活动标识（default → null）；skills=Skills.keySet 升序；
      * talents=该 Crew 的 talent token 升序（与 TalentsTable.Talent.key 对齐）；
-     * uniqueSkills=原始 UniqueSkills 条目（48 个；见调用处），skillInstances / icon 留 null。
+     * uniqueSkills=原始 UniqueSkills 条目（48 个；见调用处），icon 留 null。
      */
-    private static CommandersTable.Commander commander(Param crew, Collection<String> talentKeys,
-                                                       List<CommandersTable.UniqueSkill> uniqueSkills) {
+    private static CommandersTable.Commander commander(CrewDraft draft, Map<String, EquipmentTable.Skill> standard,
+                                                       ModifierCatalog catalog, Set<String> unknown) {
+        Param crew = draft.crew();
         Map<String, Object> fields = crew.fields() == null ? Map.of() : crew.fields();
         Map<String, Object> personality = Fields.asMap(fields.get("CrewPersonality"));
+        if (personality == null) personality = Map.of();
         String key = crew.name();
+        Map<String, Object> ships = Fields.asMap(personality.get("ships"));
+        List<String> nations = ships == null ? List.of() : sortedStrings(ships.get("nation"));
         String nation = crew.nation();
-        if (nation == null && personality != null) {
-            Map<String, Object> ships = Fields.asMap(personality.get("ships"));
-            if (ships != null) nation = firstString(ships.get("nation"));
+        if (nation == null && !nations.isEmpty()) nation = nations.getFirst();
+        String person = str(personality.get("personName"));
+        String peculiarity = str(personality.get("peculiarity"));
+        return new CommandersTable.Commander(crew.id(), crew.index(), key, IdsKeys.commander(key),
+                person == null || person.isBlank() ? null : IdsKeys.commander(person), nation, nations,
+                Boolean.TRUE.equals(personality.get("isUnique")),
+                peculiarity == null || peculiarity.isBlank() || "default".equals(peculiarity) ? null : peculiarity,
+                List.copyOf(new TreeSet<>(draft.talentKeys())), sortedKeys(Fields.asMap(fields.get("Skills"))),
+                nullIfEmpty(skillOverrides(Fields.asMap(fields.get("Skills")), standard, catalog, unknown)),
+                List.copyOf(draft.uniqueSkills()), null);
+    }
+
+    /** 和标准版（{@code equipment.skills[]}）比，加成 / 触发效果 / 控制项 / 史诗标记有一样不同就收。 */
+    private static List<CommandersTable.SkillOverride> skillOverrides(
+            Map<String, Object> skills, Map<String, EquipmentTable.Skill> standard, ModifierCatalog catalog,
+            Set<String> unknown) {
+        List<CommandersTable.SkillOverride> out = new ArrayList<>();
+        for (String key : sortedKeys(skills)) {
+            Map<String, Object> sk = Fields.asMap(skills.get(key));
+            EquipmentTable.Skill base = standard.get(key);
+            if (sk == null || base == null) continue;
+            var own = new CommandersTable.SkillOverride(key, Boolean.TRUE.equals(sk.get("isEpic")),
+                    parseModifiers(sk.get("modifiers"), catalog, unknown),
+                    triggeredEffects(sk, catalog, unknown), skillTraits(sk));
+            if (!own.equals(new CommandersTable.SkillOverride(key, base.epic(), base.modifiers(), base.triggered(),
+                    base.traits()))) out.add(own);
         }
-        Boolean unique = personality != null && Boolean.TRUE.equals(personality.get("isUnique"));
-        List<String> skills = sortedKeys(Fields.asMap(fields.get("Skills")));
-        // skillInstances / icon：源数据与 05 §5.3 没有定死的口径（04 §7.2 待定）→ 留 null（省略）。
-        return new CommandersTable.Commander(key, IdsKeys.commander(key), nation, unique,
-                List.copyOf(new TreeSet<>(talentKeys)), skills, null, List.copyOf(uniqueSkills), null);
+        return out;
     }
 
     // ─────────────────────────────────────────────────────────────────────
@@ -829,13 +970,9 @@ public final class OptionExtractor {
         return out.isEmpty() ? List.of() : List.copyOf(out);
     }
 
-    private static String firstString(Object raw) {
-        List<Object> list = Fields.asList(raw);
-        if (list == null) return null;
-        for (Object o : list) {
-            if (o instanceof String s && !s.isBlank()) return s;
-        }
-        return null;
+    /** 空列表不写进产物。 */
+    private static <T> List<T> nullIfEmpty(List<T> list) {
+        return list.isEmpty() ? null : List.copyOf(list);
     }
 
     private static Double number(Object v) {
@@ -895,6 +1032,11 @@ public final class OptionExtractor {
     // ─────────────────────────────────────────────────────────────────────
 
     private record SkillCandidate(Map<String, Object> skill, int score, String canonical) {
+    }
+
+    /** 舰长的半成品：天赋已经归并好，技能还没和标准版比。 */
+    private record CrewDraft(Param crew, Collection<String> talentKeys,
+                             List<CommandersTable.UniqueSkill> uniqueSkills) {
     }
 
     private record TalentVariant(Param crew, String rawKey, Map<String, Object> data, String battleGroup) {

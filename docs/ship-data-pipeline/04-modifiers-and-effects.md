@@ -76,7 +76,7 @@ public record SkillTraits(List<String> reloadExcludedConsumables, Boolean merges
 
 - `emit.Trigger(kind, key?, descKey?)`，`kind ∈ binary|stacking|heat|healthScaled`。
 - 由 `CrewSkill.logicTrigger` 映射：`triggerType` / `triggerDescIds` → `descKey`（原始 IDS key；缺省 `IDS_SKILL_TRIGGER_<TRIGGER_TYPE>`）；`countToModifier` 非空 → `stacking`；`heatInterpolator` 非空 → `heat`；`healthFactor` / `lastChanceReloadCoefficient*` → `healthScaled`；其余 → `binary`。`key` = triggerType（没有则 skill key）。
-- `Skill.modifiers` 只放技能顶层的常驻 modifiers；`LogicTrigger.modifiers` / `countToModifier` / `heatInterpolator` 等**不进 modifiers**，只进 `triggers`。
+- `Skill.modifiers` 只放技能顶层的常驻 modifiers；`LogicTrigger.modifiers` / `countToModifier` 等触发后才有的加成**不进 modifiers**，进 `Skill.triggered`（05 §5.2）；`heatInterpolator` 只体现在 `triggers.kind`。
 - 15.10：21 个技能带 trigger（binary 16 / healthScaled 2 / heat 1 / stacking 2）。
 - `talents.json.triggers`：`Trigger(kind="binary", key=activator type, descKey=null)`。
 
@@ -144,7 +144,7 @@ return shiplevel contains tier || inShips
 
 - 来源：`Crew.UniqueSkills`（`id` / `battleGroup` / `sortIndex` / `maxTriggerNum` / `triggerAllowedShips` / `activators` / `effects`）。
 - key：`<crew.index>_<sortIndex>_<sorted uniqueType 拼接>`；`name = IDS_TALENT_<KEY>`；`description = IDS_TALENT_<KEY>_DESCRIPTION`；`commander` = Crew 实体名；`icon` = `gui/crew_commander/talents/<key>.png`（可空）。
-- `modifiers`：`effects[].values`（base 块）里的 `CrewSkillModifier` 归一成 `ModifierValue[]`；`level_N` 覆盖 / 多次激活叠加 / 激活条件不展开（静态描述）。
+- `modifiers`：`effects[].values`（base 块）里的 `CrewSkillModifier` 归一成 `ModifierValue[]`；`level_N` 覆盖和激活条件不进 `talents.json`，在 `commanders.json` 的 `uniqueSkills[]` 里（05 §5.3）。
 - `triggers`：`activators` type → `Trigger.key`，kind 固定 `binary`，descKey null。
 
 ### 3.5 消耗品 / 特殊能力边界

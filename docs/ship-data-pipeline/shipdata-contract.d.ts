@@ -492,10 +492,24 @@ export interface SkillTraits {
 
 export interface Skill {
   key: string; name?: string; nameAlt?: string; description?: string; icon?: string;
-  tier?: number; species?: string[]; points?: number; epic?: boolean;
+  tier?: number; species?: string[]; epic?: boolean;
+  /** 各舰种里最高的点数；各舰种不一样时看 pointsBySpecies */
+  points?: number; pointsBySpecies?: Record<string, number>;
   modifiers?: ModifierValue[];
   triggers?: Trigger[];
+  /** 客户端把它当触发型技能展示（uiTreatAsTrigger） */
+  uiTrigger?: boolean;
+  triggered?: TriggeredEffects;
   traits?: SkillTraits;
+}
+
+/** 满足触发条件后才有的加成；不能和 Skill.modifiers 一起折叠 */
+export interface TriggeredEffects {
+  modifiers?: ModifierValue[];
+  /** 仅第一次触发 */
+  firstTimeModifiers?: ModifierValue[];
+  /** 按次数分档，每一档是这一次新增的 */
+  stages?: { count: number; modifiers: ModifierValue[] }[];
 }
 
 export interface EquipmentTable { schema: 1; modernizations: Modernization[]; skills: Skill[] }
@@ -512,12 +526,57 @@ export interface Talent {
 }
 export interface TalentsTable { schema: 1; talents: Talent[] }
 
-export interface CommanderUniqueSkill { key: string; modifiers?: ModifierValue[]; trigger?: string }
+/** 天赋触发条件，字段名沿用 GameParams */
+export interface TalentActivation {
+  type: string;
+  ribbons?: number[]; damageTypes?: string[];
+  /** requiredCount / damageIncrement / thresholdPerMaxHealth…；为 0 的省略 */
+  values?: Record<string, number>;
+  /** 要同时满足的子条件（AllInGroupActivator） */
+  parts?: TalentActivation[];
+}
+
+/** 分档天赋的一档。展示用 modifiers 叠上 totals */
+export interface TalentLevel {
+  /** 这一档改掉的条件数值 */
+  activation?: Record<string, number>;
+  /** 激活这一档时新增的加成 */
+  modifiers?: ModifierValue[];
+  /** 到这一档为止的累计值，只列和 modifiers 不同的 */
+  totals?: ModifierValue[];
+}
+
+export interface CommanderUniqueSkill {
+  key: string;
+  /** 对应 talents.json 的 key */
+  talent?: string;
+  battleGroup?: string; sortIndex?: number; maxTriggers?: number;
+  trigger?: string; activation?: TalentActivation;
+  modifiers?: ModifierValue[];
+  /** 第 N 项 = 第 N 档 */
+  levels?: TalentLevel[];
+}
+
+/** 和 equipment.skills[] 标准版不同的技能；整体替换同名字段，缺省 = 没有 */
+export interface SkillOverride {
+  key: string; epic?: boolean;
+  modifiers?: ModifierValue[]; triggered?: TriggeredEffects; traits?: SkillTraits;
+}
 
 export interface Commander {
-  key: string; name?: string; nation?: string; unique?: boolean;
+  /** GameParams 数字 id，回放里的 commander_id */
+  id: number; index: string;
+  key: string; name?: string;
+  /** 人名的 IDS key，译文优先查它，查不到再查 name */
+  personName?: string;
+  nation?: string;
+  /** 能指挥的国家；空 = 不限 */
+  nations?: string[];
+  unique?: boolean;
+  /** 联动 / 活动标识；普通舰长省略 */
+  peculiarity?: string;
   talents?: string[]; skills?: string[];
-  skillInstances?: Record<string, number>;
+  skillOverrides?: SkillOverride[];
   uniqueSkills?: CommanderUniqueSkill[];
   icon?: string;
 }

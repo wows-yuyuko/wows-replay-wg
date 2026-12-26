@@ -584,8 +584,12 @@ public record Modernization(String key, String name, String description, String 
                             Boolean unique, AppliesTo appliesTo, List<ModifierValue> modifiers,
                             List<Trigger> triggers) {}
 public record Skill(String key, String name, String nameAlt, String description, String icon,
-                    Integer tier, List<String> species, Integer points, Boolean epic,
-                    List<ModifierValue> modifiers, List<Trigger> triggers, SkillTraits traits) {}
+                    Integer tier, List<String> species, Integer points, Map<String, Integer> pointsBySpecies,
+                    Boolean epic, List<ModifierValue> modifiers, List<Trigger> triggers, Boolean uiTrigger,
+                    TriggeredEffects triggered, SkillTraits traits) {}
+public record TriggeredEffects(List<ModifierValue> modifiers, List<ModifierValue> firstTimeModifiers,
+                               List<Stage> stages) {}
+public record Stage(int count, List<ModifierValue> modifiers) {}
 public record SkillTraits(List<String> reloadExcludedConsumables, Boolean mergesFireZones) {}
 ```
 
@@ -626,6 +630,9 @@ public record AppliesTo(List<String> ships, List<String> excludes, List<String> 
 - `triggers[]` 只描述条件 / 动态项（不参与 stock 计算）；**null 时省略，不写 `triggers: null`**。`appliesTo` 的 6 个数组可空（省略）。
 - `ModifierValue.value` 与 `speciesValues` 二选一：按舰种取值不同时用 `speciesValues`。
 - **P3 已定**：`AppliesTo.groups`（按组过滤）已加入 Java record + TS（第 6 个字段）；`OptionExtractor.isModApplicable` 使用它。
+- `Skill.points` 是各舰种里最高的点数；各舰种不一样时 `pointsBySpecies` 给出每个舰种的点数，一样就省略（15.11 有 13 个技能带）。
+- `Skill.triggered` = 满足触发条件后才有的加成：`modifiers` 触发后、`firstTimeModifiers` 仅第一次、`stages[]` 按次数分档（每档是这一次新增的，15.11 只有 `TriggerBurnGmReload`）。**不是常驻，不能和 `Skill.modifiers` 一起折叠**；三项都没有就省略。
+- `Skill.uiTrigger` = 客户端把它当触发型技能展示（`uiTreatAsTrigger`），不是就省略。
 - `Skill.traits` 是技能的非数值控制项（数据源）：`reloadExcludedConsumables`（`reloadFactor` 不作用的消耗品类型）、`mergesFireZones`（防火专家：起火点减 1）。都没有 → `traits` 省略。15.10 仅 2 个技能带：`ConsumablesReload` → `{"reloadExcludedConsumables":["crashCrew","regenCrew"]}`；`DefenceFireProbability` → `{"mergesFireZones":true}`。
 
 
@@ -641,10 +648,18 @@ public record Talent(String key, String name, String description, String command
                      List<ModifierValue> modifiers, List<Trigger> triggers) {}
 
 public record CommandersTable(int schema, List<Commander> commanders) {}
-public record Commander(String key, String name, String nation, Boolean unique,
-                        List<String> talents, List<String> skills, Map<String, Double> skillInstances,
+public record Commander(long id, String index, String key, String name, String personName,
+                        String nation, List<String> nations, Boolean unique, String peculiarity,
+                        List<String> talents, List<String> skills, List<SkillOverride> skillOverrides,
                         List<UniqueSkill> uniqueSkills, String icon) {}
-public record UniqueSkill(String key, List<ModifierValue> modifiers, String trigger) {}
+public record SkillOverride(String key, Boolean epic, List<ModifierValue> modifiers,
+                            TriggeredEffects triggered, SkillTraits traits) {}
+public record UniqueSkill(String key, String talent, String battleGroup, Integer sortIndex, Integer maxTriggers,
+                          String trigger, Activation activation, List<ModifierValue> modifiers,
+                          List<Level> levels) {}
+public record Activation(String type, List<Integer> ribbons, List<String> damageTypes,
+                         Map<String, Double> values, List<Activation> parts) {}
+public record Level(Map<String, Double> activation, List<ModifierValue> modifiers, List<ModifierValue> totals) {}
 ```
 
 ```jsonc
@@ -661,13 +676,26 @@ public record UniqueSkill(String key, List<ModifierValue> modifiers, String trig
 
 // commanders.json（精简版，取代旧 1.6MB 导出）
 { "schema": 1, "commanders": [
-  { "key": "PAW002_Jenkins", "name": "IDS_PAW002_JENKINS", "nation": "USA", "unique": false,
-    "talents": ["…"], "skills": ["…"],
-    "skillInstances": { "AaDamageConstantBonus": 0.1 },
-    "uniqueSkills": [ { "key": "…", "modifiers": [ … ], "trigger": "…" } ], "icon": "…" } ] }
+  { "id": 4189235152, "index": "PBW100", "key": "PBW100_Cunningham", "name": "IDS_PBW100_CUNNINGHAM",
+    "personName": "IDS_CUNNINGHAM", "nation": "United_Kingdom", "nations": ["United_Kingdom"], "unique": true,
+    "talents": ["PBW100_1_2", "…"], "skills": ["…"],
+    "skillOverrides": [ { "key": "PlanesDefenseDamageConstant", "epic": true,
+                          "modifiers": [ { "name": "AAAuraReceiveDamageCoeff", "value": 0.885 } ] } ],
+    "uniqueSkills": [
+      { "key": "UniqueSkillTriggerFlood1", "talent": "PBW100_2_8_15", "battleGroup": "BATTLE_GROUP_REGULAR",
+        "sortIndex": 2, "maxTriggers": 2, "trigger": "RibbonActivator",
+        "activation": { "type": "RibbonActivator", "ribbons": [7], "values": { "requiredCount": 1.0 } },
+        "modifiers": [ { "name": "speedCoef", "value": 1.0 } ],
+        "levels": [ { "activation": { "requiredCount": 2.0 }, "modifiers": [ { "name": "speedCoef", "value": 1.02 } ] },
+                    { "activation": { "requiredCount": 4.0 }, "modifiers": [ { "name": "speedCoef", "value": 1.02941 } ],
+                      "totals": [ { "name": "speedCoef", "value": 1.05 } ] } ] } ] } ] }
 ```
 
-- `Commander.skillInstances` = 该舰长对各技能的实例数值（旧 `commanders.json.Skills` 的等价物，前端高亮 / 数值用）；`talents` / `skills` 是 key 列表（非文本）；`uniqueSkills[].trigger` 是 `String`（不是 `Trigger` record）。
+- `Commander.id` = GameParams 数字 id（回放里的 `commander_id`）；`personName` = 人名的 IDS key，译文先查它，查不到再查 `name`；`nations` = 能指挥的国家，空 = 不限；`peculiarity` = 联动 / 活动标识，普通舰长省略。
+- `Commander.skillOverrides[]` = 和 `equipment.skills[]` 标准版不同的技能（强化技能）。列出的字段整体替换标准版，缺省 = 没有，不是「同标准版」；只有 `canBeLearned` 不同的不收；一项都没有就省略。15.11：49 位舰长、127 项。
+- `talents` / `skills` 是 key 列表（非文本）；`uniqueSkills[].trigger` 是 `String`（不是 `Trigger` record），等于 `activation.type`。
+- `uniqueSkills[]` 一项 = 一条天赋在一种战斗模式（`battleGroup`）下的数值，`talent` 对应 `talents.json` 的 key。`activation.values` 里为 0 的条件省略。
+- `uniqueSkills[].levels[]`：第 N 项 = 第 N 档，只写这一档改掉的条件和加成，其余看外层。`modifiers` 是激活这一档时**新增**的，前面几档不会失效；`totals` 是到这一档为止的累计值（原始数据的 `<名字>UI`，客户端面板显示的就是它），只列和 `modifiers` 不同的。展示用 `modifiers` 叠上 `totals`。
 - `Talent.commander` = 归属舰长 key；`talents.json` 不另做按舰长分组。
 
 ### 5.4 `skill-grid.json` — `emit.SkillGridTable`

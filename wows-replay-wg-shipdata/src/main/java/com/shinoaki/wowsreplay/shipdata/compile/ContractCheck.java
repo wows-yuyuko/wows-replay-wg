@@ -327,8 +327,14 @@ public final class ContractCheck {
             text(t.name(), "talents.name");
             text(t.description(), "talents.description");
         }
+        Set<Long> commanderIds = new HashSet<>();
         if (meta.commanders() != null) for (var c : meta.commanders().commanders()) {
+            require(commanderIds.add(c.id()), "commanders id 重复: " + c.id());
             text(c.name(), "commanders.name");
+            if (c.personName() != null) text(c.personName(), "commanders.personName");
+            if (c.skillOverrides() != null) for (var o : c.skillOverrides()) {
+                require(skillKeys.contains(o.key()), "commanders.skillOverrides key 不在 equipment.skills: " + o.key());
+            }
         }
         if (meta.skillGrid() != null && meta.skillGrid().grids() != null) {
             for (var e : meta.skillGrid().grids().entrySet()) {
